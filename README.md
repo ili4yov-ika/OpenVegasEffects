@@ -1,4 +1,4 @@
-# OpenVegas Effects
+<h1 align="center">OpenVegas Effects</h1>
 
 <p align="center">
   <a href="README.md">English</a> |
@@ -7,7 +7,9 @@
   <a href="README.ru.md">Русский</a>
 </p>
 
-![Main Interface](docs/main_ui.png)
+[![CI](https://github.com/ili4yov-ika/OpenVegasEffects/actions/workflows/ci.yml/badge.svg)](https://github.com/ili4yov-ika/OpenVegas/actions/workflows/ci.yml)
+
+![Main window](docs/main_ui.png)
 
 An open (clean-room) reimplementation of a compositing / effects application in the
 style of **VEGAS Effects**, written in **C++17 / Qt 6** and licensed under **GNU GPL v3**.

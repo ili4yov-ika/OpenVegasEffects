@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+<defs><filter id="shadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1"/></filter></defs><path fill="none" stroke="#000" stroke-width="3" d="M26.6 16a10.6 10.6 0 1 1-21.2 0a10.6 10.6 0 1 1 21.2 0M2 16H9M23 16H30M16 2V9M16 23V30" filter="url(#shadow)" opacity=".7"/>
+<path fill="none" stroke="#ffffff" stroke-width="2.4" d="M26.6 16a10.6 10.6 0 1 1-21.2 0a10.6 10.6 0 1 1 21.2 0" />
+<path fill="none" stroke="#bdbdbd" stroke-width="2" d="M2 16H9M23 16H30M16 2V9M16 23V30" />
+</svg>

@@ -2582,13 +2582,13 @@ private slots:
         QCOMPARE(stillRow->data(detailRole).toStringList().value(0), QString("320 x 180 pixels"));
         QListWidgetItem* gone = row("gone.wav");
         QVERIFY(gone);
-        QCOMPARE(gone->data(placeholderRole).toString(), QString(":/icons/media/file-offline-preview.png"));
+        QCOMPARE(gone->data(placeholderRole).toString(), QString(":/icons/media/file-offline-preview.svg"));
         QVERIFY(!QIcon(gone->data(placeholderRole).toString()).pixmap(QSize(106, 60)).isNull());
         QCOMPARE(list->visualItemRect(stillRow).height(), 66);
         if (withVideo) {
             QListWidgetItem* videoRow = row("project_1.mp4");
             QVERIFY(videoRow);
-            QCOMPARE(videoRow->data(placeholderRole).toString(), QString(":/icons/media/file-video-preview.png"));
+            QCOMPARE(videoRow->data(placeholderRole).toString(), QString(":/icons/media/file-video-preview.svg"));
             QVERIFY(videoRow->data(detailRole).toStringList().value(1).contains("fps"));
             // Rows are made again when the frame arrives.
             QTRY_VERIFY_WITH_TIMEOUT(row("project_1.mp4")

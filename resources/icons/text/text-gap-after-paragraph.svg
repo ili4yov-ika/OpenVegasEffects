@@ -1,5 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 32 32">
-<!-- VEGAS Effects resource: text-gap-after-paragraph@2x.png; SHA-1: 561674632edc10d881ab4fa731f835c5d257292a -->
-<path fill="#CFCFCF" d="M2 2h28v1h-28zM2 3h28v1h-28zM2 6h28v1h-28zM2 7h28v1h-28zM2 10h28v1h-28zM2 11h28v1h-28zM2 14h28v1h-28zM2 15h28v1h-28zM2 18h20v1h-20zM2 19h20v1h-20z"/>
-<path fill="#FFFFFF" d="M2 22h28v1h-28zM2 23h28v1h-28zM2 24h2v1h-2zM28 24h2v1h-2zM2 25h2v1h-2zM28 25h2v1h-2zM2 26h28v1h-28zM2 27h28v1h-28z"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20">
+<rect x="1.44" y="1.25" width="17.13" height="1.25" rx="0" fill="#cfcfcf"/>
+<rect x="1.25" y="3.75" width="17.51" height="1.25" rx="0" fill="#cfcfcf"/>
+<rect x="1.44" y="6.25" width="17.13" height="1.25" rx="0" fill="#cfcfcf"/>
+<rect x="1.25" y="8.75" width="17.51" height="1.25" rx="0" fill="#cfcfcf"/>
+<rect x="1.44" y="11.25" width="12.13" height="1.25" rx="0" fill="#cfcfcf"/>
+<rect x="1.7" y="14" width="16.6" height="2.7" rx="0" fill="none" stroke="#fff" stroke-width="1.5"/>
 </svg>

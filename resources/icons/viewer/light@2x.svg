@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+<g><path fill="none" stroke="#ffea00" stroke-width="2" d="M27 13A11 11 0 1 0 5 13A11 11 0 0 0 9 21.49M27 13A11 11 0 0 1 23 21.49" stroke-dasharray="1.6 3.34"/>
+<path fill="#fbc02d" fill-rule="evenodd" d="M12 24C12 21 7 19 7 13A9 9 0 0 1 25 13C25 19 20 21 20 24Z" />
+<path fill="none" stroke="#fff59d" stroke-width="1.45" d="M14.5 24V16L12 13Q13 10 16 13Q19 10 20 13L17.5 16V24" />
+<path fill="#7986cb" fill-rule="evenodd" d="M12 23.5H20V28L17 30H15L12 28Z" />
+<path fill="none" stroke="#9fa8da" stroke-width="1.5" d="M12 24H16L20 26L16 27L12 26M14 28L19 28.5" />
+</g></svg>

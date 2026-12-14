@@ -1,6 +1,6 @@
 #include "ui/SceneObjectOverlay.h"
 
-#include <QImage>
+#include <QIcon>
 #include <QPainter>
 #include <QPen>
 #include <QVector4D>
@@ -103,18 +103,19 @@ struct Projector
     }
 };
 
-QImage handleIcon(bool light, bool checked, bool hovered)
+const QIcon& handleIcon(bool light, bool checked, bool hovered)
 {
     if (!light) {
-        // OriginControl (type 0) and SpotLightTargetControl draw texture 0,
-        // crosshairs.png, and texture 1, crosshairs-hover.png, while hovered
-        // or selected (VegasEffects.exe 0x1409ebf80, 0x140a17880; the textures
-        // 0x14091d4c0) - crosshairs-checked.png is the mask origin's.
-        return QImage(checked || hovered ? QStringLiteral(":/icons/viewer/crosshairs-hover@2x.png")
-                                         : QStringLiteral(":/icons/viewer/crosshairs@2x.png"));
+        // OriginControl and SpotLightTargetControl use the hover artwork
+        // for selection too. The checked crosshairs belong to the mask origin.
+        static const QIcon normal(QStringLiteral(":/icons/viewer/crosshairs.svg"));
+        static const QIcon hover(QStringLiteral(":/icons/viewer/crosshairs-hover.svg"));
+        return checked || hovered ? hover : normal;
     }
-    const QString state = checked ? QStringLiteral("-checked") : hovered ? QStringLiteral("-hover") : QString();
-    return QImage(QStringLiteral(":/icons/viewer/light%1@2x.png").arg(state));
+    static const QIcon normal(QStringLiteral(":/icons/viewer/light.svg"));
+    static const QIcon hover(QStringLiteral(":/icons/viewer/light-hover.svg"));
+    static const QIcon selected(QStringLiteral(":/icons/viewer/light-checked.svg"));
+    return checked ? selected : hovered ? hover : normal;
 }
 
 } // namespace
@@ -266,10 +267,11 @@ void SceneObjectOverlay::paint(QPainter& painter, const ViewerMapping& mapping)
         painter.drawLine(mapping.toWidget(line.p1()), mapping.toWidget(line.p2()));
     painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
     for (const Handle& handle : shown.handles) {
-        const QImage icon = handleIcon(handle.light, handle.layer == scene.selectedLayer, handle.layer == m_hovered);
+        const QIcon& icon = handleIcon(handle.light, handle.layer == scene.selectedLayer, handle.layer == m_hovered);
         const QPointF centre = mapping.toWidget(handle.position);
         const QRectF box(centre.x() - kHandleSize / 2.0, centre.y() - kHandleSize / 2.0, kHandleSize, kHandleSize);
-        if (!icon.isNull()) painter.drawImage(box, icon);
+        const QPixmap pixmap = icon.pixmap(box.size().toSize(), painter.device()->devicePixelRatioF());
+        painter.drawPixmap(box, pixmap, QRectF());
     }
 }
 

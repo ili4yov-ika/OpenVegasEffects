@@ -1,4 +1,4 @@
-# OpenVegas Effects
+<h1 align="center">OpenVegas Effects</h1>
 
 <p align="center">
   <a href="README.md">English</a> |
@@ -6,6 +6,8 @@
   <a href="README.ja.md">日本語</a> |
   <a href="README.ru.md">Русский</a>
 </p>
+
+[![CI](https://github.com/ili4yov-ika/OpenVegasEffects/actions/workflows/ci.yml/badge.svg)](https://github.com/ili4yov-ika/OpenVegas/actions/workflows/ci.yml)
 
 ![主界面](docs/main_ui.png)
 

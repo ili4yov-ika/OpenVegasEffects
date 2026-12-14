@@ -32,16 +32,13 @@ namespace ui {
 
 namespace {
 
-// Icons are copied unchanged from the original RCC resource tree. Include
-// each native state and its @2x variant so disabled and HiDPI buttons keep
-// the same artwork rather than Qt generating grey, blurred approximations.
+// Each state has its own artwork. Qt scales the SVG to the display's pixel ratio.
 QIcon makeGlyph(const QString& name)
 {
     QIcon icon;
     const auto addState = [&](const QString& suffix, QIcon::Mode mode, QIcon::State state) {
         const QString base = QStringLiteral(":/icons/layout/") + name + suffix;
-        icon.addFile(base + QStringLiteral(".png"), QSize(), mode, state);
-        icon.addFile(base + QStringLiteral("@2x.png"), QSize(), mode, state);
+        icon.addFile(base + QStringLiteral(".svg"), QSize(), mode, state);
     };
     addState(QString(), QIcon::Normal, QIcon::Off);
     addState(QStringLiteral("-hover"), QIcon::Active, QIcon::Off);

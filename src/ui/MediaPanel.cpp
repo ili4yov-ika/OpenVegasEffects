@@ -113,7 +113,7 @@ public:
             painter->drawPixmap(target, preview);
         } else {
             const QIcon placeholder(index.data(kPlaceholderRole).toString());
-            painter->drawPixmap(box, placeholder.pixmap(kPreviewSize));
+            placeholder.paint(painter, box);
         }
         // The label color, as a stripe down the preview's left edge.
         const QColor label = index.data(Qt::UserRole + 2).value<QColor>();
@@ -804,7 +804,7 @@ void MediaPanel::rebuildList()
         item->setData(kShotIdRole, shot.id);
         item->setData(kNameRole, shot.name);
         item->setData(kDetailRole, detailLines(shot));
-        item->setData(kPlaceholderRole, QStringLiteral(":/icons/media/file-comp-preview.png"));
+        item->setData(kPlaceholderRole, QStringLiteral(":/icons/media/file-comp-preview.svg"));
         if (m_thumbnailMode && !shot.previewPath.isEmpty())
             item->setData(kPreviewRole, stillPreview(shot.previewPath, shot.previewPath));
         item->setToolTip(shot.primary ? tr("%1 (primary composite shot for VEGAS integration)").arg(shot.name)
@@ -875,17 +875,17 @@ void MediaPanel::rebuildList()
         // The picture: a still's or a sequence's first frame at once, a
         // video's frame when a worker has read it; the reference's framed
         // placeholder for the rest.
-        QString placeholder = QStringLiteral(":/icons/media/file-video-preview.png");
+        QString placeholder = QStringLiteral(":/icons/media/file-video-preview.svg");
         switch (asset.kind()) {
-        case media::MediaKind::Audio: placeholder = QStringLiteral(":/icons/media/file-audio-preview.png"); break;
-        case media::MediaKind::Model3D: placeholder = QStringLiteral(":/icons/media/file-3d-preview.png"); break;
+        case media::MediaKind::Audio: placeholder = QStringLiteral(":/icons/media/file-audio-preview.svg"); break;
+        case media::MediaKind::Model3D: placeholder = QStringLiteral(":/icons/media/file-3d-preview.svg"); break;
         case media::MediaKind::Model3DAnimation:
-            placeholder = QStringLiteral(":/icons/media/file-3d-animation-preview.png");
+            placeholder = QStringLiteral(":/icons/media/file-3d-animation-preview.svg");
             break;
-        case media::MediaKind::Composition: placeholder = QStringLiteral(":/icons/media/file-comp-preview.png"); break;
+        case media::MediaKind::Composition: placeholder = QStringLiteral(":/icons/media/file-comp-preview.svg"); break;
         default: break;
         }
-        if (!present) placeholder = QStringLiteral(":/icons/media/file-offline-preview.png");
+        if (!present) placeholder = QStringLiteral(":/icons/media/file-offline-preview.svg");
         item->setData(kPlaceholderRole, placeholder);
         if (m_thumbnailMode && present) {
             if (asset.kind() == media::MediaKind::Image || asset.isImageSequence()) {
