@@ -68,6 +68,9 @@ VEGAS Effects 的原生 `.hfpl` 插件、音频和导出。未完成的事项列
 
 ## 构建与运行
 
+克隆后，请在仓库根目录运行 `git submodule update --init thirdparty/openfx`。
+应用程序和测试都需要此子模块中的 OpenFX 头文件。
+
 需要 **Qt 6.8+**（Core/Gui/Widgets/OpenGLWidgets/Sql/Svg/Xml；翻译需要
 LinguistTools）。不需要 Qt WebEngine。在 Windows 上，如果因文件被占用而链接失败，请在
 重新构建前关闭 `OpenVegasEffects.exe`。

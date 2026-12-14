@@ -70,6 +70,9 @@ reverse-engineering notes in [`MARKDOWN/`](MARKDOWN/).
 
 ## Building and running
 
+After cloning, run `git submodule update --init thirdparty/openfx` from the repository
+root. The application and tests both use the OpenFX headers from this submodule.
+
 **Qt 6.8+** is required (Core/Gui/Widgets/OpenGLWidgets/Sql/Svg/Xml; LinguistTools for
 the translations). Qt WebEngine is not needed. Before rebuilding on Windows, close
 `OpenVegasEffects.exe` if linking fails because the file is in use.

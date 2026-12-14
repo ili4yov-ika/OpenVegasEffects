@@ -451,8 +451,8 @@ Camera Raw 会保留 Photoshop 滤镜处理后的像素并列出这些设置，�
 ClearPersistentMessage，API +0x2a0）。
 
 `mediaPanelShowsPreviewsAsTheReference` 检查媒体面板的缩略图视图：带名称和详细行
-（“320 x 180 pixels”“00:00:05:00 @ 30fps”）的带框预览、在工作线程中读取的视频帧（SAMPLES 中的
-`project_1.mp4`）、文件缺失时参考程序的占位图，以及作为合成镜头并显示文档图片的已导入 Photoshop 文档，
+（“320 x 180 pixels”“00:00:05:00 @ 30fps”）的带框预览、在工作线程中读取视频帧
+（`tests/data/preview.mp4`）后保留列表状态、文件缺失时的占位图，以及作为合成镜头并显示文档图片的已导入 Photoshop 文档，
 其图层的媒体既不列出也不计数（`media-previews.png`）。
 
 `mediaOverridesReinterpretFrames` 检查 Media Properties 的其余部分：把 30 fps 文件覆盖为 15 fps

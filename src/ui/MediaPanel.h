@@ -5,7 +5,9 @@
 #include <QVector>
 #include <QPixmap>
 #include <QPointer>
+#include <QHash>
 #include <QSet>
+#include <QPersistentModelIndex>
 #include <QStringList>
 
 #include "media/MediaManager.h"
@@ -99,8 +101,6 @@ protected:
 private:
     void rebuildList();
     void removeSelected();
-    void updateCount();
-    QListWidgetItem* itemForAsset(int index) const;
     QString metadataText(const media::MediaAsset& asset) const;
     void createFolder();
     void showContextMenu(const QPoint& position);
@@ -117,8 +117,8 @@ private:
     QPixmap stillPreview(const QString& path, const QString& readPath) const;
     // A video's frame, read on a worker thread; the row shows the video
     // placeholder until it arrives.
-    QPixmap videoPreview(const media::MediaAsset& asset);
-    void videoPreviewReady(const QString& key, const QImage& image);
+    QPixmap videoPreview(const media::MediaAsset& asset, QListWidgetItem* item);
+    void videoPreviewReady(const QString& key, const QImage& image, qreal ratio);
 
     enum class GroupMode { None, Folder, Media };
     enum class ArrangeMode { Name, Type };
@@ -132,6 +132,7 @@ private:
     QLabel* m_countLabel = nullptr;
     QStringList m_virtualFolders;
     QVector<CompositeShotEntry> m_shots;
+    QSet<QString> m_listedDocuments;
     QPoint m_dragStart;
     int m_dragRow = -1;
     GroupMode m_groupMode = GroupMode::Folder;
@@ -139,7 +140,7 @@ private:
     // The thumbnail view (rows with a framed preview and detail lines, the
     // reference's) is the default; the list view is one compact line each.
     bool m_thumbnailMode = true;
-    QSet<QString> m_pendingPreviews;
+    QHash<QString, QPersistentModelIndex> m_pendingPreviews;
     QThreadPool* m_previewPool = nullptr;
 };
 

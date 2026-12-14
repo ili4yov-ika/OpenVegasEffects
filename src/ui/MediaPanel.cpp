@@ -36,13 +36,13 @@
 #include <QDrag>
 #include <QMouseEvent>
 #include "app/Settings.h"
-#include <QSet>
 #include <QToolButton>
 #include <QUrl>
 #include <QVBoxLayout>
 
 #include <algorithm>
 #include <functional>
+#include <utility>
 
 // The Media panel (ui/panels/Media.ui): the project's composite shots and
 // media, searchable, arranged by name or type and grouped by folder or kind,
@@ -112,7 +112,9 @@ public:
             const QRect target(box.center() - QPoint(shown.width() / 2, shown.height() / 2) + QPoint(1, 1), shown);
             painter->drawPixmap(target, preview);
         } else {
-            const QIcon placeholder(index.data(kPlaceholderRole).toString());
+            const QString path = index.data(kPlaceholderRole).toString();
+            QIcon& placeholder = m_placeholders[path];
+            if (placeholder.isNull()) placeholder = QIcon(path);
             placeholder.paint(painter, box);
         }
         // The label color, as a stripe down the preview's left edge.
@@ -151,6 +153,7 @@ public:
 
 private:
     const bool* m_thumbnails;
+    mutable QHash<QString, QIcon> m_placeholders;
 };
 
 // A timecode as the reference writes it in Media: hours, minutes, seconds
@@ -335,6 +338,9 @@ MediaPanel::MediaPanel(QWidget* parent)
     connect(form.MediaPanelCompositeShotButton, &QToolButton::clicked,
             this, &MediaPanel::newCompositeShotRequested);
     connect(m_removeButton, &QToolButton::clicked, this, &MediaPanel::removeSelected);
+    connect(m_list, &QListWidget::itemSelectionChanged, this, [this] {
+        m_removeButton->setEnabled(m_list->selectionModel()->hasSelection());
+    });
 
     // List or thumbnail view, and the Arrange By and Group By menus. The
     // thumbnail view is the reference's rows (MediaRowDelegate); the list
@@ -342,22 +348,13 @@ MediaPanel::MediaPanel(QWidget* parent)
     m_previewPool = new QThreadPool(this);
     m_previewPool->setMaxThreadCount(2);
     m_list->setItemDelegate(new MediaRowDelegate(&m_thumbnailMode, m_list));
-    form.toolButtonMediaThumbnails->setChecked(true);
     auto* viewModes = new QButtonGroup(this);
     m_list->setIconSize(QSize(12, 16));
     viewModes->setExclusive(true);
     viewModes->addButton(form.toolButtonMediaOptions);
     viewModes->addButton(form.toolButtonMediaThumbnails);
-    connect(form.toolButtonMediaOptions, &QToolButton::clicked, this, [this] {
-        m_thumbnailMode = false;
-        m_list->setViewMode(QListView::ListMode);
-        m_list->setIconSize(QSize(12, 16));
-        rebuildList();
-    });
-    connect(form.toolButtonMediaThumbnails, &QToolButton::clicked, this, [this] {
-        m_thumbnailMode = true;
-        m_list->setViewMode(QListView::ListMode);
-        m_list->setIconSize(QSize(12, 16));
+    connect(form.toolButtonMediaThumbnails, &QToolButton::toggled, this, [this](bool checked) {
+        m_thumbnailMode = checked;
         rebuildList();
     });
 
@@ -586,45 +583,23 @@ void MediaPanel::refresh()
 void MediaPanel::setCompositeShots(const QVector<CompositeShotEntry>& shots)
 {
     m_shots = shots;
+    m_listedDocuments.clear();
+    for (const auto& shot : shots)
+        if (!shot.previewPath.isEmpty()) m_listedDocuments.insert(shot.previewPath);
     rebuildList();
 }
 
 QString MediaPanel::selectedCompositeShotId() const
 {
     const QListWidgetItem* item = m_list ? m_list->currentItem() : nullptr;
-    return item ? item->data(kShotIdRole).toString() : QString();
+    return item && item->isSelected() ? item->data(kShotIdRole).toString() : QString();
 }
 
 // The path of the selected media item, or "".
 QString MediaPanel::selectedFilePath() const
 {
-    if (!m_manager || !m_list) {
-        return QString();
-    }
-    QListWidgetItem* item = m_list->currentItem();
-    if (!item || !item->data(Qt::UserRole).isValid()) {
-        return QString();
-    }
-    const int index = item->data(Qt::UserRole).toInt();
-    const QVector<media::MediaAsset> assets = m_manager->assets();
-    if (index >= 0 && index < assets.size()) {
-        return assets.at(index).filePath();
-    }
-    return QString();
-}
-
-// The row of the asset at an index of the media manager, or null.
-QListWidgetItem* MediaPanel::itemForAsset(int index) const
-{
-    if (!m_manager || index < 0 || index >= m_manager->assets().size()) {
-        return nullptr;
-    }
-    for (int row = 0; row < m_list->count(); ++row) {
-        QListWidgetItem* item = m_list->item(row);
-        if (item->data(Qt::UserRole).isValid() && item->data(Qt::UserRole).toInt() == index)
-            return item;
-    }
-    return nullptr;
+    const QListWidgetItem* item = m_list ? m_list->currentItem() : nullptr;
+    return item && item->isSelected() ? item->data(Qt::UserRole + 1).toString() : QString();
 }
 
 // What follows the name in a row: kind, size, duration, pixel aspect, proxy.
@@ -685,9 +660,7 @@ bool MediaPanel::partOfListedDocument(const media::MediaAsset& asset) const
     // A layer's document; a source's, the one it is embedded in.
     QString document = media::psdDocumentOfPath(path);
     if (document == path) document = path.left(path.lastIndexOf(QLatin1String(media::kPsdSourceMarker)));
-    for (const CompositeShotEntry& shot : m_shots)
-        if (!shot.previewPath.isEmpty() && shot.previewPath == document) return true;
-    return false;
+    return m_listedDocuments.contains(document);
 }
 
 QStringList MediaPanel::detailLines(const CompositeShotEntry& shot) const
@@ -728,7 +701,7 @@ QPixmap MediaPanel::stillPreview(const QString& path, const QString& readPath) c
     return preview;
 }
 
-QPixmap MediaPanel::videoPreview(const media::MediaAsset& asset)
+QPixmap MediaPanel::videoPreview(const media::MediaAsset& asset, QListWidgetItem* item)
 {
     const QFileInfo info(asset.sourcePath());
     const qreal ratio = m_list ? m_list->devicePixelRatioF() : 1.0;
@@ -736,8 +709,11 @@ QPixmap MediaPanel::videoPreview(const media::MediaAsset& asset)
                             .arg(asset.filePath()).arg(info.lastModified().toMSecsSinceEpoch()).arg(info.size()).arg(ratio);
     QPixmap preview;
     if (QPixmapCache::find(key, &preview)) return preview;
-    if (m_pendingPreviews.contains(key) || !info.exists()) return {};
-    m_pendingPreviews.insert(key);
+    if (!info.exists()) return {};
+    // Filtering or regrouping can replace the row while a decode is running.
+    const bool pending = m_pendingPreviews.contains(key);
+    m_pendingPreviews.insert(key, m_list->indexFromItem(item));
+    if (pending) return {};
     // A frame a tenth of the way in (at most five seconds): past a fade from
     // black, still the shot's opening.
     const double seconds = qMin(5.0, qMax(0.0, asset.durationSeconds() * 0.1));
@@ -745,52 +721,79 @@ QPixmap MediaPanel::videoPreview(const media::MediaAsset& asset)
     const bool hardware = asset.hardwareDecoding();
     const QSize pixels = (QSizeF(kPreviewSize) * ratio).toSize();
     QPointer<MediaPanel> self(this);
-    m_previewPool->start([self, key, path, seconds, hardware, pixels] {
+    m_previewPool->start([self, key, path, seconds, hardware, pixels, ratio] {
         QImage frame;
         {
             media::VideoDecoder decoder(path, 4000, hardware);
             if (decoder.isValid()) frame = decoder.frameAt(seconds);
         }
         if (!frame.isNull()) frame = frame.scaled(pixels, Qt::KeepAspectRatio, Qt::SmoothTransformation);
-        QMetaObject::invokeMethod(qApp, [self, key, frame] {
-            if (self) self->videoPreviewReady(key, frame);
+        QMetaObject::invokeMethod(qApp, [self, key, frame, ratio] {
+            if (self) self->videoPreviewReady(key, frame, ratio);
         }, Qt::QueuedConnection);
     });
     return {};
 }
 
-void MediaPanel::videoPreviewReady(const QString& key, const QImage& image)
+void MediaPanel::videoPreviewReady(const QString& key, const QImage& image, qreal ratio)
 {
-    m_pendingPreviews.remove(key);
+    const QPersistentModelIndex index = m_pendingPreviews.take(key);
     if (image.isNull()) return;          // the placeholder stays
     QPixmap preview = QPixmap::fromImage(image);
-    preview.setDevicePixelRatio(m_list ? m_list->devicePixelRatioF() : 1.0);
+    preview.setDevicePixelRatio(ratio);
     QPixmapCache::insert(key, preview);
-    rebuildList();
+    if (index.isValid()) m_list->model()->setData(index, preview, kPreviewRole);
 }
 
 // Lists the shots and the media matching the search, keeping the selection.
 // Missing files are shown in red; thumbnails of stills are cached by file.
 void MediaPanel::rebuildList()
 {
-    if (!m_list || !m_manager) {
-        return;
-    }
-
-    const QString filter = m_search ? m_search->text().trimmed().toLower() : QString();
     const QString selectedPath = selectedFilePath();
     const QString selectedShot = selectedCompositeShotId();
     m_list->clear();
+    m_removeButton->setEnabled(false);
+    if (!m_manager) {
+        m_countLabel->clear();
+        return;
+    }
+
+    const QString filter = m_search->text().trimmed();
+    const auto assets = m_manager->assets();
+    struct Row {
+        int index;
+        QString group;
+        QString type;
+    };
+    QVector<Row> rows;
+    rows.reserve(assets.size());
+    for (int i = 0; i < assets.size(); ++i) {
+        const auto& asset = assets.at(i);
+        if (!asset.fileName().contains(filter, Qt::CaseInsensitive) || partOfListedDocument(asset)) continue;
+        QString group;
+        if (m_groupMode == GroupMode::Folder) group = QFileInfo(asset.filePath()).dir().dirName();
+        if (m_groupMode == GroupMode::Media) group = kindText(asset.kind());
+        rows.append(Row{i, group, m_arrangeMode == ArrangeMode::Type ? kindText(asset.kind()) : QString()});
+    }
+    // Sort within each group so interleaved file names never split a folder into several sections.
+    std::sort(rows.begin(), rows.end(), [&](const Row& a, const Row& b) {
+        if (a.group != b.group) {
+            const int order = a.group.compare(b.group, Qt::CaseInsensitive);
+            return order ? order < 0 : a.group < b.group;
+        }
+        if (a.type != b.type) return a.type < b.type;
+        return assets.at(a.index).fileName().compare(assets.at(b.index).fileName(), Qt::CaseInsensitive) < 0;
+    });
 
     // The project's composite shots come first, under their own heading once
     // there is media beside them.
     QVector<CompositeShotEntry> shots;
     for (const CompositeShotEntry& shot : m_shots)
-        if (filter.isEmpty() || shot.name.toLower().contains(filter)) shots.append(shot);
+        if (shot.name.contains(filter, Qt::CaseInsensitive)) shots.append(shot);
     std::sort(shots.begin(), shots.end(), [](const CompositeShotEntry& a, const CompositeShotEntry& b) {
         return a.name.compare(b.name, Qt::CaseInsensitive) < 0;
     });
-    if (!shots.isEmpty() && m_groupMode != GroupMode::None && !m_manager->assets().isEmpty()) {
+    if (!shots.isEmpty() && m_groupMode != GroupMode::None && !rows.isEmpty()) {
         auto* header = new QListWidgetItem(tr("Composite Shots"), m_list);
         header->setFlags(header->flags() & ~Qt::ItemIsSelectable & ~Qt::ItemIsDragEnabled);
     }
@@ -817,46 +820,12 @@ void MediaPanel::rebuildList()
         if (shot.id == selectedShot) m_list->setCurrentItem(item);
     }
 
-    const QVector<media::MediaAsset> assets = m_manager->assets();
-    QVector<int> indices;
-    for (int i = 0; i < assets.size(); ++i) {
-        const media::MediaAsset& asset = assets.at(i);
-        if (!filter.isEmpty() && !asset.fileName().toLower().contains(filter)) {
-            continue;
-        }
-        // The layers and smart object sources of an imported Photoshop
-        // document belong to its composite shot, which lists them.
-        if (partOfListedDocument(asset)) continue;
-        indices.append(i);
-    }
-    std::sort(indices.begin(), indices.end(), [&](int a, int b) {
-        if (m_arrangeMode == ArrangeMode::Type) {
-            const int typeCompare = kindText(assets.at(a).kind()).compare(
-                kindText(assets.at(b).kind()), Qt::CaseInsensitive);
-            if (typeCompare != 0) return typeCompare < 0;
-        }
-        return assets.at(a).fileName().compare(assets.at(b).fileName(),
-                                               Qt::CaseInsensitive) < 0;
-    });
-    QSet<QString> visibleGroups;
-    if (m_groupMode != GroupMode::None) {
-        for (int i : indices) {
-            const media::MediaAsset& asset = assets.at(i);
-            visibleGroups.insert(m_groupMode == GroupMode::Folder
-                                     ? QFileInfo(asset.filePath()).dir().dirName()
-                                     : kindText(asset.kind()));
-        }
-    }
-    // A heading that merely repeats the one and only group wastes an asset
-    // row and makes the item count misleading.  The reference only needs the
-    // separators once grouping actually divides the contents.
-    const bool showGroupHeaders = visibleGroups.size() > 1;
+    const bool showGroupHeaders = !rows.isEmpty() && rows.first().group != rows.last().group;
     QString currentGroup;
-    for (int i : indices) {
-        const media::MediaAsset& asset = assets.at(i);
-        QString group;
-        if (m_groupMode == GroupMode::Folder) group = QFileInfo(asset.filePath()).dir().dirName();
-        if (m_groupMode == GroupMode::Media) group = kindText(asset.kind());
+    for (const Row& row : std::as_const(rows)) {
+        const int i = row.index;
+        const auto& asset = assets.at(i);
+        const QString& group = row.group;
         if (showGroupHeaders && !group.isEmpty() && group != currentGroup) {
             auto* header = new QListWidgetItem(group, m_list);
             header->setFlags(header->flags() & ~Qt::ItemIsSelectable & ~Qt::ItemIsDragEnabled);
@@ -892,7 +861,7 @@ void MediaPanel::rebuildList()
                 const QString readPath = asset.isImageSequence() ? asset.sourcePath() : asset.filePath();
                 item->setData(kPreviewRole, stillPreview(readPath, readPath));
             } else if (asset.kind() == media::MediaKind::Video) {
-                item->setData(kPreviewRole, videoPreview(asset));
+                item->setData(kPreviewRole, videoPreview(asset, item));
             }
         }
         if (asset.labelColor().isValid() && !m_thumbnailMode) {
@@ -904,11 +873,12 @@ void MediaPanel::rebuildList()
         if (asset.filePath() == selectedPath) m_list->setCurrentItem(item);
     }
     for (const QString& folder : m_virtualFolders) {
+        if (!folder.contains(filter, Qt::CaseInsensitive)) continue;
         auto* header = new QListWidgetItem(folder, m_list);
         header->setFlags(header->flags() & ~Qt::ItemIsSelectable & ~Qt::ItemIsDragEnabled);
         header->setToolTip(tr("Project media folder"));
     }
-    updateCount();
+    m_countLabel->setText(tr("%1 item(s)").arg(rows.size() + shots.size()));
 }
 
 // A folder heading of the panel's own (not a folder on disk).
@@ -1047,19 +1017,6 @@ void MediaPanel::removeSelected()
     m_manager->removeAsset(assets.at(index).id());
     rebuildList();
     emit mediaRemoved(filePath);
-}
-
-void MediaPanel::updateCount()
-{
-    if (!m_countLabel || !m_manager) {
-        return;
-    }
-    // The media a Photoshop document's shot is made of is not listed, so it
-    // is not counted either.
-    qsizetype assets = 0;
-    for (const media::MediaAsset& asset : m_manager->assets())
-        if (!partOfListedDocument(asset)) ++assets;
-    m_countLabel->setText(tr("%1 item(s)").arg(assets + m_shots.size()));
 }
 
 // A row's drag data: a shot's ID, or a media item's path (and its file URL,

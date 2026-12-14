@@ -69,6 +69,9 @@
 
 ## Сборка и запуск
 
+После клонирования выполните `git submodule update --init thirdparty/openfx` в корне
+репозитория. Заголовочные файлы OpenFX из этого подмодуля нужны приложению и тестам.
+
 Нужен **Qt 6.8+** (Core/Gui/Widgets/OpenGLWidgets/Sql/Svg/Xml; LinguistTools — для
 переводов). Qt WebEngine не нужен. Если на Windows линковка падает из-за занятого
 файла, перед пересборкой закройте `OpenVegasEffects.exe`.

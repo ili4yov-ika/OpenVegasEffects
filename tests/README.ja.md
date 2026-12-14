@@ -573,7 +573,7 @@ ClearPersistentMessage、API +0x2a0 を呼びます）。
 
 `mediaPanelShowsPreviewsAsTheReference` はメディアパネルのサムネイル表示を確認します：名前と詳細行
 （「320 x 180 pixels」「00:00:05:00 @ 30fps」）付きの枠付きプレビュー、ワーカースレッドで読んだビデオの
-フレーム（SAMPLES の `project_1.mp4`）、見つからないファイルのリファレンスのプレースホルダー、ドキュメントの
+フレーム（`tests/data/preview.mp4`）のリストをリセットしない表示、見つからないファイルのプレースホルダー、ドキュメントの
 画像を持つコンポジットショットとして読み込まれた Photoshop ドキュメント。そのレイヤーのメディアは一覧にも
 件数にも含まれません（`media-previews.png`）。
 

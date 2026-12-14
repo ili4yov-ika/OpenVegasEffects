@@ -566,7 +566,7 @@ ClearPersistentMessage, API +0x2a0, on every render).
 
 `mediaPanelShowsPreviewsAsTheReference` checks the Media panel's thumbnail view: framed
 previews with the name and detail lines ("320 x 180 pixels", "00:00:05:00 @ 30fps"), a video's
-frame read on a worker thread (`project_1.mp4` from SAMPLES), the reference's placeholders for
+frame read on a worker thread (`tests/data/preview.mp4`) without resetting the list, placeholders for
 missing files, an imported Photoshop document as its composite shot with the document's
 picture and its layers' media not listed or counted (`media-previews.png`).
 

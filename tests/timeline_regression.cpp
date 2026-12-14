@@ -2537,8 +2537,13 @@ private slots:
         QVERIFY(media.importFile(dir.filePath("still.png")).isSuccess());
         const project::PsdImportResult imported = project::importPsdComposition(psd, media, psdTestSpec, {});
         QVERIFY(imported.shot);
-        const QString video = QStringLiteral(OPENVEGAS_SOURCE_DIR) + "/SAMPLES/vegfx_projects/project_1.mp4";
-        const bool withVideo = QFileInfo::exists(video) && media.importFile(video).isSuccess();
+        // A private copy of the colour bars clip keeps the pixmap cache cold on every run.
+        const bool withVideo = media::vlc().available;
+        if (withVideo) {
+            const QString video = dir.filePath("preview.mp4");
+            QVERIFY(QFile::copy(QStringLiteral(OPENVEGAS_SOURCE_DIR) + "/tests/data/preview.mp4", video));
+            QVERIFY(media.importFile(video).isSuccess());
+        }
         media.registerMissingFile(dir.filePath("gone.wav"));
 
         ui::MediaPanel panel;
@@ -2586,14 +2591,20 @@ private slots:
         QVERIFY(!QIcon(gone->data(placeholderRole).toString()).pixmap(QSize(106, 60)).isNull());
         QCOMPARE(list->visualItemRect(stillRow).height(), 66);
         if (withVideo) {
-            QListWidgetItem* videoRow = row("project_1.mp4");
+            QListWidgetItem* videoRow = row("preview.mp4");
             QVERIFY(videoRow);
             QCOMPARE(videoRow->data(placeholderRole).toString(), QString(":/icons/media/file-video-preview.svg"));
             QVERIFY(videoRow->data(detailRole).toStringList().value(1).contains("fps"));
-            // Rows are made again when the frame arrives.
-            QTRY_VERIFY_WITH_TIMEOUT(row("project_1.mp4")
-                                         && !row("project_1.mp4")->data(previewRole).value<QPixmap>().isNull(),
-                                     20000);
+            // setCompositeShots replaced the rows while the decode was pending.
+            // Finishing it must update the new video row without resetting the list.
+            list->setCurrentItem(stillRow);
+            const QPersistentModelIndex videoIndex(list->indexFromItem(videoRow));
+            QSignalSpy resets(list->model(), &QAbstractItemModel::modelReset);
+            QTRY_VERIFY_WITH_TIMEOUT(!videoIndex.isValid()
+                                         || !videoIndex.data(previewRole).value<QPixmap>().isNull(), 20000);
+            QCOMPARE(resets.count(), 0);
+            QVERIFY(videoIndex.isValid());
+            QCOMPARE(list->currentItem(), stillRow);
         }
         panel.resize(340, 420);
         panel.show();
@@ -7214,6 +7225,59 @@ private slots:
         QVERIFY(composite);
         QSignalSpy compositeSpy(&mediaPanel, &ui::MediaPanel::newCompositeShotRequested);
         composite->click(); QCOMPARE(compositeSpy.count(), 1);
+    }
+
+    void mediaGroupingSearchAndSelection() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        media::MediaManager manager;
+        const QString first = dir.filePath("A/alpha.png");
+        const QString last = dir.filePath("A/charlie.png");
+        manager.registerMissingFile(first);
+        manager.registerMissingFile(dir.filePath("B/bravo.wav"));
+        manager.registerMissingFile(last);
+        ui::MediaPanel panel;
+        panel.setMediaManager(&manager);
+        auto* list = panel.findChild<QListWidget*>("listView");
+        auto* search = panel.findChild<QLineEdit*>("media-panel-search");
+        auto* count = panel.findChild<QLabel*>("media-panel-count");
+        auto* remove = panel.findChild<QToolButton*>("MediaPanelTrashButton");
+        auto* compact = panel.findChild<QToolButton*>("toolButtonMediaOptions");
+        auto* thumbnails = panel.findChild<QToolButton*>("toolButtonMediaThumbnails");
+        QVERIFY(list && search && count && remove && compact && thumbnails);
+        QVERIFY(thumbnails->isChecked() && !compact->isChecked());
+        QVERIFY(!remove->isEnabled());
+        QCOMPARE(list->count(), 5);
+        QCOMPARE(list->item(0)->text(), QString("A"));
+        QCOMPARE(list->item(1)->toolTip(), first);
+        QCOMPARE(list->item(2)->toolTip(), last);
+        QCOMPARE(list->item(3)->text(), QString("B"));
+        QCOMPARE(count->text(), QString("3 item(s)"));
+
+        list->setCurrentRow(2);
+        QVERIFY(remove->isEnabled());
+        compact->click();
+        QVERIFY(compact->isChecked() && !thumbnails->isChecked());
+        QCOMPARE(panel.selectedFilePath(), last);
+        const QPersistentModelIndex selected(list->currentIndex());
+        compact->click();
+        QVERIFY(selected.isValid());
+        manager.removeAsset(manager.assetByFilePath(first).id());
+        panel.refresh();
+        QCOMPARE(panel.selectedFilePath(), last);
+        search->setText("  CHARLIE ");
+        QCOMPARE(list->count(), 1);
+        QCOMPARE(count->text(), QString("1 item(s)"));
+        QCOMPARE(panel.selectedFilePath(), last);
+        search->setText("unmatched");
+        QCOMPARE(list->count(), 0);
+        QCOMPARE(count->text(), QString("0 item(s)"));
+        QVERIFY(!remove->isEnabled());
+        search->clear();
+        QCOMPARE(count->text(), QString("2 item(s)"));
+        panel.setMediaManager(nullptr);
+        QCOMPARE(list->count(), 0);
+        QVERIFY(count->text().isEmpty());
     }
 
     void mediaLabelsUndoAndOfflineRoundTrip() {

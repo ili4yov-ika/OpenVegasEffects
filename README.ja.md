@@ -71,6 +71,9 @@
 
 ## ビルドと実行
 
+クローン後、リポジトリのルートで `git submodule update --init thirdparty/openfx` を実行してください。
+アプリとテストの両方で、このサブモジュールの OpenFX ヘッダーを使用します。
+
 **Qt 6.8+** が必要です（Core/Gui/Widgets/OpenGLWidgets/Sql/Svg/Xml、翻訳には
 LinguistTools）。Qt WebEngine は不要です。Windows でファイルが使用中のためリンクに失敗
 する場合は、再ビルドの前に `OpenVegasEffects.exe` を閉じてください。
