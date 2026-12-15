@@ -278,6 +278,7 @@ void ExportQueue::runNext()
     request.lastFrame = task.lastFrame;
     request.preRenderDirectory = m_preRenderDirectory;
     request.hardwareEncoding = m_hardwareEncoding;
+    request.preferredEncoder = m_preferredEncoder;
     request.renderThreads = m_renderThreads;
     request.cacheDirectory = m_cacheDirectory;
     auto* job = new render::ExportJob(request, this);

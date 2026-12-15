@@ -78,6 +78,30 @@
 LinguistTools）。Qt WebEngine は不要です。Windows でファイルが使用中のためリンクに失敗
 する場合は、再ビルドの前に `OpenVegasEffects.exe` を閉じてください。
 
+### H.264 ハードウェアエンコード
+
+**オプション → レンダー** でハードウェアエンコードを有効にし、MP4、H.264 の MOV とプロキシに使う
+エンコーダーを選択します。NVIDIA NVENC（`h264_nvenc`）、Intel Quick Sync Video（`h264_qsv`）、
+AMD VCE/VCN（`h264_amf`）には対応する GPU、ドライバー、FFmpeg が必要です。
+
+自動選択では上記の順に試します。内蔵 GPU 優先のプロキシでは Quick Sync を先に試し、Windows の
+書き出しでは最後に Media Foundation も試します。手動で選択したエンコーダーまたは自動選択の候補が
+すべて失敗すると、CPU の `libx264` で再試行します。書き出し完了時に使用したエンコーダーが表示されます。
+
+### 3D レイヤーの Vulkan 合成（試験機能）
+
+CMake ビルドでは **オプション → レンダー → 3D レイヤーの合成に Vulkan を使用** で有効にできます。
+既定は CPU です。環境変数 `OPENVEGAS_GRAPHICS_API` に `vulkan` または `cpu` を指定すると設定より優先されます。
+
+コンピュートシェーダーが奥行き順に色を合成します。データ転送の負荷で CPU より遅くなる場合があります。
+ネイティブの `.hfpl` エフェクトは引き続き OpenGL を使用します。Vulkan が利用できない場合や、
+被写界深度が有効な場合、レイヤー数が 16 を超える場合、入力バッファが 128 MiB を超える場合は CPU で合成します。
+
+Vulkan 対応の Qt 6.8 以降、同じバージョンの GuiPrivate、ShaderTools（`qsb`）、Vulkan ヘッダーが必要です。
+CMake は `VULKAN_SDK` を参照します。`vulkan/vulkan.h` を含むディレクトリは
+`-DOPENVEGAS_VULKAN_INCLUDE_DIR=C:/path/to/include` でも指定できます。
+依存関係が不足している場合や `-DOPENVEGAS_WITH_VULKAN=OFF` の場合、この設定は表示されません。
+
 ### ネイティブプラグイン（`.hfpl`）
 
 エフェクト、トランジション、オーディオエフェクト、Behavior、Geometry モジュールは

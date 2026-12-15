@@ -5,6 +5,7 @@
 #include <QPointer>
 #include <QSize>
 #include <QString>
+#include <QStringList>
 #include <QThreadPool>
 
 #include <memory>
@@ -49,6 +50,7 @@ public:
         int lastFrame = 0;           // inclusive
         QString preRenderDirectory;
         bool hardwareEncoding = true;
+        QString preferredEncoder; // empty or "auto" uses the hardware priority order
         // Options/RenderThreads: frames rendered at once; 0 picks by the
         // machine's cores.
         int renderThreads = 0;
@@ -76,6 +78,7 @@ public:
     // How many frames are rendered at once for a renderThreads setting.
     static int rendererCount(int renderThreads, int frames);
     qint64 elapsedMilliseconds() const { return m_clock.isValid() ? m_clock.elapsed() : 0; }
+    QString videoEncoder() const { return m_videoEncoder; }
     const Request& request() const { return m_request; }
 
 signals:
@@ -97,6 +100,7 @@ private:
     void consume(Renderer& renderer, int frameIndex, const QByteArray& rgba, const QSize& size);
     void written(int frame, bool ok);
     void encode();
+    void runEncoder(const QString& ffmpeg, const QStringList& common, QStringList candidates);
     void writeSequence();
     // An image-sequence frame as the preset wants it: its size by its scale
     // mode, on black unless it keeps alpha.
@@ -108,6 +112,7 @@ private:
     std::vector<std::unique_ptr<Renderer>> m_renderers;
     std::unique_ptr<QTemporaryDir> m_temporary;
     QPointer<QProcess> m_process;
+    QString m_videoEncoder;
     QThreadPool m_writers;       // PNG frames are written off the GUI thread
     QElapsedTimer m_clock;
     int m_next = 0;              // the next frame no renderer has taken

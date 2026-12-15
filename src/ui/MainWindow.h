@@ -20,7 +20,7 @@ class QTemporaryDir;
 #include "composition/TextStyle.h"
 #include "license/LicenseManager.h"
 #include "media/AudioPlayer.h"
-#include "media/DecodedFrameCache.h"
+#include "media/PreviewDecoder.h"
 #include "media/MediaManager.h"
 #include "media/VideoProbe.h"
 #include "model3d/ModelImportSettings.h"
@@ -216,14 +216,8 @@ private:
     // Returns the clip's start on the timeline, or -1 when there is none.
     double prepareAudioSource();
     void refreshMediaAndInspector();
-    // Decodes one pending video frame per tick, on this thread, and asks for a
-    // re-render once it lands. One at a time on purpose: a decode opens the
-    // file and seeks, which is long enough to be felt if several run back to
-    // back in the event loop.
+    // Dispatches the newest pending video request when the decoder is free.
     void serviceVideoDecodeRequests();
-    // Decoder held open for `filePath`, opening one if this is a new source.
-    // Null when the file cannot be read.
-    media::VideoDecoder* decoderFor(const QString& filePath, bool allowHardware = true);
     // Proxies (reference ProxyMediaMenu/ProxyMediaManager).
     QString proxyPathFor(const media::MediaAsset& asset) const;
     void setAssetProxyMode(const core::Identifier& assetId, media::ProxyMode mode);
@@ -454,15 +448,7 @@ protected:
     // the History panel are all views onto this one stack.
     QUndoStack* m_undoStack = nullptr;
 
-    // One decoder per video file, kept alive between frames the way the
-    // reference keeps an fxh::media::FXVideoFrameDecoder alive per source:
-    // reopening the file for every picture is what made scrubbing crawl. Capped,
-    // since each one holds a decoding pipeline open.
-    QHash<QString, std::shared_ptr<media::VideoDecoder>> m_videoDecoders;
-    // Most recently used last; the front is evicted once the cap is passed.
-    QStringList m_videoDecoderOrder;
-    // Frames that were slow to decode, kept in the media cache on disk.
-    media::DecodedFrameCache* m_decodedFrames = nullptr;
+    media::PreviewDecoder m_previewDecoder;
 
     QTimer m_playbackTimer;
     QTimer m_audioScrubTimer;

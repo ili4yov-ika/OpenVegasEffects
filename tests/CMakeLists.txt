@@ -82,6 +82,7 @@ add_executable(timeline_regression timeline_regression.cpp ${TIMELINE_TEST_SOURC
     ../src/media/AudioWaveform.cpp ../src/media/AudioWaveform.h
     ../src/media/ConformedAudio.cpp ../src/media/ConformedAudio.h
     ../src/media/DecodedFrameCache.cpp ../src/media/DecodedFrameCache.h
+    ../src/media/PreviewDecoder.cpp ../src/media/PreviewDecoder.h
     ../src/media/ProxyMedia.cpp ../src/media/ProxyMedia.h
     ../src/ui/PromptMessage.cpp ../src/ui/PromptMessage.h
     ../src/ui/CameraRule.cpp ../src/ui/CameraRule.h
@@ -100,6 +101,8 @@ add_executable(timeline_regression timeline_regression.cpp ${TIMELINE_TEST_SOURC
     ../src/composition/MotionTracker.cpp ../src/composition/MotionTracker.h)
 target_include_directories(timeline_regression PRIVATE ../src)
 target_link_libraries(timeline_regression PRIVATE Qt6::Widgets Qt6::Test Qt6::Svg Qt6::Xml Qt6::OpenGL Qt6::Sql)
+include(../cmake/Vulkan.cmake)
+openvegas_enable_vulkan(timeline_regression)
 set_target_properties(timeline_regression PROPERTIES AUTOUIC ON
     AUTOUIC_SEARCH_PATHS "${CMAKE_CURRENT_SOURCE_DIR}/../ui/panels")
 target_compile_definitions(timeline_regression PRIVATE
@@ -125,6 +128,9 @@ add_executable(options_regression options_regression.cpp
     ../src/plugin/OfxHost.cpp ../src/plugin/OfxHost.h)
 target_include_directories(options_regression PRIVATE ../src)
 target_link_libraries(options_regression PRIVATE Qt6::Widgets Qt6::Test Qt6::Xml)
+if(TARGET ov_vulkan)
+    target_compile_definitions(options_regression PRIVATE OPENVEGAS_WITH_VULKAN)
+endif()
 set_target_properties(options_regression PROPERTIES AUTOUIC ON
     AUTOUIC_SEARCH_PATHS "${CMAKE_CURRENT_SOURCE_DIR}/../ui")
 add_test(NAME options_regression COMMAND options_regression)

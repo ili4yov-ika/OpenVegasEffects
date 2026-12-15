@@ -222,6 +222,53 @@ private slots:
         QCOMPARE(dialog.findChild<QSpinBox*>(QStringLiteral("spinBoxMaxUndo"))->value(), 123);
     }
 
+#ifdef OPENVEGAS_WITH_VULKAN
+    void vulkanSettingIsOptionalAndPersists()
+    {
+        ui::OptionsDialog dialog;
+        auto* option = dialog.findChild<QCheckBox*>("checkBoxVulkanCompositing");
+        QVERIFY(option && !option->isChecked());
+        option->setChecked(true);
+        dialog.findChild<QPushButton*>("btnOK")->click();
+        ui::OptionsDialog reopened;
+        auto* restored = reopened.findChild<QCheckBox*>("checkBoxVulkanCompositing");
+        QVERIFY(restored && restored->isChecked());
+        reopened.findChild<QListWidget*>("categoryList")->setCurrentRow(
+            ui::OptionsDialog::categoryNames().indexOf(QStringLiteral("Render")));
+        reopened.findChild<QPushButton*>("btnRestoreDefaults")->click();
+        QVERIFY(!restored->isChecked());
+        reopened.findChild<QPushButton*>("btnOK")->click();
+    }
+#endif
+
+    void hardwareEncoderSelection()
+    {
+        ui::OptionsDialog dialog;
+        auto* enable = dialog.findChild<QCheckBox*>("checkBoxUseHardwareEncoding");
+        auto* choice = dialog.findChild<QComboBox*>("comboBoxH264Encoder");
+        QVERIFY(enable && choice);
+        QCOMPARE(choice->currentData().toString(), QString("auto"));
+        for (const auto* id : {"h264_nvenc", "h264_qsv", "h264_amf"})
+            QVERIFY(choice->findData(QString::fromLatin1(id)) > 0);
+        auto* integrated = dialog.findChild<QCheckBox*>("checkBoxPreferIntegratedGPU");
+        QVERIFY(integrated && integrated->isEnabled());
+        choice->setCurrentIndex(choice->findData(QStringLiteral("h264_amf")));
+        QVERIFY(!integrated->isEnabled());
+        enable->setChecked(false);
+        QVERIFY(!choice->isEnabled());
+        dialog.findChild<QPushButton*>("btnOK")->click();
+        ui::OptionsDialog reopened;
+        choice = reopened.findChild<QComboBox*>("comboBoxH264Encoder");
+        QVERIFY(choice && !choice->isEnabled());
+        QCOMPARE(choice->currentData().toString(), QString("h264_amf"));
+        reopened.findChild<QListWidget*>("categoryList")->setCurrentRow(
+            ui::OptionsDialog::categoryNames().indexOf(QStringLiteral("Render")));
+        reopened.findChild<QPushButton*>("btnRestoreDefaults")->click();
+        QVERIFY(choice->isEnabled());
+        QCOMPARE(choice->currentData().toString(), QString("auto"));
+        reopened.findChild<QPushButton*>("btnOK")->click();
+    }
+
     void restoreDefaultsAndSnapshots()
     {
         ui::OptionsDialog dialog;

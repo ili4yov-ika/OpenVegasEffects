@@ -1,4 +1,6 @@
 #include "render/RenderManager.h"
+#include "render/VulkanCompositor.h"
+#include "app/Settings.h"
 #include "composition/CompositionState.h"
 #include <QCryptographicHash>
 #include <QDir>
@@ -293,11 +295,8 @@ QColor RenderWorker::clipColor(const core::Identifier& mediaId) const
     return QColor::fromHsv(hue, 160, 200);
 }
 
-// Frame of a video asset for a time inside the clip. The worker never decodes:
-// it reads what the GUI thread has already put in the cache and leaves a
-// request behind for anything missing - QMediaPlayer cannot be driven from
-// here. Time is quantised to the composition's frame rate so scrubbing lands on
-// the same keys instead of asking for a new decode every pixel.
+// The compositor reads the shared cache and leaves missing frames for
+// the preview decoder. The key is the time in the source, in milliseconds.
 QImage RenderWorker::loadVideoFrame(const core::Identifier& mediaId, double localSeconds) const
 {
     if (!m_mediaManager) {
@@ -472,6 +471,7 @@ QImage RenderWorker::renderClip(const composition::Layer& layer, const compositi
         if (media.isNull()) {
             RenderWorker nested;
             nested.m_cancellation = m_cancellation;
+            nested.m_vulkan = m_vulkan;
             nested.setComposition(clip.nestedComposition);
             nested.setMediaManager(m_mediaManager);
             nested.m_preRenderDirectory = m_preRenderDirectory;
@@ -1502,51 +1502,122 @@ model3d::Camera mirroredCamera(model3d::Camera camera, const QVector3D& origin, 
 
 } // namespace
 
-QVector<float> RenderWorker::sceneDistances(const composition::Layer& layer, const QImage& image,
-                                            int frame) const
+void RenderWorker::compositeScene(QImage& out, QVector<SceneLayer>& scene, int frame) const
 {
-    const QSize size = image.size();
-    QVector<float> distances(size.width() * size.height(), std::numeric_limits<float>::infinity());
-    if (size.isEmpty()) return distances;
-    const model3d::Camera camera = sceneCamera(sceneCanvas(size), frame);
-    const QMatrix4x4 viewProjection = camera.viewProjection(size);
-    bool invertible = false;
-    const QMatrix4x4 unproject = viewProjection.inverted(&invertible);
+    const QSize size = out.size();
+    const auto dof = sceneDepthOfField(frame);
+    const auto blend = scene.size() == 1 ? compositionModeFor(scene.first().layer->blendMode)
+                                         : QPainter::CompositionMode_SourceOver;
+    if (scene.size() == 1 && !dof.enabled) {
+        QPainter painter(&out);
+        painter.setCompositionMode(blend);
+        painter.drawImage(QPoint(0, 0), scene.first().image);
+        return;
+    }
+
+    // Keep only the geometry needed to measure depth. A full-size float map
+    // per layer is especially wasteful for text and small faces of a model.
+    const auto camera = sceneCamera(sceneCanvas(size), frame);
     const QVector3D eye = camera.position;
-    // A body is met where its drawn surface lies (its mesh's pixels, noted
-    // as it was drawn), else by where the layer stands. A sheet is met pixel
-    // by pixel on its plane.
-    const bool sheet = !sceneBody(layer);
-    const auto drawn = sheet ? m_meshSurfaces.constEnd() : m_meshSurfaces.constFind(layer.id.value());
-    const model3d::SurfaceBuffer* surface =
-        drawn != m_meshSurfaces.constEnd() && drawn->size == size ? &drawn.value() : nullptr;
-    const QMatrix4x4 model = sheet ? layerSheetMatrixAt(m_composition.get(), layer, frame, m_mediaManager.get())
-                                   : QMatrix4x4();
-    const QVector3D origin = sheet ? model.map(QVector3D(0.0f, 0.0f, 0.0f))
-                                   : layerPositionAt(m_composition.get(), layer, frame);
-    const float bodyDistance = (origin - eye).length();
-    const QVector3D normal = QVector3D::crossProduct(model.mapVector(QVector3D(1.0f, 0.0f, 0.0f)),
-                                                     model.mapVector(QVector3D(0.0f, 1.0f, 0.0f)));
-    const float toPlane = QVector3D::dotProduct(origin - eye, normal);
-    const double width = size.width(), height = size.height();
-    for (int y = 0; y < size.height(); ++y) {
-        const uchar* row = image.constScanLine(y);
-        const double ndcY = 1.0 - 2.0 * (y + 0.5) / height;
-        for (int x = 0; x < size.width(); ++x) {
-            if (row[x * 4 + 3] == 0) continue;
-            float distance = bodyDistance;
-            if (surface && surface->has(y * size.width() + x))
-                distance = (surface->positions.at(y * size.width() + x) - eye).length();
-            if (sheet && invertible) {
-                const double ndcX = 2.0 * (x + 0.5) / width - 1.0;
-                const QVector3D ray = unproject.map(QVector3D(float(ndcX), float(ndcY), 1.0f)) - eye;
-                const float along = QVector3D::dotProduct(ray, normal);
-                if (!qFuzzyIsNull(along) && toPlane / along > 0.0f) distance = toPlane / along * ray.length();
-            }
-            distances[y * size.width() + x] = distance;
+    bool invertible = false;
+    const QMatrix4x4 unproject = camera.viewProjection(size).inverted(&invertible);
+    QVarLengthArray<SceneSource, 16> sources(scene.size());
+    for (int i = 0; i < scene.size(); ++i) {
+        auto& member = scene[i];
+        const auto& layer = *member.layer;
+        member.image = std::move(member.image).convertToFormat(QImage::Format_RGBA8888_Premultiplied);
+        auto& source = sources[i];
+        source.pixels = member.image.constBits();
+        if (sceneBody(layer)) {
+            const auto surface = m_meshSurfaces.constFind(layer.id.value());
+            if (surface != m_meshSurfaces.constEnd() && surface->size == size)
+                source.surface = &surface.value();
+            source.distance = (layerPositionAt(m_composition.get(), layer, frame) - eye).length();
+        } else {
+            const auto model = layerSheetMatrixAt(m_composition.get(), layer, frame, m_mediaManager.get());
+            const QVector3D offset = model.map(QVector3D()) - eye;
+            source.distance = offset.length();
+            source.sheet = invertible;
+            source.normal = QVector3D::crossProduct(model.mapVector(QVector3D(1, 0, 0)),
+                                                    model.mapVector(QVector3D(0, 1, 0)));
+            source.toPlane = QVector3D::dotProduct(offset, source.normal);
         }
     }
-    return distances;
+
+    // With depth of field, blur only the scene before compositing it over
+    // the background. Otherwise blend directly into the existing picture.
+    QVector<float> nearest;
+    QImage merged;
+    if (dof.enabled) {
+        nearest.fill(std::numeric_limits<float>::infinity(), size.width() * size.height());
+        merged = QImage(size, QImage::Format_RGBA8888_Premultiplied);
+        merged.fill(Qt::transparent);
+    } else {
+        merged = out.convertToFormat(QImage::Format_RGBA8888_Premultiplied);
+#ifdef OPENVEGAS_WITH_VULKAN
+        if (m_vulkan && !cancelled()
+            && m_vulkan->composite(merged, sources.constData(), int(scene.size()), unproject, eye)) {
+            out = std::move(merged).convertToFormat(QImage::Format_RGBA8888);
+            return;
+        }
+#endif
+    }
+    struct Fragment { const uchar* color; float distance; int layer; };
+    QVarLengthArray<Fragment, 16> visible(scene.size());
+    const double width = size.width(), height = size.height();
+    for (int y = 0; y < size.height(); ++y) {
+        if (cancelled()) return;
+        uchar* target = merged.scanLine(y);
+        const double ndcY = 1.0 - 2.0 * (y + 0.5) / height;
+        for (int x = 0; x < size.width(); ++x) {
+            const int at = y * size.width() + x;
+            int count = 0;
+            for (int i = 0; i < sources.size(); ++i) {
+                const uchar* pixel = sources[i].pixels + at * 4;
+                if (pixel[3]) visible[count++] = {pixel, sources[i].distance, i};
+            }
+            if (!count) continue;
+            // A single visible layer needs no depth test. Intersect the ray
+            // with sheets only at overlaps or when the blur needs the depth.
+            if (count > 1 || dof.enabled) {
+                const double ndcX = 2.0 * (x + 0.5) / width - 1.0;
+                const auto ray = unproject.map(QVector3D(float(ndcX), float(ndcY), 1.0f)) - eye;
+                const float length = ray.length();
+                for (int i = 0; i < count; ++i) {
+                    auto& fragment = visible[i];
+                    const auto& source = sources[fragment.layer];
+                    if (source.surface && source.surface->has(at)) {
+                        fragment.distance = (source.surface->positions.at(at) - eye).length();
+                    } else if (source.sheet) {
+                        const float along = QVector3D::dotProduct(ray, source.normal);
+                        if (!qFuzzyIsNull(along) && source.toPlane / along > 0.0f)
+                            fragment.distance = source.toPlane / along * length;
+                    }
+                }
+                // Far to near, retaining layer order at equal depth.
+                std::sort(visible.begin(), visible.begin() + count, [](const Fragment& a, const Fragment& b) {
+                    return a.distance == b.distance ? a.layer < b.layer : a.distance > b.distance;
+                });
+                if (dof.enabled) nearest[at] = visible[count - 1].distance;
+            }
+            uchar* pixel = target + x * 4;
+            for (int i = 0; i < count; ++i) {
+                const uchar* source = visible[i].color;
+                const int keep = 255 - source[3];
+                for (int c = 0; c < 4; ++c)
+                    pixel[c] = uchar(qMin(255, source[c] + (pixel[c] * keep + 127) / 255));
+            }
+        }
+    }
+    if (dof.enabled) {
+        model3d::applyDepthOfField(merged, nearest, camera, dof,
+                                   m_composition ? height / qMax(1, sceneCanvas(size).height()) : 1.0);
+        QPainter painter(&out);
+        painter.setCompositionMode(blend);
+        painter.drawImage(QPoint(0, 0), std::move(merged).convertToFormat(QImage::Format_RGBA8888));
+    } else {
+        out = std::move(merged).convertToFormat(QImage::Format_RGBA8888);
+    }
 }
 
 model3d::SurfaceBuffer RenderWorker::sceneSurfaces(const composition::Layer& layer, const QImage& image,
@@ -2443,7 +2514,6 @@ QImage RenderWorker::renderFrameImage(double timeSeconds, const QSize& size, boo
     // Neighbouring 3D layers share one scene, as in the reference: within it
     // what is nearer the camera covers what is further, whatever the stack
     // says, and a 2D layer - or a Grade - between them starts a new one.
-    struct SceneLayer { const composition::Layer* layer; QImage image; };
     QVector<SceneLayer> scene;
     // Whether a scene layer receives ambient occlusion: then the meshes note
     // what they show as they are drawn.
@@ -2638,91 +2708,7 @@ QImage RenderWorker::renderFrameImage(double timeSeconds, const QSize& size, boo
             occludeScene(members, images, frameForTime(timeSeconds));
             for (int i = 0; i < scene.size(); ++i) scene[i].image = images.at(i);
         }
-        const model3d::DepthOfField dof = sceneDepthOfField(frameForTime(timeSeconds));
-        if (dof.enabled) {
-            // The scene on its own, near over far, its depth kept, blurred
-            // by the camera's depth of field, then over what is beneath.
-            const int frameNo = frameForTime(timeSeconds);
-            QVector<QVector<float>> distances;
-            QVector<QImage> premultiplied;
-            for (const SceneLayer& member : scene) {
-                distances.append(sceneDistances(*member.layer, member.image, frameNo));
-                premultiplied.append(member.image.convertToFormat(QImage::Format_RGBA8888_Premultiplied));
-            }
-            QImage merged(size, QImage::Format_RGBA8888_Premultiplied);
-            merged.fill(Qt::transparent);
-            QVector<float> nearest(size.width() * size.height(), std::numeric_limits<float>::infinity());
-            QVarLengthArray<int, 16> order;
-            for (int y = 0; y < size.height(); ++y) {
-                uchar* target = merged.scanLine(y);
-                for (int x = 0; x < size.width(); ++x) {
-                    const int at = y * size.width() + x;
-                    order.clear();
-                    for (int i = 0; i < premultiplied.size(); ++i)
-                        if (premultiplied.at(i).constScanLine(y)[x * 4 + 3] != 0) order.append(i);
-                    if (order.isEmpty()) continue;
-                    std::stable_sort(order.begin(), order.end(), [&](int a, int b) {
-                        return distances.at(a).at(at) > distances.at(b).at(at);
-                    });
-                    uchar* pixel = target + x * 4;
-                    for (int i : order) {
-                        const uchar* source = premultiplied.at(i).constScanLine(y) + x * 4;
-                        const int keep = 255 - source[3];
-                        for (int c = 0; c < 4; ++c)
-                            pixel[c] = uchar(qMin(255, source[c] + (pixel[c] * keep + 127) / 255));
-                        nearest[at] = qMin(nearest[at], distances.at(i).at(at));
-                    }
-                }
-            }
-            model3d::applyDepthOfField(merged, nearest, sceneCamera(sceneCanvas(size), frameNo), dof,
-                                       m_composition ? double(size.height()) / qMax(1, sceneCanvas(size).height()) : 1.0);
-            QPainter painter(&out);
-            painter.setCompositionMode(scene.size() == 1 ? compositionModeFor(scene.first().layer->blendMode)
-                                                         : QPainter::CompositionMode_SourceOver);
-            painter.drawImage(QPoint(0, 0), merged.convertToFormat(QImage::Format_RGBA8888));
-            painter.end();
-            scene.clear();
-            return;
-        }
-        if (scene.size() == 1) {
-            // Alone, it is drawn as before, with its own blend.
-            QPainter painter(&out);
-            painter.setCompositionMode(compositionModeFor(scene.first().layer->blendMode));
-            painter.drawImage(QPoint(0, 0), scene.first().image);
-            scene.clear();
-            return;
-        }
-        const int frameNo = frameForTime(timeSeconds);
-        QVector<QVector<float>> distances;
-        QVector<QImage> premultiplied;
-        for (const SceneLayer& member : scene) {
-            distances.append(sceneDistances(*member.layer, member.image, frameNo));
-            premultiplied.append(member.image.convertToFormat(QImage::Format_RGBA8888_Premultiplied));
-        }
-        QImage base = out.convertToFormat(QImage::Format_RGBA8888_Premultiplied);
-        QVarLengthArray<int, 16> order;
-        for (int y = 0; y < size.height(); ++y) {
-            uchar* target = base.scanLine(y);
-            for (int x = 0; x < size.width(); ++x) {
-                const int at = y * size.width() + x;
-                order.clear();
-                for (int i = 0; i < premultiplied.size(); ++i)
-                    if (premultiplied.at(i).constScanLine(y)[x * 4 + 3] != 0) order.append(i);
-                if (order.isEmpty()) continue;
-                // Far to near; a tie keeps the stack's order (lower first).
-                std::stable_sort(order.begin(), order.end(), [&](int a, int b) {
-                    return distances.at(a).at(at) > distances.at(b).at(at);
-                });
-                uchar* pixel = target + x * 4;
-                for (int i : order) {
-                    const uchar* source = premultiplied.at(i).constScanLine(y) + x * 4;
-                    const int keep = 255 - source[3];
-                    for (int c = 0; c < 4; ++c)
-                        pixel[c] = uchar(qMin(255, source[c] + (pixel[c] * keep + 127) / 255));
-                }
-            }
-        }
-        out = base.convertToFormat(QImage::Format_RGBA8888);
+        compositeScene(out, scene, frameForTime(timeSeconds));
         scene.clear();
     };
 
@@ -2945,6 +2931,10 @@ void RenderWorker::renderFrame(const FrameRequest& request, QByteArray mediaByte
 {
     Q_UNUSED(mediaBytes);
     m_cancellation = request.cancellation;
+#ifdef OPENVEGAS_WITH_VULKAN
+    if (request.useVulkan && !m_vulkan) m_vulkan = std::make_shared<VulkanCompositor>();
+    if (!request.useVulkan) m_vulkan.reset();
+#endif
     if (request.compositionSnapshot) m_composition = request.compositionSnapshot;
     m_viewCamera = request.viewCamera;
     m_floorPlane = request.floorPlane;
@@ -3073,9 +3063,14 @@ void RenderManager::submitFrame(FrameRequest request)
     request.preRenderDirectory = m_preRenderDirectory;
     request.viewCamera = m_viewCamera;
     request.floorPlane = m_floorPlane;
+#ifdef OPENVEGAS_WITH_VULKAN
+    const auto api = qgetenv("OPENVEGAS_GRAPHICS_API").toLower();
+    request.useVulkan = api.isEmpty()
+        ? app::Settings::optionSettings().value(QStringLiteral("Options/VulkanCompositing"), false).toBool()
+        : api == "vulkan";
+#endif
     if (m_composition) {
-        request.cacheKey = core::Identifier(
-            frameCacheKey(request.timeSeconds, request.size, request.renderEffects, request.transparentBackground));
+        request.cacheKey = core::Identifier(frameCacheKey(request));
         QByteArray cachedFrame;
         if (auto* cached = m_frameCache.object(request.cacheKey.value())) {
             cachedFrame = *cached;
@@ -3320,11 +3315,17 @@ QImage RenderWorker::loadPreRenderedFrame(const composition::Composition& shot,
     return imageFromFrame(std::move(rgba), size);
 }
 
-QString RenderManager::frameCacheKey(double timeSeconds, const QSize& size,
-                                     bool renderEffects, bool transparentBackground) const
+QString RenderManager::frameCacheKey(const FrameRequest& request) const
 {
-    QString key = renderStateKey(*m_composition, m_mediaManager.get(), timeSeconds, size,
-                                 renderEffects, transparentBackground, m_mediaVariant);
+    // Pre-render files are shared project assets. Nested compositions read
+    // them by the canonical renderStateKey regardless of the current API.
+    QString variant = m_mediaVariant;
+    if (request.useVulkan && (m_preRenderDirectory.isEmpty()
+        || m_diskCache.directory() != preRenderFolder(m_preRenderDirectory, *m_composition))) {
+        variant += QStringLiteral("-vulkan");
+    }
+    QString key = renderStateKey(*m_composition, m_mediaManager.get(), request.timeSeconds, request.size,
+                                 request.renderEffects, request.transparentBackground, variant);
     if (m_viewCamera) {
         const model3d::Camera& c = *m_viewCamera;
         key += QStringLiteral("|view:%1,%2,%3|%4,%5,%6|%7,%8,%9|%10|%11|%12")

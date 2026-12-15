@@ -107,7 +107,10 @@ QImage DecodedFrameCache::load(const QString& key)
     QImage frame(int(width), int(height), QImage::Format_RGBA8888);
     for (int y = 0; y < int(height); ++y)
         std::memcpy(frame.scanLine(y), pixels.constData() + qsizetype(y) * width * 4, size_t(width) * 4);
-    if (m_store.used) m_store.used(key);
+    // Preview reads run on a worker. The cache database belongs to the
+    // owner's thread, just as it does for the asynchronous writer below.
+    if (m_store.used)
+        QMetaObject::invokeMethod(this, [used = m_store.used, key] { used(key); });
     return frame;
 }
 

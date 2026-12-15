@@ -39,7 +39,8 @@ inline const QSet<QString>& untranslatedWordsAllowed()
         QStringLiteral("Photoshop"), QStringLiteral("PSD"), QStringLiteral("OpenFX"), QStringLiteral("OFX"),
         QStringLiteral("hfpl"), QStringLiteral("HFPL"), QStringLiteral("hfpr"), QStringLiteral("vegfx"),
         QStringLiteral("GPU"), QStringLiteral("CPU"), QStringLiteral("RAM"), QStringLiteral("MSAA"),
-        QStringLiteral("RMS"), QStringLiteral("OpenGL"), QStringLiteral("HDR"), QStringLiteral("SDR"),
+        QStringLiteral("RMS"), QStringLiteral("OpenGL"), QStringLiteral("Vulkan"),
+        QStringLiteral("HDR"), QStringLiteral("SDR"),
         QStringLiteral("LUT"), QStringLiteral("URL"), QStringLiteral("UI"), QStringLiteral("ID"),
         QStringLiteral("MB"), QStringLiteral("GB"), QStringLiteral("KB"), QStringLiteral("px"),
         QStringLiteral("fps"), QStringLiteral("Hz"), QStringLiteral("kHz"), QStringLiteral("dB"),
@@ -83,6 +84,9 @@ inline bool showsEnglish(const QString& shown)
     // Paths, file patterns, key sequences on their own and numbers carry no
     // words to translate.
     QString text = plainText(shown);
+    text.remove(QStringLiteral("Intel Quick Sync Video"));
+    text.remove(QStringLiteral("NVIDIA NVENC"));
+    text.remove(QStringLiteral("AMD VCE/VCN (AMF)"));
     // File patterns, paths up to the next colon, links, colours and UUIDs.
     text.remove(QRegularExpression(QStringLiteral(
         "\\(\\*\\.[^)]*\\)|\\*\\.[A-Za-z0-9]+|[A-Za-z]:[\\\\/][^:]*|https?://\\S+"

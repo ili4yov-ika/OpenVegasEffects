@@ -10,6 +10,8 @@
 #include "ui/TextTransformOverlay.h"
 #include "cache/CacheDB.h"
 #include "media/DecodedFrameCache.h"
+#include "media/PreviewDecoder.h"
+#include "render/VulkanCompositor.h"
 #include "ui/ModelNodeOverlay.h"
 #include "ui/NativeCustomUiOverlay.h"
 #include "ui/NativeInstanceHost.h"
@@ -1458,7 +1460,11 @@ private slots:
             entry.createdUtcMs = entry.lastUsedUtcMs = 1000; entry.bytes = bytes;
             QVERIFY(database.put(entry).isSuccess());
         };
-        store.used = [&](const QString& key) { used << key; database.touch("frame:" + key, 5000); };
+        store.used = [&](const QString& key) {
+            QCOMPARE(QThread::currentThread(), thread());
+            used << key;
+            database.touch("frame:" + key, 5000);
+        };
 
         QImage picture(320, 180, QImage::Format_RGBA8888);
         for (int y = 0; y < picture.height(); ++y)
@@ -1512,6 +1518,22 @@ private slots:
             QCOMPARE(used, QStringList{key});
             QVERIFY(database.get("frame:" + key, entry));
             QCOMPARE(entry.lastUsedUtcMs, qint64(5000));
+            // A preview cache hit comes back asynchronously on the GUI thread.
+            media::PreviewDecoder decoder;
+            QImage preview;
+            const auto receive = [&](QImage frame) {
+                QCOMPARE(QThread::currentThread(), thread());
+                preview = frame;
+            };
+            QVERIFY(decoder.request(source, 1500, size, false, false, receive));
+            QVERIFY(!decoder.request(source, 1500, size, false, false, receive));
+            decoder.reset();
+            QTRY_VERIFY(!decoder.busy());
+            QVERIFY(preview.isNull());
+            QVERIFY(decoder.request(source, 1500, size, false, false, receive));
+            QTRY_VERIFY(!decoder.busy());
+            QCOMPARE(preview, picture);
+            QCOMPARE(used.size(), 3);
             // A damaged file is a miss, not a picture.
             {
                 QFile damaged(again.pathFor(key)); QVERIFY(damaged.open(QIODevice::ReadWrite));
@@ -12573,6 +12595,58 @@ private slots:
         QVERIFY2(qAbs(oneEdge.green() - otherEdge.green()) > 40,
                  qPrintable(oneEdge.name() + " " + otherEdge.name()));
     }
+#ifdef OPENVEGAS_WITH_VULKAN
+    void vulkanComposites3DLayers() {
+        if (qgetenv("OPENVEGAS_GRAPHICS_API").toLower() != "vulkan")
+            QSKIP("Set OPENVEGAS_GRAPHICS_API=vulkan on a Vulkan-capable platform");
+        render::VulkanCompositor compositor;
+        const auto format = QImage::Format_RGBA8888_Premultiplied;
+        for (const QSize size : {QSize(31, 17), QSize(128, 72), QSize(35, 29)}) {
+            QImage base(size, format), red(size, format), blue(size, format);
+            base.fill(Qt::green);
+            red.fill(QColor(255, 0, 0, 128));
+            blue.fill(Qt::blue);
+            render::SceneSource layers[2];
+            layers[0].pixels = blue.constBits();
+            layers[1].pixels = red.constBits();
+            layers[0].distance = layers[1].distance = 2.0f;
+            QVERIFY(compositor.composite(base, layers, 2, {}, {}));
+            QCOMPARE(base.pixelColor(size.width() - 1, size.height() - 1), QColor(128, 0, 127));
+            model3d::SurfaceBuffer surface;
+            surface.reset(size);
+            surface.depths[0] = 0.1f;
+            surface.positions[0] = {0, 0, 1};
+            layers[0].surface = &surface;
+            QVERIFY(compositor.composite(base, layers, 2, {}, {}));
+            QCOMPARE(base.pixelColor(0, 0), QColor(Qt::blue));
+            QCOMPARE(base.pixelColor(1, 0), QColor(128, 0, 127));
+            const QImage original = base;
+            render::SceneSource tooMany[17]{};
+            QVERIFY(!compositor.composite(base, tooMany, 17, {}, {}));
+            layers[0].pixels = nullptr;
+            QVERIFY(!compositor.composite(base, layers, 2, {}, {}));
+            QCOMPARE(base, original);
+        }
+    }
+#endif
+
+    void equalDepthKeepsTranslucentLayerOrder() {
+        auto shot = std::make_shared<composition::Composition>();
+        shot->setSize(64, 36);
+        // More layers than the compositor's small on-stack buffer.
+        for (int i = 0; i < 20; ++i) {
+            auto& layer = shot->addLayer(QString::number(i));
+            layer.kind = composition::LayerKind::Plane;
+            layer.dimension = composition::LayerDimension::ThreeD;
+            layer.planeColor = i == 0 ? QColor(255, 0, 0, 128) : QColor(Qt::blue);
+            composition::Clip clip;
+            clip.durationSeconds = 1;
+            layer.clips.append(clip);
+        }
+        const auto frame = render::renderCompositionFrame(shot, {}, 0);
+        QCOMPARE(frame.pixelColor(32, 18), QColor(128, 0, 127));
+    }
+
     void threeDLayersShareOneScene() {
         // Red tops the stack at z = 0; blue lies under it but nearer the camera.
         const auto render = [](bool twoDBetween) {
@@ -15039,9 +15113,10 @@ private slots:
         };
         media::ProxyGenerator generator; generator.setFfmpeg(ffmpeg);
         QSignalSpy finished(&generator, &media::ProxyGenerator::proxyFinished);
-        generator.enqueue(source, performance, media::ProxyMode::Performance, "Low", "libx264");
-        generator.enqueue(source, quality, media::ProxyMode::Quality, "Medium", "libx264");
-        generator.enqueue(source, quality, media::ProxyMode::Quality, "Medium", "libx264"); // dedup
+        generator.enqueue(source, performance, media::ProxyMode::Performance, "Low",
+                          render::h264EncoderCandidates(true, "h264_qsv"));
+        generator.enqueue(source, quality, media::ProxyMode::Quality, "Medium", {"libx264"});
+        generator.enqueue(source, quality, media::ProxyMode::Quality, "Medium", {"libx264"}); // dedup
         QVERIFY(generator.isPending(quality));
         QCOMPARE(generator.pendingCount(), 2);
         QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 2, 60000);
@@ -15054,13 +15129,13 @@ private slots:
         // Failed transcodes and startup errors preserve an existing proxy.
         QFile previousProxy(quality); QVERIFY(previousProxy.open(QIODevice::ReadOnly));
         const auto previousBytes = previousProxy.readAll(); previousProxy.close();
-        generator.enqueue(dir.filePath("missing.mp4"), quality, media::ProxyMode::Quality, "Medium", "libx264");
+        generator.enqueue(dir.filePath("missing.mp4"), quality, media::ProxyMode::Quality, "Medium", {"libx264"});
         QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 3, 30000);
         QVERIFY(!finished[2][2].toBool()); QVERIFY(!finished[2][3].toString().isEmpty());
         QVERIFY(previousProxy.open(QIODevice::ReadOnly)); QCOMPARE(previousProxy.readAll(), previousBytes);
         previousProxy.close(); QVERIFY(!QFileInfo::exists(quality + ".part"));
         generator.setFfmpeg(dir.filePath("missing-ffmpeg.exe"));
-        generator.enqueue(source, quality, media::ProxyMode::Quality, "Medium", "libx264");
+        generator.enqueue(source, quality, media::ProxyMode::Quality, "Medium", {"libx264"});
         QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 4, 10000);
         QVERIFY(!finished[3][2].toBool()); QVERIFY(!finished[3][3].toString().isEmpty());
         QVERIFY(previousProxy.open(QIODevice::ReadOnly)); QCOMPARE(previousProxy.readAll(), previousBytes);
@@ -15080,25 +15155,102 @@ private slots:
         QVERIFY(project::VegfxSerializer::loadFromFile(file, &restored, &loaded).isSuccess());
         QCOMPARE(loaded.assetByFilePath(source).proxyMode(), media::ProxyMode::Quality);
     }
+    void h264EncoderSelection() {
+        const auto automatic = render::h264EncoderCandidates(true, "auto");
+        QCOMPARE(automatic.first(), QString("h264_nvenc"));
+        QCOMPARE(automatic.last(), QString("libx264"));
+        QCOMPARE(render::h264EncoderCandidates(true, "auto", true).first(), QString("h264_qsv"));
+        QCOMPARE(render::h264EncoderCandidates(true, "obsolete"), automatic);
+        QCOMPARE(render::h264EncoderCandidates(false, "h264_amf"), QStringList{"libx264"});
+        for (const QString id : {"h264_nvenc", "h264_qsv", "h264_amf"}) {
+            QCOMPARE(render::h264EncoderCandidates(true, id), (QStringList{id, "libx264"}));
+            const auto proxy = media::proxyEncodeArguments("in", "out", media::ProxyMode::Quality, "High", id);
+            QCOMPARE(proxy.value(proxy.indexOf("-c:v") + 1), id);
+            QCOMPARE(proxy.value(proxy.indexOf("-g") + 1), id == "h264_nvenc" ? QString("0") : QString("1"));
+            const QString quality = id == "h264_nvenc" ? "-cq" : id == "h264_qsv" ? "-global_quality" : "-qp_i";
+            QCOMPARE(proxy.value(proxy.indexOf(quality) + 1), QString("18"));
+            for (const bool cbr : {false, true}) {
+                const auto args = render::h264EncoderArguments(id, {1, cbr, 2000000, 3000000, 12});
+                QCOMPARE(args.value(args.indexOf("-c:v") + 1), id);
+                QCOMPARE(args.value(args.indexOf("-profile:v") + 1), QString("main"));
+                QCOMPARE(args.value(args.indexOf("-maxrate") + 1), cbr ? QString("2000000") : QString("3000000"));
+                QCOMPARE(args.value(args.indexOf("-g") + 1), QString("12"));
+            }
+        }
+    }
+
+    void exportChoosesWorkingH264Encoder_data() {
+        QTest::addColumn<QString>("preference");
+        QTest::addColumn<bool>("mov");
+        QTest::newRow("auto") << QString("auto") << false;
+        for (const auto* id : {"h264_nvenc", "h264_qsv", "h264_amf"}) {
+            QTest::newRow(qPrintable(QString(id) + "-mp4")) << QString(id) << false;
+            QTest::newRow(qPrintable(QString(id) + "-mov")) << QString(id) << true;
+        }
+    }
+
     void exportChoosesWorkingH264Encoder() {
-        const QString ffmpeg = QStandardPaths::findExecutable("ffmpeg");
-        QCOMPARE(render::chooseH264Encoder(ffmpeg, false), QString("libx264"));
-        if (ffmpeg.isEmpty()) QSKIP("FFmpeg is needed to probe encoders");
-        const QString encoder = render::chooseH264Encoder(ffmpeg, true);
-        QVERIFY(QStringList({"h264_nvenc", "h264_qsv", "h264_amf", "h264_mf", "libx264"})
-                    .contains(encoder));
-        QCOMPARE(render::chooseH264Encoder(ffmpeg, true), encoder); // probed once
-        // Whatever was chosen produces a playable file with these options.
-        QTemporaryDir dir; QVERIFY(dir.isValid());
-        const QString output = dir.filePath("probe.mp4");
-        QProcess encode;
-        encode.start(ffmpeg, QStringList{"-y", "-v", "error", "-f", "lavfi", "-i",
-                                         "testsrc=s=320x240:r=30:d=0.5"}
-                                 + render::h264EncoderArguments(encoder) + QStringList{output});
-        QVERIFY(encode.waitForFinished(30000));
-        QCOMPARE(encode.exitCode(), 0);
-        QVERIFY(QFileInfo(output).size() > 1000);
-        qInfo().noquote() << "H.264 export encoder:" << encoder;
+        QFETCH(QString, preference);
+        QFETCH(bool, mov);
+        const auto ffmpeg = QStandardPaths::findExecutable("ffmpeg");
+        const auto ffprobe = QStandardPaths::findExecutable("ffprobe");
+        if (ffmpeg.isEmpty() || ffprobe.isEmpty()) QSKIP("FFmpeg and ffprobe are needed for encoding");
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        auto shot = std::make_shared<composition::Composition>();
+        shot->setSize(640, 360);
+        shot->setFrameRate(30, 1);
+        shot->setDurationSeconds(1);
+        auto& plane = shot->addLayer("Plane");
+        plane.kind = composition::LayerKind::Plane;
+        plane.planeColor = Qt::red;
+        composition::Clip clip;
+        clip.durationSeconds = 1;
+        plane.clips.append(clip);
+        render::ExportJob::Request request;
+        request.composition = shot;
+        request.outputPath = dir.filePath(mov ? "movie.mov" : "movie.mp4");
+        request.preferredEncoder = preference;
+        request.lastFrame = 5;
+        request.preset.name = "H.264";
+        request.preset.format = mov ? render::ExportFormat::MOV : render::ExportFormat::MP4;
+        request.preset.movCodec = render::ExportPreset::MovCodec::H264;
+        request.preset.exportAudio = false;
+        request.preset.bitRate = 2000000;
+        request.preset.maxBitRate = 3000000;
+        if (mov) request.preset.bitRateMode = render::ExportPreset::BitRateMode::Constant;
+        render::ExportJob job(request);
+        QSignalSpy finished(&job, &render::ExportJob::finished);
+        QSignalSpy progress(&job, &render::ExportJob::progress);
+        job.start();
+        QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 60000);
+        QVERIFY2(finished[0][0].toBool(), qPrintable(finished[0][1].toString()));
+        QCOMPARE(progress.count(), job.frameCount() + 1); // initial zero, then one per rendered frame
+        QVERIFY(render::h264EncoderCandidates(true, preference).contains(job.videoEncoder()));
+        QVERIFY(finished[0][1].toString().contains(render::h264EncoderName(job.videoEncoder())));
+        qInfo().noquote() << preference << "encoded with" << job.videoEncoder();
+        QProcess probe;
+        probe.start(ffprobe, {"-v", "error", "-select_streams", "v:0", "-count_frames",
+                              "-show_entries", "stream=codec_name,width,height,nb_read_frames",
+                              "-of", "default=nw=1", request.outputPath});
+        QVERIFY(probe.waitForFinished(20000));
+        QCOMPARE(probe.exitCode(), 0);
+        const auto stream = probe.readAllStandardOutput();
+        QVERIFY2(stream.contains("codec_name=h264") && stream.contains("width=640")
+                 && stream.contains("height=360") && stream.contains("nb_read_frames=6"), stream.constData());
+        if (!mov && preference == job.videoEncoder()) {
+            const auto proxy = dir.filePath("proxy.mp4");
+            QProcess transcode;
+            transcode.start(ffmpeg, media::proxyEncodeArguments(request.outputPath, proxy,
+                            media::ProxyMode::Quality, "High", preference));
+            QVERIFY(transcode.waitForFinished(30000));
+            QVERIFY2(transcode.exitCode() == 0, transcode.readAllStandardError().constData());
+            probe.start(ffprobe, {"-v", "error", "-select_streams", "v:0", "-show_entries",
+                                  "frame=key_frame", "-of", "default=nw=1", proxy});
+            QVERIFY(probe.waitForFinished(20000));
+            QCOMPARE(probe.exitCode(), 0);
+            QCOMPARE(probe.readAllStandardOutput().count("key_frame=1"), 6);
+        }
     }
     void imageSequenceImportRenderAndRoundTrip() {
         QTemporaryDir dir; QVERIFY(dir.isValid());
@@ -15590,6 +15742,7 @@ private slots:
         QCOMPARE(render::preRenderFolder(QString(), *shot), QString());
         {
             render::RenderManager task; task.setComposition(shot);
+            task.setPreRenderDirectory(dir.path());
             task.setDiskCacheDirectory(folder);
             QSignalSpy finished(&task, &render::RenderManager::playbackCacheFinished);
             task.startPlaybackCache(0, size, true, true);
@@ -16257,6 +16410,29 @@ private slots:
         QCOMPARE(referenceActions.size(), 29);
         for (const QString& name : referenceActions) QVERIFY2(actions.contains(name), qPrintable(name));
     }
+    void previewDecodesVideoInBackground() {
+        if (!media::vlc().available) QSKIP("libVLC is unavailable");
+        const auto path = project3VideoPath(QStringLiteral(OPENVEGAS_SOURCE_DIR) + "/SAMPLES/vegfx_projects/project_3");
+        media::MediaManager media;
+        const core::Identifier id("test-video");
+        QVERIFY(media.videoFrame(id, 3000).isNull());
+        QVERIFY(media.takeVideoRequest(nullptr, nullptr));
+        media::PreviewDecoder decoder;
+        QElapsedTimer clock;
+        clock.start();
+        QVERIFY(decoder.request(path, 3000, {640, 360}, true, false, [&](QImage frame) {
+            QCOMPARE(QThread::currentThread(), thread());
+            media.putVideoFrame(id, 3000, frame);
+        }));
+        const auto dispatchMs = clock.elapsed();
+        // A second miss during the same decode must not cause another seek.
+        QVERIFY(media.videoFrame(id, 3000).isNull());
+        QTRY_VERIFY_WITH_TIMEOUT(!decoder.busy(), 15000);
+        qInfo() << "project_3 video dispatch ms" << dispatchMs << "ready ms" << clock.elapsed();
+        QCOMPARE(media.videoFrame(id, 3000).size(), QSize(640, 360));
+        QVERIFY(!media.takeVideoRequest(nullptr, nullptr));
+    }
+
     void generatedTextDoesNotWaitForVideo() {
         auto shot = std::make_shared<composition::Composition>();
         shot->setSize(160, 90);
@@ -16395,8 +16571,9 @@ private slots:
     }
 
     void project3PlaybackPause() {
-        if (!qEnvironmentVariableIsSet("OPENVEGAS_PROJECT3_PLAYBACK"))
-            QSKIP("Set OPENVEGAS_PROJECT3_PLAYBACK to measure the local project_3 preview");
+        const QString sampleDir = qEnvironmentVariable("OPENVEGAS_PROJECT3_FRAMES");
+        if (sampleDir.isEmpty() && !qEnvironmentVariableIsSet("OPENVEGAS_PROJECT3_PLAYBACK"))
+            QSKIP("Set OPENVEGAS_PROJECT3_PLAYBACK for pause timing or OPENVEGAS_PROJECT3_FRAMES for samples");
         const QString samples = QStringLiteral(OPENVEGAS_SOURCE_DIR) + "/SAMPLES";
         auto plugins = plugin::createPluginManager();
         plugins->setPluginDirs({samples + "/VEGAS_Effects/Plugins"});
@@ -16421,6 +16598,64 @@ private slots:
                     displayed = render::imageFromFrame(std::move(pixels), frameSize);
                     frames.append(index);
                 });
+        // Optional fixed frames for comparing builds. Measure the video seek
+        // separately and exclude PNG encoding from the render time.
+        if (!sampleDir.isEmpty()) {
+            QVERIFY(QDir().mkpath(sampleDir));
+#ifdef OPENVEGAS_WITH_VULKAN
+            // Use the very same cached video frame for both passes. Separate
+            // seeks can return different frames even on the same backend.
+            const auto api = qgetenv("OPENVEGAS_GRAPHICS_API");
+            std::unique_ptr<render::RenderManager> reference;
+            QImage cpuFrame;
+            if (api.toLower() == "vulkan") {
+                reference = std::make_unique<render::RenderManager>();
+                reference->setComposition(shot);
+                reference->setMediaManager(media);
+                connect(reference.get(), &render::RenderManager::frameReady, this,
+                        [&](int, QByteArray pixels, QSize frameSize) {
+                            cpuFrame = render::imageFromFrame(std::move(pixels), frameSize);
+                        });
+            }
+#endif
+            int index = 0;
+            for (double at : {3.0, 3.2, 4.0, 5.0, 6.0, 7.0, 8.0, 10.0, 12.0, 15.0, 18.0, 19.0}) {
+                QElapsedTimer clock;
+                clock.start();
+                QVERIFY(primeProject3Video(*media, decoder, at));
+                const auto decode = clock.restart();
+                renderer.requestFrame(index, at, size);
+                QVERIFY(QTest::qWaitFor([&] { return frames.contains(index); }, 30000));
+                qInfo() << "sample" << index << "at" << at << "decode ms" << decode << "render ms" << clock.elapsed();
+                QVERIFY(renderer.lastFrameComplete());
+                QVERIFY(displayed.save(QDir(sampleDir).filePath(QString::number(index) + ".png")));
+#ifdef OPENVEGAS_WITH_VULKAN
+                if (reference) {
+                    cpuFrame = {};
+                    clock.restart();
+                    qputenv("OPENVEGAS_GRAPHICS_API", "cpu");
+                    reference->requestFrame(index, at, size);
+                    qputenv("OPENVEGAS_GRAPHICS_API", api);
+                    QVERIFY(QTest::qWaitFor([&] { return !cpuFrame.isNull(); }, 30000));
+                    const auto cpuMs = clock.elapsed();
+                    QVERIFY(reference->lastFrameComplete());
+                    QCOMPARE(cpuFrame.size(), displayed.size());
+                    QCOMPARE(cpuFrame.format(), displayed.format());
+                    int differing = 0;
+                    for (int y = 0; y < size.height(); ++y) {
+                        const auto* cpu = reinterpret_cast<const quint32*>(cpuFrame.constScanLine(y));
+                        const auto* gpu = reinterpret_cast<const quint32*>(displayed.constScanLine(y));
+                        for (int x = 0; x < size.width(); ++x) differing += cpu[x] != gpu[x];
+                    }
+                    qInfo() << "CPU ms" << cpuMs << "different pixels" << differing;
+                    // Allow subpixel rounding at projected face intersections.
+                    QVERIFY(differing <= size.width() * size.height() / 1000);
+                }
+#endif
+                ++index;
+            }
+            return;
+        }
         // A short cold start, then a longer run from the cached pause frame.
         double start = 3.0;
         for (const int ticks : {12, 48}) {

@@ -400,6 +400,8 @@ void MediaManager::putVideoFrame(const core::Identifier& id, int sourceMilliseco
     // an unreadable file is not requested again on every render.
     const QString key = frameKey(id, sourceMilliseconds);
     QMutexLocker lock(&m_videoMutex);
+    // Another render may have asked again while this decode was in flight.
+    m_videoRequests.removeOne(qMakePair(id, sourceMilliseconds));
     const auto existing = m_videoFrames.constFind(key);
     if (existing == m_videoFrames.constEnd()) {
         m_videoFrameOrder.append(key);

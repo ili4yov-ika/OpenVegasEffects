@@ -8470,7 +8470,17 @@ Continue?</source>
         <translation>レンダリングスレッド数:</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="990"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="992"/>
+        <source>Use Vulkan to composite 3D layers</source>
+        <translation>3D レイヤーの合成に Vulkan を使用</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/OptionsDialog.cpp" line="994"/>
+        <source>Unsupported scenes use the CPU. Native effects still use OpenGL.</source>
+        <translation>非対応のシーンは CPU で合成します。ネイティブエフェクトには引き続き OpenGL を使用します。</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/OptionsDialog.cpp" line="998"/>
         <source>Use hardware video decoding</source>
         <translation>ハードウェア動画デコードを使用</translation>
     </message>
@@ -8480,7 +8490,17 @@ Continue?</source>
         <translation>ハードウェア動画エンコードを使用</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="996"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1011"/>
+        <source>Used for H.264 exports and proxies. If the selected encoder fails, the CPU takes over.</source>
+        <translation>H.264 の書き出しとプロキシ作成に使用します。選択したエンコーダーで失敗した場合は CPU で再試行します。</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1012"/>
+        <source>H.264 encoder:</source>
+        <translation>H.264 エンコーダー:</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1015"/>
         <source>Limit video decoding to 8 bit</source>
         <translation>動画デコードを8ビットに制限</translation>
     </message>

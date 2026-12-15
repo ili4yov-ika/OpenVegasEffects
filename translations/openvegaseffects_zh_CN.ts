@@ -8469,7 +8469,17 @@ Continue?</source>
         <translation>渲染线程数：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="990"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="992"/>
+        <source>Use Vulkan to composite 3D layers</source>
+        <translation>使用 Vulkan 合成 3D 图层</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/OptionsDialog.cpp" line="994"/>
+        <source>Unsupported scenes use the CPU. Native effects still use OpenGL.</source>
+        <translation>不支持的场景由 CPU 合成。原生特效仍使用 OpenGL。</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/OptionsDialog.cpp" line="998"/>
         <source>Use hardware video decoding</source>
         <translation>使用硬件视频解码</translation>
     </message>
@@ -8479,7 +8489,17 @@ Continue?</source>
         <translation>使用硬件视频编码</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="996"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1011"/>
+        <source>Used for H.264 exports and proxies. If the selected encoder fails, the CPU takes over.</source>
+        <translation>用于 H.264 导出和代理生成。所选编码器失败时，程序会使用 CPU 重试。</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1012"/>
+        <source>H.264 encoder:</source>
+        <translation>H.264 编码器：</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1015"/>
         <source>Limit video decoding to 8 bit</source>
         <translation>将视频解码限制为8位</translation>
     </message>

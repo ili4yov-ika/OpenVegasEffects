@@ -1,5 +1,7 @@
 #include "media/ProxyMedia.h"
 #include "app/OptionValues.h"
+#include "render/VideoEncoder.h"
+#include "core/Log.h"
 #include <QSaveFile>
 
 #include <QCryptographicHash>
@@ -65,33 +67,24 @@ QString proxyFilePath(const QString& proxyRoot, const QString& projectName,
 QStringList proxyEncodeArguments(const QString& source, const QString& output, ProxyMode mode,
                                  const QString& quality, const QString& encoder)
 {
-    // The CRF (or QSV global quality) of each proxy quality: lower is better.
+    // Lower quantization levels give higher proxy quality.
     const QString token = app::proxyQualityToken(quality);
     const int level = token == QLatin1String("Low") ? 28
         : token == QLatin1String("High") ? 18 : 23;
-    // Performance proxies are a quarter of the source's width and height,
-    // Quality ones half. Frame sizes stay even, which H.264 4:2:0 needs (the
+    // Performance proxies halve both dimensions. Quality keeps the original
+    // size. Frame sizes stay even, which H.264 4:2:0 needs (the
     // reference rejects odd sources outright). The first video stream only,
     // no audio: the sound always comes from the original. Quality proxies
-    // are all keyframes (-g 1), so scrubbing never waits for a GOP.
+    // are all keyframes, so scrubbing never waits for a GOP.
     const QString scale = mode == ProxyMode::Performance
         ? QStringLiteral("scale=trunc(iw/4)*2:trunc(ih/4)*2")
         : QStringLiteral("scale=trunc(iw/2)*2:trunc(ih/2)*2");
     QStringList arguments {QStringLiteral("-y"), QStringLiteral("-v"), QStringLiteral("error"),
                            QStringLiteral("-nostdin"), QStringLiteral("-i"), source,
                            QStringLiteral("-map"), QStringLiteral("0:v:0"),
-                           QStringLiteral("-an"), QStringLiteral("-vf"), scale,
-                           QStringLiteral("-g"),
-                           mode == ProxyMode::Quality ? QStringLiteral("1") : QStringLiteral("15")};
-    if (encoder == QLatin1String("h264_qsv")) {
-        arguments << QStringLiteral("-c:v") << encoder << QStringLiteral("-global_quality")
-                  << QString::number(level) << QStringLiteral("-pix_fmt") << QStringLiteral("nv12");
-    } else {
-        arguments << QStringLiteral("-c:v") << QStringLiteral("libx264")
-                  << QStringLiteral("-preset") << QStringLiteral("veryfast")
-                  << QStringLiteral("-crf") << QString::number(level)
-                  << QStringLiteral("-pix_fmt") << QStringLiteral("yuv420p");
-    }
+                           QStringLiteral("-an"), QStringLiteral("-vf"), scale};
+    arguments << render::h264EncoderArguments(encoder, level)
+              << render::h264KeyFrameArguments(encoder, mode == ProxyMode::Quality ? 1 : 15);
     arguments << QStringLiteral("-f") << QStringLiteral("mp4") << output;
     return arguments;
 }
@@ -140,12 +133,10 @@ ProxyGenerator::~ProxyGenerator()
 
 // Queues a proxy unless the same output is already queued or being made.
 void ProxyGenerator::enqueue(const QString& source, const QString& output, ProxyMode mode,
-                             const QString& quality, const QString& encoder)
+                             const QString& quality, const QStringList& encoders)
 {
     if (output.isEmpty() || isPending(output)) return;
-    m_queue.append({source, output,
-                    proxyEncodeArguments(source, output + QStringLiteral(".part"), mode,
-                                         quality, encoder)});
+    m_queue.append({source, output, mode, quality, encoders});
     startNext();
 }
 
@@ -196,10 +187,13 @@ void ProxyGenerator::startNext()
         startNext();
         return;
     }
+    const QString encoder = m_current.encoders.isEmpty() ? QStringLiteral("libx264")
+                                                          : m_current.encoders.takeFirst();
+    OV_LOG_INFO(QStringLiteral("Proxy H.264 encoder: %1").arg(encoder));
     auto* process = new QProcess(this);
     m_process = process;
     connect(process, &QProcess::finished, this,
-            [this, process](int code, QProcess::ExitStatus status) {
+            [this, process, encoder](int code, QProcess::ExitStatus status) {
         process->deleteLater();
         m_process.clear();
         const QString part = m_current.output + QStringLiteral(".part");
@@ -211,6 +205,13 @@ void ProxyGenerator::startNext()
         } else {
             error = tr("Media transcoding failed. (Error code: %1)").arg(code);
             QFile::remove(part);
+            OV_LOG_WARN(QStringLiteral("Proxy %1: %2").arg(encoder,
+                QString::fromLocal8Bit(process->readAllStandardError()).trimmed().right(1500)));
+            if (!m_current.encoders.isEmpty()) {
+                m_queue.prepend(m_current);
+                startNext();
+                return;
+            }
         }
         emit proxyFinished(m_current.source, m_current.output, ok, error);
         startNext();
@@ -224,7 +225,8 @@ void ProxyGenerator::startNext()
                            tr("Could not launch the transcoder process."));
         startNext();
     });
-    process->start(m_ffmpeg, m_current.arguments);
+    process->start(m_ffmpeg, proxyEncodeArguments(m_current.source, m_current.output + QStringLiteral(".part"),
+                                                 m_current.mode, m_current.quality, encoder));
 }
 
 } // namespace media

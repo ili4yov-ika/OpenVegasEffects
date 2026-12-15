@@ -27,6 +27,8 @@
 namespace openvegas {
 namespace render {
 
+class VulkanCompositor;
+
 // GetAssetInfo (tagBiffAssetInfo) of a clip's footage, as the native modules
 // that analyse footage ask for it: a video's frames at the shot's rate, by
 // time in the source, or a sequence's own frames and rate; the source frame
@@ -82,6 +84,7 @@ struct FrameRequest
     std::optional<model3d::Camera> viewCamera;
     bool floorPlane = false;
     FramePurpose purpose = FramePurpose::Standard;
+    bool useVulkan = false;
     PreviewCancellation cancellation;
 };
 
@@ -141,6 +144,7 @@ signals:
 private:
     bool cancelled() const { return m_cancellation && m_cancellation->load(std::memory_order_relaxed); }
     PreviewCancellation m_cancellation;
+    std::shared_ptr<VulkanCompositor> m_vulkan;
     QImage renderFrameImage(double timeSeconds, const QSize& size, bool withEffects,
                             bool transparentBackground = false) const;
     // The shot's frame at `scale` of its square size (Half 0.5, Quarter
@@ -241,10 +245,8 @@ private:
     // Whether the layer is part of the 3D scene: a 3D media, plane or text
     // layer, or a model.
     static bool inScene(const composition::Layer& layer);
-    // Distance from the camera of each drawn pixel of `image` (infinity where
-    // it is clear): where the pixel's ray meets the layer's sheet, or for a
-    // model or Geometry text, where the layer stands.
-    QVector<float> sceneDistances(const composition::Layer& layer, const QImage& image, int frame) const;
+    struct SceneLayer { const composition::Layer* layer; QImage image; };
+    void compositeScene(QImage& out, QVector<SceneLayer>& scene, int frame) const;
     // What `image` of a scene layer shows at each pixel (the G-buffer of
     // its ambient occlusion): for a sheet, where the pixel's ray meets it,
     // its normal turned to the eye; for a model or Geometry text, what its
@@ -434,8 +436,7 @@ private:
     void requestNextCacheFrame();
     // Cache key of a frame: everything the picture depends on, including the
     // contents of nested shots and the size/mtime of the media files.
-    QString frameCacheKey(double timeSeconds, const QSize& size, bool renderEffects,
-                          bool transparentBackground = false) const;
+    QString frameCacheKey(const FrameRequest& request) const;
     QCache<QString, QByteArray> m_frameCache{256 * 1024}; // cost in KiB
     FrameDiskCache m_diskCache;
     int m_diskCacheHits = 0;
