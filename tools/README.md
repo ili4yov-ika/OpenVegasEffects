@@ -11,6 +11,8 @@ Build, packaging, translation and reverse-engineering helpers.
 
 ## Build and packaging
 
+The build scripts run [ensure_openfx.cmake](ensure_openfx.cmake) to fetch missing OpenFX headers in a Git clone. If a Visual Studio update removes the cached compiler, run `tools\msvc_build.cmd configure windows-msvc-debug` before configuring again in VS Code. Only the affected preset gets a fresh CMake cache.
+
 | File | What it does |
 |------|--------------|
 | [`msvc_build.cmd`](msvc_build.cmd) | Configures and builds a CMake preset with the Visual Studio 2022 environment loaded: `msvc_build.cmd <command> [windows-msvc-debug|windows-msvc-release]`, the command being `configure`, `build` (configures a tree not configured yet), `buildall`, `probe`, `clean` or `tests` (builds and runs the regression tests in `build/Windows_MSVC-x64-Release-Tests`) |

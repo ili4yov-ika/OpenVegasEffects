@@ -29,7 +29,7 @@ FLOAT_PROPERTY = re.compile(
 
 def normalize(path: Path) -> int:
     """Rewrite the form in place; returns the number of properties changed."""
-    source = path.read_text(encoding="utf-8")
+    source = path.read_bytes().decode("utf-8")
     changes = 0
 
     def widget(match: re.Match[str]) -> str:
@@ -45,8 +45,7 @@ def normalize(path: Path) -> int:
 
     result = WIDGET.sub(widget, source)
     if result != source:
-        # newline="" keeps the form's own line endings.
-        path.write_text(result, encoding="utf-8", newline="")
+        path.write_bytes(result.encode("utf-8"))
     return changes
 
 

@@ -11,6 +11,8 @@
 
 ## 构建与打包
 
+构建脚本会运行 [ensure_openfx.cmake](ensure_openfx.cmake)，在 Git 克隆中获取缺少的 OpenFX 头文件。如果更新 Visual Studio 后缓存中的编译器已不存在，请在 VS Code 中重新配置前运行 `tools\msvc_build.cmd configure windows-msvc-debug`。脚本只会重建受影响预设的 CMake 缓存。
+
 | 文件 | 作用 |
 |------|------|
 | [`msvc_build.cmd`](msvc_build.cmd) | 加载 Visual Studio 2022 环境后配置并构建 CMake 预设：`msvc_build.cmd <命令> [windows-msvc-debug|windows-msvc-release]`，命令为 `configure`、`build`（尚未配置的构建树会先配置）、`buildall`、`probe`、`clean` 或 `tests`（在 `build/Windows_MSVC-x64-Release-Tests` 中构建并运行回归测试） |

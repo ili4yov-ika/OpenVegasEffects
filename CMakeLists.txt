@@ -473,7 +473,9 @@ src/ui/OptionsDialog.cpp
 # configures - the application then simply runs untranslated.
 find_package(Qt6 6.8 QUIET COMPONENTS LinguistTools)
 if(TARGET Qt6::lrelease)
+    # Avoid Qt's deferred call splitting absolute TS paths at spaces.
     qt_add_translations(OpenVegasEffects
+        SOURCE_TARGETS OpenVegasEffects
         TS_FILES
             translations/openvegaseffects_ru.ts
             translations/openvegaseffects_ja.ts

@@ -40,6 +40,8 @@ for arg in "$@"; do
     esac
 done
 
+cmake -P "$SCRIPT_DIR/ensure_openfx.cmake"
+
 # build/macOS_LLVM-<arch>-<configuration>, for the Mac's own architecture
 # (CMakePresets.json: macos-* for Apple silicon, macos-x64-* for Intel).
 if [[ "$(uname -m)" == "arm64" ]]; then
@@ -57,11 +59,12 @@ BUILD_DIR="${PROJECT_ROOT}/build/macOS_LLVM-${ARCH_NAME}-${CONFIG_NAME}"
 cd "$PROJECT_ROOT"
 
 echo "=== OpenVegas Effects macOS: preset ${PRESET} ==="
-VLC_CMAKE_ARGS=()
+# Keep the array nonempty for macOS Bash 3.2 with nounset enabled.
+CONFIGURE_ARGS=(--preset "$PRESET")
 if [[ -n "${OPENVEGAS_VLC_RUNTIME_DIR:-}" ]]; then
-    VLC_CMAKE_ARGS+=("-DOPENVEGAS_VLC_RUNTIME_DIR=${OPENVEGAS_VLC_RUNTIME_DIR}")
+    CONFIGURE_ARGS+=("-DOPENVEGAS_VLC_RUNTIME_DIR=${OPENVEGAS_VLC_RUNTIME_DIR}")
 fi
-cmake --preset "${PRESET}" "${VLC_CMAKE_ARGS[@]}"
+cmake "${CONFIGURE_ARGS[@]}"
 cmake --build --preset "${PRESET}" --parallel
 
 APP_BIN="${BUILD_DIR}/OpenVegasEffects"
@@ -94,7 +97,8 @@ if [[ "$DEPLOY" -eq 1 ]]; then
         MACDEPLOYQT="${CMAKE_PREFIX_PATH}/bin/macdeployqt"
     fi
     if [[ ! -x "$MACDEPLOYQT" ]]; then
-        echo "[WARN] macdeployqt not found - skipping deploy"
+        echo "[ERROR] macdeployqt not found. Set CMAKE_PREFIX_PATH to the Qt kit." >&2
+        exit 1
     else
         APP_DIR="${BUILD_DIR}/OpenVegasEffects.app"
         mkdir -p "${APP_DIR}/Contents/MacOS"
@@ -105,7 +109,9 @@ if [[ "$DEPLOY" -eq 1 ]]; then
         # Info.plist such a .app does not start from Finder and macdeployqt
         # complains, so a minimal plist is written here. The proper fix is
         # MACOSX_BUNDLE in CMakeLists.txt and dropping this block.
-        cat >"${APP_DIR}/Contents/Info.plist" <<'PLIST'
+        VERSION="$(sed -n 's/^CMAKE_PROJECT_VERSION:STATIC=//p' "$BUILD_DIR/CMakeCache.txt")"
+        : "${VERSION:?Missing CMAKE_PROJECT_VERSION in CMakeCache.txt}"
+        cat >"${APP_DIR}/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -114,8 +120,8 @@ if [[ "$DEPLOY" -eq 1 ]]; then
     <key>CFBundleIdentifier</key>          <string>org.openvegas.OpenVegasEffects</string>
     <key>CFBundleName</key>                <string>OpenVegas Effects</string>
     <key>CFBundlePackageType</key>         <string>APPL</string>
-    <key>CFBundleShortVersionString</key>  <string>0.1.0</string>
-    <key>CFBundleVersion</key>             <string>0.1.0</string>
+    <key>CFBundleShortVersionString</key>  <string>${VERSION}</string>
+    <key>CFBundleVersion</key>             <string>${VERSION}</string>
     <key>LSMinimumSystemVersion</key>      <string>11.0</string>
     <key>NSHighResolutionCapable</key>     <true/>
     <key>NSMicrophoneUsageDescription</key><string>Record voiceover audio for your project.</string>

@@ -11,6 +11,8 @@
 
 ## Сборка и упаковка
 
+Скрипты сборки запускают [ensure_openfx.cmake](ensure_openfx.cmake), который загружает недостающие заголовки OpenFX в клоне Git. Если после обновления Visual Studio пропал компилятор из кэша, выполните `tools\msvc_build.cmd configure windows-msvc-debug` перед повторной настройкой в VS Code. Скрипт пересоздаст кэш CMake только для затронутого пресета.
+
 | Файл | Что делает |
 |------|------------|
 | [`msvc_build.cmd`](msvc_build.cmd) | Конфигурирует и собирает пресет CMake с загруженным окружением Visual Studio 2022: `msvc_build.cmd <команда> [windows-msvc-debug|windows-msvc-release]`, где команда - `configure`, `build` (сначала конфигурирует ещё не настроенное дерево), `buildall`, `probe`, `clean` или `tests` (собирает и запускает регрессионные тесты в `build/Windows_MSVC-x64-Release-Tests`) |

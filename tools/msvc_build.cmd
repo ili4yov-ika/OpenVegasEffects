@@ -15,8 +15,14 @@ set "OV_PRESET=%~2"
 if not defined OV_PRESET set "OV_PRESET=windows-msvc-debug"
 if not "%~3"=="" goto usage
 set "OV_BINARY_DIR="
-if /i "%OV_PRESET%"=="windows-msvc-debug" set "OV_BINARY_DIR=build\Windows_MSVC-x64-Debug"
-if /i "%OV_PRESET%"=="windows-msvc-release" set "OV_BINARY_DIR=build\Windows_MSVC-x64-Release"
+if /i "%OV_PRESET%"=="windows-msvc-debug" (
+    set "OV_PRESET=windows-msvc-debug"
+    set "OV_BINARY_DIR=build\Windows_MSVC-x64-Debug"
+)
+if /i "%OV_PRESET%"=="windows-msvc-release" (
+    set "OV_PRESET=windows-msvc-release"
+    set "OV_BINARY_DIR=build\Windows_MSVC-x64-Release"
+)
 if not defined OV_BINARY_DIR (
     echo [msvc_build] "%OV_PRESET%" is not an MSVC preset: windows-msvc-debug or windows-msvc-release. 1>&2
     goto usage
@@ -34,9 +40,13 @@ goto usage
 rem Localized cl.exe prints its /showIncludes prefix in the console code page.
 rem CMake recorded it as UTF-8, so a caller in another code page would make
 rem Ninja drop every header dependency and leave stale objects behind.
-chcp 65001 >nul
 pushd "%~dp0.."
 if errorlevel 1 exit /b 1
+set "OV_ORIG_CP="
+for /f "tokens=2 delims=:" %%c in ('chcp') do set "OV_ORIG_CP=%%c"
+set "OV_ORIG_CP=%OV_ORIG_CP: =%"
+set "OV_ORIG_CP=%OV_ORIG_CP:.=%"
+chcp 65001 >nul
 where cmake.exe >nul 2>&1
 if errorlevel 1 (
     echo [msvc_build] cmake.exe was not found in PATH. 1>&2
@@ -47,9 +57,11 @@ if not exist "%OV_VSWHERE%" (
     echo [msvc_build] vswhere.exe was not found: "%OV_VSWHERE%" 1>&2
     goto failed
 )
+rem vcvars and the compiler launcher also invoke vswhere by name.
+for %%i in ("%OV_VSWHERE%") do set "PATH=%%~dpi;%PATH%"
 rem A unique file avoids collisions between concurrent editor build tasks.
 set "OV_VS_TEMP=%TEMP%\openvegas-vswhere-%RANDOM%-%RANDOM%.txt"
-"%OV_VSWHERE%" -latest -version "[17.0,18.0)" -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath > "%OV_VS_TEMP%"
+"%OV_VSWHERE%" -latest -products * -version "[17.0,18.0)" -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath > "%OV_VS_TEMP%"
 set "OV_VS_INSTALL="
 if exist "%OV_VS_TEMP%" set /p OV_VS_INSTALL=<"%OV_VS_TEMP%"
 if exist "%OV_VS_TEMP%" del /q "%OV_VS_TEMP%"
@@ -71,23 +83,42 @@ if errorlevel 1 (
     echo [msvc_build] vcvars64.bat failed: "%OV_VS_INSTALL%\VC\Auxiliary\Build\vcvars64.bat" 1>&2
     goto failed
 )
-if /i "%OV_ACTION%"=="configure" goto configure
-if /i "%OV_ACTION%"=="buildall" goto buildall
-if /i "%OV_ACTION%"=="probe" goto probe
 if /i "%OV_ACTION%"=="clean" goto clean
+cmake -P tools\ensure_openfx.cmake
+if errorlevel 1 goto failed
 if /i "%OV_ACTION%"=="tests" goto tests
-goto build
+
+rem A VS update can remove the versioned cl.exe that Ninja and CMake cached.
+rem Reconfigure before building, even if an old build.ninja is still present.
+set "CXX=%VCToolsInstallDir%bin\Hostx64\x64\cl.exe"
+if not exist "%CXX%" (
+    echo [msvc_build] Missing x64 compiler: "%CXX%" 1>&2
+    goto failed
+)
+set "OV_FRESH="
+if not exist "%OV_BINARY_DIR%\CMakeCache.txt" goto configure
+set "OV_CACHED_CXX="
+for /f "tokens=2 delims==" %%i in ('findstr /b /c:"CMAKE_CXX_COMPILER:" "%OV_BINARY_DIR%\CMakeCache.txt"') do set "OV_CACHED_CXX=%%i"
+if not defined OV_CACHED_CXX goto configure
+if not exist "%OV_CACHED_CXX%" (
+    echo [msvc_build] Cached compiler is missing. Reconfiguring "%OV_BINARY_DIR%" with "%CXX%".
+    set "OV_FRESH=--fresh"
+    goto configure
+)
+if /i "%OV_ACTION%"=="configure" goto configure
+if /i "%OV_ACTION%"=="buildall" goto configure
+if exist "%OV_BINARY_DIR%\build.ninja" goto build
 
 :configure
-cmake --preset "%OV_PRESET%"
-goto finished
-:buildall
-cmake --preset "%OV_PRESET%"
+set "OV_QT_ARG="
+if defined CMAKE_PREFIX_PATH set OV_QT_ARG="-DCMAKE_PREFIX_PATH=%CMAKE_PREFIX_PATH%"
+set "OV_VLC_ARG="
+if defined OPENVEGAS_VLC_RUNTIME_DIR set OV_VLC_ARG="-DOPENVEGAS_VLC_RUNTIME_DIR=%OPENVEGAS_VLC_RUNTIME_DIR%"
+cmake --preset "%OV_PRESET%" %OV_FRESH% %OV_QT_ARG% %OV_VLC_ARG%
 if errorlevel 1 goto finished
+if /i "%OV_ACTION%"=="configure" goto finished
 :build
-rem A tree not configured yet (a fresh checkout, a deleted build folder).
-if not exist "%OV_BINARY_DIR%\build.ninja" cmake --preset "%OV_PRESET%"
-if errorlevel 1 goto finished
+if /i "%OV_ACTION%"=="probe" goto probe
 cmake --build --preset "%OV_PRESET%" --parallel
 if not errorlevel 1 echo [msvc_build] Built in %OV_BINARY_DIR%
 goto finished
@@ -114,11 +145,13 @@ goto finished
 
 :finished
 set "OV_EXIT_CODE=%ERRORLEVEL%"
+:restore
 popd
+if defined OV_ORIG_CP chcp %OV_ORIG_CP% >nul
 exit /b %OV_EXIT_CODE%
 :failed
-popd
-exit /b 1
+set "OV_EXIT_CODE=1"
+goto restore
 :usage
 echo [msvc_build] Usage: msvc_build.cmd [configure^|build^|buildall^|probe^|clean^|tests] [windows-msvc-debug^|windows-msvc-release] 1>&2
 exit /b 2

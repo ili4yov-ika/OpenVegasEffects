@@ -11,7 +11,7 @@ REM                               C:\Qt\*\msvc2022_64)
 REM   OPENVEGAS_VLC_RUNTIME_DIR   prepared libVLC runtime (default: installed VLC)
 REM   OPENVEGASEFFECTS_CMAKE_GENERATOR   CMake generator (default: Ninja when found)
 
-setlocal EnableExtensions EnableDelayedExpansion
+setlocal EnableExtensions DisableDelayedExpansion
 
 REM UTF-8 for the console, restored on the way out so we don't leave the
 REM caller's shell in a different code page. Some locales end the chcp line
@@ -38,11 +38,6 @@ echo OpenVegas Effects - Windows Installer Builder
 echo ========================================
 echo.
 
-REM NOTE on the "!VAR!" forms below: inside a parenthesised block cmd expands
-REM %VAR% once, when it parses the whole block - i.e. before the commands in
-REM the block have run. Every value set and read inside ( ) must use delayed
-REM expansion or it silently reads a stale value.
-
 set "MAKENSIS="
 if exist "%ProgramFiles(x86)%\NSIS\makensis.exe" (
     set "MAKENSIS=%ProgramFiles(x86)%\NSIS\makensis.exe"
@@ -55,7 +50,7 @@ if not defined MAKENSIS (
     )
 )
 if not defined MAKENSIS (
-    echo [ERROR] NSIS ^(makensis^) not found^^!
+    echo [ERROR] NSIS ^(makensis^) not found!
     echo Install NSIS: https://nsis.sourceforge.io/Download
     echo Or add NSIS to PATH
     goto :fail
@@ -70,6 +65,7 @@ if not exist "%VSWHERE%" (
     echo [ERROR] vswhere.exe not found - install Visual Studio 2022 with "Desktop development with C++".
     goto :fail
 )
+for %%i in ("%VSWHERE%") do set "PATH=%%~dpi;%PATH%"
 set "VS_INSTALL="
 REM Through a file: for /f strips the outer quotes of a quoted command line,
 REM which breaks the quoted version range.
@@ -101,7 +97,7 @@ if errorlevel 1 (
     goto :fail
 )
 echo       MSVC: %VS_INSTALL%
-set "VS_INSTALL_CMAKE=%VS_INSTALL:\=/%"
+set "CXX=%VCToolsInstallDir%bin\Hostx64\x64\cl.exe"
 
 set "CMAKE_CMD="
 if exist "%ProgramFiles%\CMake\bin\cmake.exe" (
@@ -115,9 +111,12 @@ if not defined CMAKE_CMD (
     )
 )
 if not defined CMAKE_CMD (
-    echo [ERROR] CMake not found^^! Add CMake to PATH or install it.
+    echo [ERROR] CMake not found! Add CMake to PATH or install it.
     goto :fail
 )
+
+"%CMAKE_CMD%" -P "%SCRIPT_DIR%ensure_openfx.cmake"
+if errorlevel 1 goto :fail
 
 REM The Qt kit for MSVC.
 set "QT_ROOT="
@@ -143,35 +142,23 @@ REM Ninja from the environment or Qt's tools; otherwise CMake's default.
 set "GENERATOR=%OPENVEGASEFFECTS_CMAKE_GENERATOR%"
 set "NINJA_ARG="
 if not defined GENERATOR (
-    for /f "delims=" %%i in ('where ninja 2^>nul') do (
-        if not defined GENERATOR set "GENERATOR=Ninja"
-    )
+    where ninja.exe >nul 2>&1
+    if not errorlevel 1 set "GENERATOR=Ninja"
 )
-if not defined GENERATOR if exist "C:\Qt\Tools\Ninja\ninja.exe" (
-    set "GENERATOR=Ninja"
-    set "NINJA_ARG=-DCMAKE_MAKE_PROGRAM=C:/Qt/Tools/Ninja/ninja.exe"
+if not defined GENERATOR if exist "C:\Qt\Tools\Ninja\ninja.exe" set "GENERATOR=Ninja"
+if /i "%GENERATOR%"=="Ninja" (
+    where ninja.exe >nul 2>&1
+    if errorlevel 1 if exist "C:\Qt\Tools\Ninja\ninja.exe" set "NINJA_ARG=-DCMAKE_MAKE_PROGRAM=C:/Qt/Tools/Ninja/ninja.exe"
 )
 
-REM Generate logo.ico for EXE icon if missing
+REM Both icons are mandatory in resources/OpenVegasEffects.rc.
 if not exist "%PROJECT_ROOT%\resources\icons\logo.ico" (
-    echo [0/5] Generating logo.ico from logo.svg...
-    set "PY_CMD="
-    for /f "delims=" %%i in ('where python 2^>nul') do (
-        if not defined PY_CMD set "PY_CMD=%%i"
-    )
-    if not defined PY_CMD (
-        for /f "delims=" %%i in ('where py 2^>nul') do (
-            if not defined PY_CMD set "PY_CMD=%%i"
-        )
-    )
-    if defined PY_CMD (
-        "!PY_CMD!" "%SCRIPT_DIR%svg_to_ico.py"
-    ) else (
-        echo [WARN] Python not found - skipping icon generation.
-    )
-    if not exist "%PROJECT_ROOT%\resources\icons\logo.ico" (
-        echo [WARN] logo.ico not created - EXE will use default icon. Install Pillow ^(pip install pillow^).
-    )
+    call :make_icon svg_to_ico.py logo.ico
+    if errorlevel 1 goto :fail
+)
+if not exist "%PROJECT_ROOT%\resources\icons\iconfile.ico" (
+    call :make_icon make_file_icon.py iconfile.ico
+    if errorlevel 1 goto :fail
 )
 
 echo [1/5] CMake configure...
@@ -180,31 +167,26 @@ if not exist "%BUILD_DIR%" mkdir "%BUILD_DIR%"
 REM A cache from another generator, compiler or Qt kit cannot be
 REM reconfigured in place (CMake refuses a generator change and keeps the
 REM cached compiler and Qt paths): start that build tree over.
-if exist "%BUILD_DIR%\CMakeCache.txt" (
-    set "STALE="
-    set "CACHED_QT="
-    set "CACHED_GENERATOR="
-    set "CACHED_CXX="
-    for /f "tokens=2 delims==" %%i in ('findstr /b /c:"Qt6_DIR:" "%BUILD_DIR%\CMakeCache.txt" 2^>nul') do set "CACHED_QT=%%i"
-    for /f "tokens=2 delims==" %%i in ('findstr /b /c:"CMAKE_GENERATOR:" "%BUILD_DIR%\CMakeCache.txt" 2^>nul') do set "CACHED_GENERATOR=%%i"
-    for /f "tokens=2 delims==" %%i in ('findstr /b /c:"CMAKE_CXX_COMPILER:FILEPATH=" "%BUILD_DIR%\CMakeCache.txt" 2^>nul') do set "CACHED_CXX=%%i"
-    if /i not "!CACHED_QT!"=="%QT_ROOT_CMAKE%/lib/cmake/Qt6" set "STALE=1"
-    if defined GENERATOR if /i not "!CACHED_GENERATOR!"=="%GENERATOR%" set "STALE=1"
-    REM The compiler must be this Visual Studio's (its path does not
-    REM change when the prefix is removed from it otherwise).
-    if defined CACHED_CXX (
-        set "CXX_REST=!CACHED_CXX:%VS_INSTALL_CMAKE%/=!"
-        if /i "!CXX_REST!"=="!CACHED_CXX!" set "STALE=1"
-    )
-    if defined STALE (
-        echo       build tree was configured with !CACHED_GENERATOR! / !CACHED_QT! - starting it over
-        del /q "%BUILD_DIR%\CMakeCache.txt"
-        if exist "%BUILD_DIR%\CMakeFiles" rmdir /s /q "%BUILD_DIR%\CMakeFiles"
-    )
+if not exist "%BUILD_DIR%\CMakeCache.txt" goto :configure
+set "STALE="
+set "CACHED_QT="
+set "CACHED_GENERATOR="
+set "CACHED_CXX="
+for /f "tokens=2 delims==" %%i in ('findstr /b /c:"Qt6_DIR:" "%BUILD_DIR%\CMakeCache.txt"') do set "CACHED_QT=%%i"
+for /f "tokens=2 delims==" %%i in ('findstr /b /c:"CMAKE_GENERATOR:" "%BUILD_DIR%\CMakeCache.txt"') do set "CACHED_GENERATOR=%%i"
+for /f "tokens=2 delims==" %%i in ('findstr /b /c:"CMAKE_CXX_COMPILER:" "%BUILD_DIR%\CMakeCache.txt"') do set "CACHED_CXX=%%i"
+if /i not "%CACHED_QT%"=="%QT_ROOT_CMAKE%/lib/cmake/Qt6" set "STALE=1"
+if defined GENERATOR if /i not "%CACHED_GENERATOR%"=="%GENERATOR%" set "STALE=1"
+if defined CACHED_CXX if /i not "%CACHED_CXX:/=\%"=="%CXX%" set "STALE=1"
+if defined STALE (
+    echo       resetting CMake metadata for a different toolchain
+    del /q "%BUILD_DIR%\CMakeCache.txt"
+    if exist "%BUILD_DIR%\CMakeFiles" rmdir /s /q "%BUILD_DIR%\CMakeFiles"
 )
 
-set "EXTRA_CMAKE="
-if defined OPENVEGAS_VLC_RUNTIME_DIR set "EXTRA_CMAKE=-DOPENVEGAS_VLC_RUNTIME_DIR=%OPENVEGAS_VLC_RUNTIME_DIR:\=/%"
+:configure
+set "EXTRA_CMAKE=-UOPENVEGAS_VLC_RUNTIME_DIR"
+if defined OPENVEGAS_VLC_RUNTIME_DIR set EXTRA_CMAKE="-DOPENVEGAS_VLC_RUNTIME_DIR=%OPENVEGAS_VLC_RUNTIME_DIR:\=/%"
 set "GENERATOR_ARG="
 if defined GENERATOR set GENERATOR_ARG=-G "%GENERATOR%"
 
@@ -212,23 +194,34 @@ if defined GENERATOR set GENERATOR_ARG=-G "%GENERATOR%"
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="%INSTALL_DIR%" ^
     -DCMAKE_PREFIX_PATH="%QT_ROOT_CMAKE%" %EXTRA_CMAKE%
 if errorlevel 1 (
-    echo [ERROR] CMake configure failed^^!
+    echo [ERROR] CMake configure failed!
+    goto :fail
+)
+
+set "PRODUCT_VERSION="
+for /f "tokens=2 delims==" %%i in ('findstr /b /c:"CMAKE_PROJECT_VERSION:STATIC=" "%BUILD_DIR%\CMakeCache.txt"') do set "PRODUCT_VERSION=%%i"
+if not defined PRODUCT_VERSION (
+    echo [ERROR] Cannot read the project version from CMakeCache.txt.
     goto :fail
 )
 
 echo [2/5] Building...
 "%CMAKE_CMD%" --build "%BUILD_DIR%" --config Release --target OpenVegasEffects --parallel
 if errorlevel 1 (
-    echo [ERROR] Build failed^^!
+    echo [ERROR] Build failed!
     goto :fail
 )
 
 echo [3/5] Installing to %INSTALL_DIR%...
 REM A fresh prefix, so files of an earlier build do not reach the installer.
 if exist "%INSTALL_DIR%" rmdir /s /q "%INSTALL_DIR%"
+if exist "%INSTALL_DIR%" (
+    echo [ERROR] Cannot clear the staging folder "%INSTALL_DIR%".
+    goto :fail
+)
 "%CMAKE_CMD%" --install "%BUILD_DIR%" --config Release
 if errorlevel 1 (
-    echo [ERROR] Install failed^^!
+    echo [ERROR] Install failed!
     goto :fail
 )
 
@@ -245,7 +238,7 @@ REM windeployqt would only add vc_redist.x64.exe, which the installer never
 REM runs; the runtime DLLs are copied next to the EXE instead.
 "%QT_ROOT%\bin\windeployqt.exe" --release --no-compiler-runtime "%INSTALL_DIR%\bin\OpenVegasEffects.exe"
 if errorlevel 1 (
-    echo [ERROR] windeployqt failed^^!
+    echo [ERROR] windeployqt failed!
     goto :fail
 )
 set "CRT_DIR="
@@ -258,20 +251,20 @@ if not defined CRT_DIR (
 )
 copy /y "%CRT_DIR%\*.dll" "%INSTALL_DIR%\bin\" >nul
 if errorlevel 1 (
-    echo [ERROR] Copying the MSVC runtime failed^^!
+    echo [ERROR] Copying the MSVC runtime failed!
     goto :fail
 )
 
 echo [5/5] Creating NSIS installer...
-"%MAKENSIS%" /DBUILD_DIR="%INSTALL_DIR%" /DOUTPUT_FILE="%OUTPUT_FILE%" "%NSIS_SCRIPT%"
+"%MAKENSIS%" /DPRODUCT_VERSION="%PRODUCT_VERSION%" /DBUILD_DIR="%INSTALL_DIR%" /DOUTPUT_FILE="%OUTPUT_FILE%" "%NSIS_SCRIPT%"
 if errorlevel 1 (
-    echo [ERROR] NSIS installer creation failed^^!
+    echo [ERROR] NSIS installer creation failed!
     goto :fail
 )
 
 echo.
 echo ========================================
-echo Done^^! Installer: %OUTPUT_FILE%
+echo Done! Installer: %OUTPUT_FILE%
 echo ========================================
 if defined ORIG_CP chcp %ORIG_CP% >nul
 endlocal
@@ -280,4 +273,16 @@ exit /b 0
 :fail
 if defined ORIG_CP chcp %ORIG_CP% >nul
 endlocal
+exit /b 1
+
+:make_icon
+echo Generating %~2...
+for %%i in (python.exe py.exe) do if not "%%~$PATH:i"=="" (
+    "%%~$PATH:i" "%SCRIPT_DIR%%~1"
+    if errorlevel 1 exit /b 1
+    if exist "%PROJECT_ROOT%\resources\icons\%~2" exit /b 0
+    echo [ERROR] %~1 did not create %~2.
+    exit /b 1
+)
+echo [ERROR] Python is needed to regenerate %~2.
 exit /b 1

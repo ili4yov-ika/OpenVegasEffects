@@ -11,6 +11,8 @@
 
 ## ビルドとパッケージ作成
 
+ビルドスクリプトは [ensure_openfx.cmake](ensure_openfx.cmake) を実行し、Git クローンに不足している OpenFX ヘッダーを取得します。Visual Studio の更新でキャッシュ内のコンパイラがなくなった場合は、VS Code で再構成する前に `tools\msvc_build.cmd configure windows-msvc-debug` を実行してください。対象のプリセットの CMake キャッシュだけが再作成されます。
+
 | ファイル | 役割 |
 |----------|------|
 | [`msvc_build.cmd`](msvc_build.cmd) | Visual Studio 2022 の環境を読み込んで CMake プリセットを構成・ビルドします: `msvc_build.cmd <コマンド> [windows-msvc-debug|windows-msvc-release]`、コマンドは `configure`、`build`（未構成のツリーは先に構成）、`buildall`、`probe`、`clean`、`tests`（`build/Windows_MSVC-x64-Release-Tests` で回帰テストをビルドして実行） |

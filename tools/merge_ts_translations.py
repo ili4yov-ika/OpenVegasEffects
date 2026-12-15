@@ -20,21 +20,28 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 
 
-def message_key(context: str, message: ET.Element) -> tuple[str, str, str]:
-    """A message's identity: its context, source text and disambiguation."""
+def message_key(context: str, message: ET.Element) -> tuple[str, str, str, bool]:
+    """Keep plural and plain messages separate even when their sources match."""
     return (
         context,
         message.findtext("source", default=""),
         message.findtext("comment", default=""),
+        message.get("numerus") == "yes",
     )
 
 
-def translation_text(message: ET.Element) -> str:
-    """The message's translation, or "" when it has none or it is dead."""
+def translation_xml(message: ET.Element) -> str:
+    """Keep plural forms and significant whitespace intact during a merge."""
     translation = message.find("translation")
-    if translation is None or translation.get("type") in {"obsolete", "vanished"}:
+    if translation is None or translation.get("type") in {"obsolete", "vanished", "unfinished"}:
         return ""
-    return "".join(translation.itertext()).strip()
+    forms = translation.findall("numerusform")
+    if bool(forms) != (message.get("numerus") == "yes"):
+        return ""
+    if not all("".join(form.itertext()).strip() for form in forms or [translation]):
+        return ""
+    translation.tail = None
+    return ET.tostring(translation, encoding="unicode")
 
 
 def load_reference(path: Path):
@@ -44,17 +51,17 @@ def load_reference(path: Path):
     of the second index - guessing between them would be wrong half the time.
     """
     root = ET.parse(path).getroot()
-    exact: dict[tuple[str, str, str], str] = {}
-    by_source: dict[str, set[str]] = defaultdict(set)
+    exact = {}
+    by_source = defaultdict(set)
     for context in root.findall("context"):
         name = context.findtext("name", default="")
         for message in context.findall("message"):
-            text = translation_text(message)
-            source = message.findtext("source", default="")
-            if not source or not text:
+            xml = translation_xml(message)
+            key = message_key(name, message)
+            if not key[1] or not xml:
                 continue
-            exact[message_key(name, message)] = text
-            by_source[source].add(text)
+            exact[key] = xml
+            by_source[key[1], key[3]].add(xml)
     unambiguous = {
         source: next(iter(values))
         for source, values in by_source.items()
@@ -75,27 +82,28 @@ def merge(destination: Path, reference: Path) -> tuple[int, int, int]:
         name = context.findtext("name", default="")
         for message in context.findall("message"):
             translation = message.find("translation")
-            if translation is None:
-                translation = ET.SubElement(message, "translation")
-            # Never overwrite a translation someone already made.
-            if "".join(translation.itertext()).strip():
+            if translation is not None and (translation.get("type") in {"obsolete", "vanished"}
+                                            or "".join(translation.itertext()).strip()):
                 continue
 
-            source = message.findtext("source", default="")
-            text = exact.get(message_key(name, message))
-            if text:
+            key = message_key(name, message)
+            xml = exact.get(key)
+            if xml:
                 exact_count += 1
             else:
-                text = unambiguous.get(source)
-                if text:
+                xml = unambiguous.get((key[1], key[3]))
+                if xml:
                     fallback_count += 1
-            if not text:
+            if not xml:
                 continue
 
-            # clear() also drops type="unfinished": the copied text is final.
-            translation.clear()
-            translation.text = text
+            if translation is None:
+                message.append(ET.fromstring(xml))
+            else:
+                message[list(message).index(translation)] = ET.fromstring(xml)
 
+    if not exact_count and not fallback_count:
+        return 0, 0, 0
     ET.indent(tree, space="    ")
     xml = ET.tostring(root, encoding="unicode")
     destination.write_text(

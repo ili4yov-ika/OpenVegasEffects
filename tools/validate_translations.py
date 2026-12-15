@@ -34,7 +34,14 @@ class Markup(HTMLParser):
 
 def validate(path):
     """Print and count the problems of one catalog; True when there are none."""
-    root = ET.parse(path).getroot()
+    try:
+        root = ET.parse(path).getroot()
+    except (OSError, ET.ParseError) as error:
+        print(f'{path.name}: {error}')
+        return False
+    if root.tag != 'TS':
+        print(f'{path.name}: expected a TS catalogue')
+        return False
     # Russian has three plural forms (1, 2-4, 5+); Japanese and Chinese one.
     plural_count = 3 if root.get('language', '').startswith('ru') else 1
     errors = []
@@ -62,7 +69,7 @@ def validate(path):
                     errors.append(f'{key}: Unicode replacement character')
                 # QString::arg() placeholders (%1, %L1) and tr()'s %n must
                 # all survive, each as many times as in the source.
-                tokens = lambda s: Counter(re.findall(r'%L?\d+|%n', s))
+                tokens = lambda s: Counter(re.findall(r'%L?(?:\d+|n)', s))
                 if tokens(source) != tokens(text):
                     errors.append(f'{key}: placeholder mismatch')
                 if source.count('\n') != text.count('\n'):
@@ -76,6 +83,8 @@ def validate(path):
                 if filters(source) and (filters(source) != filters(text)
                                        or source.count(';;') != text.count(';;')):
                     errors.append(f'{key}: file filter mismatch')
+    if not active:
+        errors.append('no active messages')
     print(f'{path.name}: {active} active messages, {len(errors)} errors')
     for error in errors:
         print(f'  {error}')
@@ -83,6 +92,7 @@ def validate(path):
 
 
 if __name__ == '__main__':
+    sys.stdout.reconfigure(errors='backslashreplace')
     # Every catalog in translations/, wherever the script is run from.
     paths = sorted((Path(__file__).resolve().parent.parent / 'translations').glob('*.ts'))
     results = [validate(path) for path in paths]
