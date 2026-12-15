@@ -3816,6 +3816,243 @@
         </PropertyManager>
        </LayerBase>
       </TextLayer>
+      <AssetLayer OpenVegasAnchorZ="0" OpenVegasDimension="3D" OpenVegasKeyTimes="layer" OpenVegasKind="Media" OpenVegasMuted="1" OpenVegasOrientationX="0" OpenVegasOrientationY="0" OpenVegasOrientationZ="0" OpenVegasParentLayerID="b079bc13-587d-48a2-80d9-e87b8a438cbb" OpenVegasPositionZ="-291.5618896484375" OpenVegasRotationX="0" OpenVegasRotationY="180" OpenVegasScaleZ="100" Version="17">
+       <AutoOrient>0</AutoOrient>
+       <AutoOrientPathAxis>1</AutoOrientPathAxis>
+       <AutoOrientLayer>00000000-0000-0000-0000-000000000000</AutoOrientLayer>
+       <AssetID>0be5017d-a361-474a-bdfd-d4e4aad8d981</AssetID>
+       <AssetInstanceStart>0</AssetInstanceStart>
+       <Dimensions>1</Dimensions>
+       <Effects/>
+       <OpenVegasClips Version="1">
+        <Clip AudioLevel="0" Duration="20" MediaID="composition:0be5017d-a361-474a-bdfd-d4e4aad8d981" NestedCompositionID="0be5017d-a361-474a-bdfd-d4e4aad8d981" SourceStart="0" Speed="1" Start="0"/>
+       </OpenVegasClips>
+       <LayerBase OpenVegasLabelColor="#30353e" OpenVegasLocked="0" Version="2">
+        <ID>c74fa1e2-a9f6-4b26-befb-62e63966d433</ID>
+        <Name>Big Buck Bunny</Name>
+        <ParentLayerID>b079bc13-587d-48a2-80d9-e87b8a438cbb</ParentLayerID>
+        <StartFrame>0</StartFrame>
+        <EndFrame>600</EndFrame>
+        <BlendMode>0</BlendMode>
+        <Visible>1</Visible>
+        <Muted>1</Muted>
+        <Locked>0</Locked>
+        <MotionBlurOn>0</MotionBlurOn>
+        <BehaviorEffects/>
+        <PropertyManager Version="7">
+         <Prop>
+          <Name>opacity</Name>
+          <Static>
+           <fl>100.0000</fl>
+          </Static>
+         </Prop>
+         <Prop>
+          <Name>anchorPoint</Name>
+          <Static>
+           <p3 X="0.0000" Y="0.0000" Z="0.0000"/>
+          </Static>
+         </Prop>
+         <Prop>
+          <Name>position</Name>
+          <Static>
+           <p3 X="0.0000" Y="0.0000" Z="-291.5619"/>
+          </Static>
+         </Prop>
+         <Prop>
+          <Name>scale</Name>
+          <Static>
+           <sc X="80.1875" Y="80.1875" Z="100.0000"/>
+          </Static>
+         </Prop>
+         <Prop>
+          <Name>orientation</Name>
+          <Static>
+           <or X="0.0000" Y="0.0000" Z="0.0000"/>
+          </Static>
+         </Prop>
+         <Prop>
+          <Name>rotationX</Name>
+          <Static>
+           <fl>0.0000</fl>
+          </Static>
+         </Prop>
+         <Prop>
+          <Name>rotationY</Name>
+          <Static>
+           <fl>180.0000</fl>
+          </Static>
+         </Prop>
+         <Prop>
+          <Name>rotationZ</Name>
+          <Static>
+           <fl>0.0000</fl>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>illuminated</Name>
+          <Static>
+           <b>1</b>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>castShadows</Name>
+          <Static>
+           <b>0</b>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>castShadowsIfLayerDisabled</Name>
+          <Static>
+           <b>0</b>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>receiveShadows</Name>
+          <Static>
+           <b>1</b>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>billboardedLights</Name>
+          <Static>
+           <b>0</b>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>billboardedShadows</Name>
+          <Static>
+           <b>0</b>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>castAmbientOcclusion</Name>
+          <Static>
+           <b>0</b>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>receiveAmbientOcclusion</Name>
+          <Static>
+           <b>0</b>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>aoSamples</Name>
+          <Static>
+           <i>4</i>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>aoSampleRadius</Name>
+          <Static>
+           <i>15</i>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>aoIntensity</Name>
+          <Static>
+           <fl>50</fl>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>aoDepthScale</Name>
+          <Static>
+           <fl>10</fl>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>aoBias</Name>
+          <Static>
+           <fl>0.01</fl>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>aoBlurRadius</Name>
+          <Static>
+           <i>5</i>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>aoDepthFallOff</Name>
+          <Static>
+           <fl>10</fl>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>castReflections</Name>
+          <Static>
+           <b>0</b>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>castReflectionsIfLayerDisabled</Name>
+          <Static>
+           <b>0</b>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>receiveReflections</Name>
+          <Static>
+           <b>0</b>
+          </Static>
+         </Prop>
+         <Prop>
+          <Name>specularReflectivity</Name>
+          <Static>
+           <fl>100.0000</fl>
+          </Static>
+         </Prop>
+         <Prop Type="0">
+          <Name>shadowColor</Name>
+          <Static>
+           <cl A="1" B="0" G="0" R="0"/>
+          </Static>
+         </Prop>
+         <Prop>
+          <Name>matAmbient</Name>
+          <Static>
+           <fl>100.0000</fl>
+          </Static>
+         </Prop>
+         <Prop>
+          <Name>matDiffuse</Name>
+          <Static>
+           <fl>50.0000</fl>
+          </Static>
+         </Prop>
+         <Prop>
+          <Name>matSpecular</Name>
+          <Static>
+           <fl>50.0000</fl>
+          </Static>
+         </Prop>
+         <Prop>
+          <Name>matShininess</Name>
+          <Static>
+           <fl>100.0000</fl>
+          </Static>
+         </Prop>
+         <Prop Type="0">
+          <Name>matEmissiveColor</Name>
+          <Static>
+           <cl A="1" B="0" G="0" R="0"/>
+          </Static>
+         </Prop>
+         <Prop>
+          <Name>audioLevel</Name>
+          <Static>
+           <fl>0.0000</fl>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>speed</Name>
+          <Static>
+           <db>1</db>
+          </Static>
+         </Prop>
+        </PropertyManager>
+       </LayerBase>
+      </AssetLayer>
       <TextLayer OpenVegasAnchorZ="0" OpenVegasDimension="3D" OpenVegasKeyTimes="layer" OpenVegasKind="Text" OpenVegasMuted="0" OpenVegasOrientationX="0" OpenVegasOrientationY="0" OpenVegasOrientationZ="0" OpenVegasParentLayerID="b079bc13-587d-48a2-80d9-e87b8a438cbb" OpenVegasPositionZ="-291.5618896484375" OpenVegasRotationX="0" OpenVegasRotationY="180" OpenVegasScaleZ="100" Version="13">
        <AutoOrient>0</AutoOrient>
        <AutoOrientPathAxis>1</AutoOrientPathAxis>
@@ -3959,7 +4196,7 @@
         <StartFrame>0</StartFrame>
         <EndFrame>600</EndFrame>
         <BlendMode>0</BlendMode>
-        <Visible>1</Visible>
+        <Visible>0</Visible>
         <Muted>0</Muted>
         <Locked>0</Locked>
         <MotionBlurOn>0</MotionBlurOn>
@@ -6802,6 +7039,291 @@
       </Views>
      </ViewerState>
     </CompositionAsset>
+    <CompositionAsset Version="19">
+     <ID>0be5017d-a361-474a-bdfd-d4e4aad8d981</ID>
+     <Name>Big Buck Bunny 1x1</Name>
+     <CTI>0</CTI>
+     <InPoint>0</InPoint>
+     <OutPoint>600</OutPoint>
+     <IsPrimary>0</IsPrimary>
+     <AudioVideoSettings Version="1">
+      <FrameCount>600</FrameCount>
+      <AudioSampleRate>48000</AudioSampleRate>
+      <Width>720</Width>
+      <Height>720</Height>
+      <PAR>0</PAR>
+      <PARCustom>1</PARCustom>
+      <FrameRate>30</FrameRate>
+     </AudioVideoSettings>
+     <RenderSettings Version="2">
+      <FogEnabled>0</FogEnabled>
+      <FogNearDistance>900</FogNearDistance>
+      <FogFarDistance>2000</FogFarDistance>
+      <FogDensity>1</FogDensity>
+      <FogColor A="1" B="0" G="0" R="0"/>
+      <FogFalloff>0</FogFalloff>
+      <MotionBlurEnabled>1</MotionBlurEnabled>
+      <ShutterAngle>180</ShutterAngle>
+      <ShutterPhase>-90</ShutterPhase>
+      <MaxNumOfSamples>20</MaxNumOfSamples>
+      <UseAdaptiveSamples>1</UseAdaptiveSamples>
+     </RenderSettings>
+     <Layers>
+      <AssetLayer OpenVegasKeyTimes="layer" OpenVegasKind="Media" OpenVegasMuted="1" Version="17">
+       <AutoOrient>0</AutoOrient>
+       <AutoOrientPathAxis>1</AutoOrientPathAxis>
+       <AutoOrientLayer>00000000-0000-0000-0000-000000000000</AutoOrientLayer>
+       <AssetID>a45fe351-70c5-a337-8227-60218befcbd9</AssetID>
+       <AssetInstanceStart>0</AssetInstanceStart>
+       <Dimensions>0</Dimensions>
+       <Effects/>
+       <LayerBase OpenVegasLabelColor="#30353e" OpenVegasLocked="0" Version="2">
+        <ID>83c070d3-8306-4ae1-9d90-30246b727de4</ID>
+        <Name>big_buck_bunny_720p-60fps.mp4</Name>
+        <ParentLayerID>00000000-0000-0000-0000-000000000000</ParentLayerID>
+        <StartFrame>0</StartFrame>
+        <EndFrame>600</EndFrame>
+        <BlendMode>0</BlendMode>
+        <Visible>1</Visible>
+        <Muted>1</Muted>
+        <Locked>0</Locked>
+        <MotionBlurOn>0</MotionBlurOn>
+        <BehaviorEffects/>
+        <PropertyManager Version="7">
+         <Prop>
+          <Name>opacity</Name>
+          <Static>
+           <fl>100.0000</fl>
+          </Static>
+         </Prop>
+         <Prop>
+          <Name>anchorPoint</Name>
+          <Static>
+           <p3 X="0.0000" Y="0.0000" Z="0.0000"/>
+          </Static>
+         </Prop>
+         <Prop>
+          <Name>position</Name>
+          <Static>
+           <p3 X="0.0000" Y="0.0000" Z="0.0000"/>
+          </Static>
+         </Prop>
+         <Prop>
+          <Name>scale</Name>
+          <Static>
+           <sc X="100.0000" Y="100.0000" Z="100.0000"/>
+          </Static>
+         </Prop>
+         <Prop>
+          <Name>orientation</Name>
+          <Static>
+           <or X="0.0000" Y="0.0000" Z="0.0000"/>
+          </Static>
+         </Prop>
+         <Prop>
+          <Name>rotationX</Name>
+          <Static>
+           <fl>0.0000</fl>
+          </Static>
+         </Prop>
+         <Prop>
+          <Name>rotationY</Name>
+          <Static>
+           <fl>0.0000</fl>
+          </Static>
+         </Prop>
+         <Prop>
+          <Name>rotationZ</Name>
+          <Static>
+           <fl>0.0000</fl>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>illuminated</Name>
+          <Static>
+           <b>1</b>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>castShadows</Name>
+          <Static>
+           <b>0</b>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>castShadowsIfLayerDisabled</Name>
+          <Static>
+           <b>0</b>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>receiveShadows</Name>
+          <Static>
+           <b>1</b>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>billboardedLights</Name>
+          <Static>
+           <b>0</b>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>billboardedShadows</Name>
+          <Static>
+           <b>0</b>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>castAmbientOcclusion</Name>
+          <Static>
+           <b>0</b>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>receiveAmbientOcclusion</Name>
+          <Static>
+           <b>0</b>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>aoSamples</Name>
+          <Static>
+           <i>4</i>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>aoSampleRadius</Name>
+          <Static>
+           <i>15</i>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>aoIntensity</Name>
+          <Static>
+           <fl>50</fl>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>aoDepthScale</Name>
+          <Static>
+           <fl>10</fl>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>aoBias</Name>
+          <Static>
+           <fl>0.01</fl>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>aoBlurRadius</Name>
+          <Static>
+           <i>5</i>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>aoDepthFallOff</Name>
+          <Static>
+           <fl>10</fl>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>castReflections</Name>
+          <Static>
+           <b>0</b>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>castReflectionsIfLayerDisabled</Name>
+          <Static>
+           <b>0</b>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>receiveReflections</Name>
+          <Static>
+           <b>0</b>
+          </Static>
+         </Prop>
+         <Prop>
+          <Name>specularReflectivity</Name>
+          <Static>
+           <fl>100.0000</fl>
+          </Static>
+         </Prop>
+         <Prop Type="0">
+          <Name>shadowColor</Name>
+          <Static>
+           <cl A="1" B="0" G="0" R="0"/>
+          </Static>
+         </Prop>
+         <Prop>
+          <Name>matAmbient</Name>
+          <Static>
+           <fl>100.0000</fl>
+          </Static>
+         </Prop>
+         <Prop>
+          <Name>matDiffuse</Name>
+          <Static>
+           <fl>50.0000</fl>
+          </Static>
+         </Prop>
+         <Prop>
+          <Name>matSpecular</Name>
+          <Static>
+           <fl>50.0000</fl>
+          </Static>
+         </Prop>
+         <Prop>
+          <Name>matShininess</Name>
+          <Static>
+           <fl>100.0000</fl>
+          </Static>
+         </Prop>
+         <Prop Type="0">
+          <Name>matEmissiveColor</Name>
+          <Static>
+           <cl A="1" B="0" G="0" R="0"/>
+          </Static>
+         </Prop>
+         <Prop>
+          <Name>audioLevel</Name>
+          <Static>
+           <fl>0.0000</fl>
+          </Static>
+         </Prop>
+         <Prop Type="1">
+          <Name>speed</Name>
+          <Static>
+           <db>1</db>
+          </Static>
+         </Prop>
+        </PropertyManager>
+       </LayerBase>
+      </AssetLayer>
+     </Layers>
+     <ViewerState Version="5">
+      <CurrentLayout>0</CurrentLayout>
+      <Layout0 Pos0="6d548bd6-3840-4932-96cb-4a83ce9129c0"/>
+      <Layout1/>
+      <Layout2 Sp0="0.5" Sp1="0" Sp2="0"/>
+      <Layout3 Sp0="0.5" Sp1="0" Sp2="0.5"/>
+      <Layout4 Sp0="0.5" Sp1="0.5" Sp2="0.5"/>
+      <Views>
+       <State Active="1" CameraScale="1" ID="6d548bd6-3840-4932-96cb-4a83ce9129c0" Layout="0" TextureScale="1" Type="0">
+        <TexturePosition X="0" Y="0"/>
+        <TextureAnchorPoint X="0" Y="0"/>
+        <CameraPosition X="0" Y="0" Z="0"/>
+        <CameraRotation X="0" Y="0" Z="0"/>
+        <Options BiTo="1" Ch="0" Gz="0" MoPa="1" TrCb="0" TrPa="1" Vol="1" WoAx="1">
+         <BGColor A="1" B="0" G="0" R="0"/>
+        </Options>
+       </State>
+      </Views>
+     </ViewerState>
+    </CompositionAsset>
     <MediaAsset Version="10">
      <ID>5b008121-2747-047e-c4ac-45a603d5054f</ID>
      <Name>cube.obj</Name>
@@ -6874,6 +7396,34 @@
      <AudioIdx>-1</AudioIdx>
      <OverrideFrameRate>0</OverrideFrameRate>
      <FrameRate>30</FrameRate>
+     <OverridePAR>0</OverridePAR>
+     <PAR>0</PAR>
+     <OverrideAlpha>0</OverrideAlpha>
+     <AlphaMode>0</AlphaMode>
+     <OverrideColorLevels>0</OverrideColorLevels>
+     <ColorLevels>0</ColorLevels>
+     <OverrideColorSpace>0</OverrideColorSpace>
+     <ColorSpace>0</ColorSpace>
+     <InPoint>0</InPoint>
+     <OutPoint>0</OutPoint>
+     <Instances/>
+    </MediaAsset>
+    <MediaAsset Version="10">
+     <ID>a45fe351-70c5-a337-8227-60218befcbd9</ID>
+     <Name>big_buck_bunny_720p-60fps.mp4</Name>
+     <ParentFolderID>00000000-0000-0000-0000-000000000000</ParentFolderID>
+     <IsHidden>0</IsHidden>
+     <MediaPathType>0</MediaPathType>
+     <Filename>big_buck_bunny_720p-60fps.mp4</Filename>
+     <IsImageSequence>0</IsImageSequence>
+     <HWAccelerate>1</HWAccelerate>
+     <OpenVegasAudioStream>-1</OpenVegasAudioStream>
+     <MergedAudioFilename></MergedAudioFilename>
+     <MergedAudioOffset>0</MergedAudioOffset>
+     <VideoIdx>0</VideoIdx>
+     <AudioIdx>-1</AudioIdx>
+     <OverrideFrameRate>0</OverrideFrameRate>
+     <FrameRate>59.94005994</FrameRate>
      <OverridePAR>0</OverridePAR>
      <PAR>0</PAR>
      <OverrideAlpha>0</OverrideAlpha>

@@ -472,6 +472,19 @@ QString writeAnimatedArm(const QString& directory)
 
 class TimelineRegression : public QObject {
     Q_OBJECT
+    static QString project3VideoPath(const QString& folder) {
+        return QDir(folder).absoluteFilePath("big_buck_bunny_720p-60fps.mp4");
+    }
+
+    // The test renderer has no MainWindow to service its video requests.
+    static bool primeProject3Video(media::MediaManager& media, media::VideoDecoder& decoder, double seconds) {
+        const auto asset = media.assetByFilePath(decoder.filePath());
+        if (!asset.isValid()) return false;
+        const QImage frame = decoder.frameAt(seconds);
+        if (frame.isNull()) return false;
+        media.putVideoFrame(asset.id(), qRound(seconds * 1000), frame);
+        return true;
+    }
     TestPlugins plugins;
     std::shared_ptr<composition::Composition> comp;
     std::unique_ptr<ui::TimelineWidget> panel;
@@ -3704,8 +3717,8 @@ private slots:
 
     // Builds SAMPLES/vegfx_projects/project_3 (OPENVEGAS_PROJECT3_OUT names
     // the folder; skipped without it): the cube of project_2 turning on
-    // keyframes in a shot of its own with a text centred on each face and
-    // parented to it, effects, glyph Behaviors and Extrude on the texts,
+    // keyframes in a shot of its own with five text faces and a square video
+    // face parented to it, effects, glyph Behaviors and Extrude on the texts,
     // that shot nested in the main one over a ramp, with effects, a
     // transition and a shake burst on it, a title, a grade layer and the
     // folder's two songs with audio effects and fades. The project is saved
@@ -3765,6 +3778,10 @@ private slots:
         const QString song2 = QDir(out).absoluteFilePath("TameAnderson - MakeMe.flac");
         QVERIFY(media->importFile(song1).isSuccess());
         QVERIFY(media->importFile(song2).isSuccess());
+        const QString movie = project3VideoPath(out);
+        QVERIFY(media->importFile(movie).isSuccess());
+        const auto footage = media->assetByFilePath(movie);
+        QCOMPARE(footage.frameSize(), QSize(1280, 720));
         QVector3D low, high;
         QVERIFY(media->modelMesh(cubeId).bounds(&low, &high));
         const double half = (high - low).length() / std::sqrt(3.0) / 2.0;   // the cube's half side
@@ -3772,7 +3789,21 @@ private slots:
 
         const double seconds = 20.0;
         const int frames = 600;
-        // The scene: the cube, its six faces' words and the light.
+        // A 720-square canvas clips 280 pixels from either side of the
+        // centred source at 100%. Keep the original project soundtrack.
+        auto square = std::make_shared<composition::Composition>();
+        square->setName("Big Buck Bunny 1x1");
+        square->setSize(720, 720);
+        square->setFrameRate(30, 1);
+        square->setDurationSeconds(seconds);
+        auto& video = square->addLayer(footage.fileName());
+        video.muted = true;
+        composition::Clip movieClip;
+        movieClip.mediaId = footage.id();
+        movieClip.durationSeconds = seconds;
+        video.clips.append(movieClip);
+
+        // The scene: the cube, its faces and the light.
         auto scene = std::make_shared<composition::Composition>();
         scene->setName("Cube Scene"); scene->setSize(1920, 1080); scene->setFrameRate(30, 1);
         scene->setDurationSeconds(seconds);
@@ -3821,6 +3852,24 @@ private slots:
             if (face.extra == "Extrude") clip.effects << effect("Extrude", {{"extrusion", "20"}});
             if (face.extra == "Bevel") clip.effects << effect("Bevel", {{"extrusion", "8"}, {"expansion", "-4"}});
             text.clips << clip;
+            if (face.words == "EFFECTS") {
+                text.visible = false;
+                composition::Layer screen;
+                screen.name = "Big Buck Bunny";
+                screen.dimension = text.dimension;
+                screen.parentLayerId = cube.id;
+                screen.muted = true;
+                screen.transform = text.transform;
+                const double scale = 100.0 * (2.0 * half) / square->width();
+                screen.transform.scalePercent = QPointF(scale, scale);
+                composition::Clip inset;
+                inset.durationSeconds = seconds;
+                inset.nestedComposition = square;
+                inset.nestedCompositionId = square->id();
+                inset.mediaId = core::Identifier("composition:" + square->id().value());
+                screen.clips.append(inset);
+                sceneLayers << screen;
+            }
             sceneLayers << text;
         }
         sceneLayers << cube;
@@ -3938,6 +3987,8 @@ private slots:
 
         const QString preview = qEnvironmentVariable("OPENVEGAS_PROJECT3_PREVIEW");
         if (preview.isEmpty()) return;
+        media::VideoDecoder decoder(movie);
+        QVERIFY(primeProject3Video(*loadedMedia, decoder, 3.0));
         // The cube still, turned to show each face head on.
         const QVector<QVector3D> turns{{0, 0, 0}, {0, 180, 0}, {0, 90, 0}, {0, -90, 0}, {90, 0, 0}, {-90, 0, 0},
                                        {30, 50, 20}, {150, 40, 0}, {-60, 120, 45}};
@@ -3962,6 +4013,7 @@ private slots:
         render::RenderManager renderer; renderer.setMediaManager(loadedMedia); renderer.setComposition(loaded);
         QSignalSpy ready(&renderer, &render::RenderManager::frameReady);
         for (double at : {0.5, 2.0, 5.0, 8.0, 10.0, 13.0, 16.0, 19.0}) {
+            QVERIFY(primeProject3Video(*loadedMedia, decoder, at));
             ready.clear();
             renderer.requestFrame(0, at, QSize(960, 540));
             QVERIFY(QTest::qWaitFor([&] { return ready.count() >= 1; }, 60000));
@@ -16307,6 +16359,41 @@ private slots:
         for (int i = 0; i < 3; ++i) QCOMPARE(frames[i][0].toInt(), i + 4);
     }
 
+    void project3SquareVideoFace() {
+        const QString folder = QStringLiteral(OPENVEGAS_SOURCE_DIR) + "/SAMPLES/vegfx_projects/project_3";
+        composition::Composition shot;
+        auto media = std::make_shared<media::MediaManager>();
+        QVERIFY(project::VegfxSerializer::loadFromFile(folder + "/Project.vegfx", &shot, media.get()).isSuccess());
+        const auto find = [](const composition::Composition& shot, const QString& name) -> const composition::Layer* {
+            for (const auto& layer : shot.layers())
+                if (layer.name == name) return &layer;
+            return nullptr;
+        };
+        const auto* scene = find(shot, "Cube Scene");
+        QVERIFY(scene && !scene->clips.isEmpty() && scene->clips.first().nestedComposition);
+        const auto& cubeScene = *scene->clips.first().nestedComposition;
+        const auto* cube = find(cubeScene, "Cube");
+        const auto* screen = find(cubeScene, "Big Buck Bunny");
+        const auto* label = find(cubeScene, "EFFECTS");
+        QVERIFY(cube && screen && label && !label->visible && screen->visible && screen->muted);
+        QVERIFY(screen->parentLayerId == cube->id);
+        QCOMPARE(screen->dimension, composition::LayerDimension::ThreeD);
+        QCOMPARE(screen->transform.positionZ, label->transform.positionZ);
+        QCOMPARE(screen->transform.rotationYDegrees, label->transform.rotationYDegrees);
+        QCOMPARE(screen->clips.size(), 1);
+        const auto square = screen->clips.first().nestedComposition;
+        QVERIFY(square);
+        const auto asset = media->assetByFilePath(project3VideoPath(folder));
+        QVERIFY(asset.isValid());
+        // A unique colour per column distinguishes a crop from a resize or an off-centre cut.
+        QImage source(1280, 720, QImage::Format_RGBA8888);
+        for (int y = 0; y < source.height(); ++y)
+            for (int x = 0; x < source.width(); ++x)
+                source.setPixel(x, y, qRgb(x & 255, x >> 8, y & 255));
+        media->putVideoFrame(asset.id(), 3000, source);
+        QCOMPARE(render::renderCompositionFrame(square, media, 3.0), source.copy(280, 0, 720, 720));
+    }
+
     void project3PlaybackPause() {
         if (!qEnvironmentVariableIsSet("OPENVEGAS_PROJECT3_PLAYBACK"))
             QSKIP("Set OPENVEGAS_PROJECT3_PLAYBACK to measure the local project_3 preview");
@@ -16322,6 +16409,7 @@ private slots:
         auto media = std::make_shared<media::MediaManager>();
         const QString path = samples + "/vegfx_projects/project_3/Project.vegfx";
         QVERIFY(project::VegfxSerializer::loadFromFile(path, shot.get(), media.get()).isSuccess());
+        media::VideoDecoder decoder(project3VideoPath(QFileInfo(path).absolutePath()));
         const QSize size(shot->width(), shot->height());
         render::RenderManager renderer;
         renderer.setComposition(shot);
@@ -16336,6 +16424,9 @@ private slots:
         // A short cold start, then a longer run from the cached pause frame.
         double start = 3.0;
         for (const int ticks : {12, 48}) {
+            // Keep decoder startup and seeking outside the render timing.
+            for (int i = 0; i < ticks; ++i)
+                QVERIFY(primeProject3Video(*media, decoder, start + i * 0.08));
             frames.clear();
             QElapsedTimer clock;
             clock.start();
