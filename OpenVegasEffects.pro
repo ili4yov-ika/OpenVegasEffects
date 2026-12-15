@@ -78,6 +78,7 @@ HEADERS += \
     src/media/AudioWaveform.h \
     src/media/ConformedAudio.h \
     src/media/DecodedFrameCache.h \
+    src/media/PreviewDecoder.h \
     src/media/ProxyMedia.h \
     src/media/PcmWave.h \
     src/media/ExrImage.h \
@@ -200,6 +201,7 @@ SOURCES += \
     src/media/AudioWaveform.cpp \
     src/media/ConformedAudio.cpp \
     src/media/DecodedFrameCache.cpp \
+    src/media/PreviewDecoder.cpp \
     src/media/ProxyMedia.cpp \
     src/media/ExrImage.cpp \
     src/media/VideoProbe.cpp \

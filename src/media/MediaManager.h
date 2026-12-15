@@ -64,15 +64,9 @@ public:
 
     // Video frames, decoded on demand.
     //
-    // The worker only ever reads this cache, and a miss leaves a request behind
-    // instead of decoding; the GUI thread drains the requests, decodes, stores
-    // the result and asks for another render, so the frame lands one pass
-    // later - not noticeable in a preview.
-    //
-    // The split began as a constraint: QMediaPlayer wanted the GUI thread. With
-    // libVLC it is a choice rather than a rule - a decoder is not tied to any
-    // thread - but the arrangement is kept, because it is what stops a slow
-    // decode from stalling the compositor.
+    // On a miss the compositor leaves a request here. The GUI selects the
+    // original or proxy for PreviewDecoder and schedules a redraw when the
+    // result arrives. Neither thread needs to wait for libVLC.
     //
     // Frames are keyed by their position in the source, in milliseconds, so
     // scrubbing reuses what has already been decoded - and a shot at another

@@ -16,7 +16,7 @@
     <CompositionAsset Version="19">
      <ID>1b23b962-3d86-4e8c-bddb-4cfd482e5924</ID>
      <Name>project_3</Name>
-     <CTI>0</CTI>
+     <CTI>258</CTI>
      <InPoint>0</InPoint>
      <OutPoint>600</OutPoint>
      <IsPrimary>0</IsPrimary>
@@ -669,10 +669,10 @@
        <Dimensions>0</Dimensions>
        <TextBox Version="1">
         <ID>ad5e1928-34dd-5409-8107-da9d80508a46</ID>
-        <MinX>-436.5</MinX>
-        <MaxX>436.5</MaxX>
-        <MinY>-14</MinY>
-        <MaxY>58</MaxY>
+        <MinX>-419.5</MinX>
+        <MaxX>419.5</MaxX>
+        <MinY>-16</MinY>
+        <MaxY>69</MaxY>
         <Mode>0</Mode>
         <VerticalAlignment>1</VerticalAlignment>
         <TopIndentation>0</TopIndentation>
@@ -718,8 +718,8 @@
         </Tokens>
         <Formats>
          <Format BaselineShift="0" Capitalization="0" HorizontalScale="1" ID="bcf9e655-912f-5461-bf56-6ce295025090" Leading="1" Script="0" Size="64" Strikethrough="0" StrokeLocation="0" Tracking="0" Underline="0" Version="4" VerticalScale="1">
-          <Family>Arial</Family>
-          <Style>Arial Bold</Style>
+          <Family>Segoe UI</Family>
+          <Style>Segoe UI Bold</Style>
           <FillColor A="1" B="1" G="1" R="1"/>
          </Format>
         </Formats>
@@ -2631,7 +2631,7 @@
          <PluginVersion Bu="0" Ma="5" Mi="0" Re="0"/>
          <ParentID>ed17b9bf-02af-40c4-819b-1eb5fa361787</ParentID>
          <ParentTimelineID>1b23b962-3d86-4e8c-bddb-4cfd482e5924</ParentTimelineID>
-         <Enabled>1</Enabled>
+         <Enabled>0</Enabled>
          <CreatedInComp>1</CreatedInComp>
          <InitializedUIState>1</InitializedUIState>
          <ParentLayerLastSize X="1920" Y="1080"/>
@@ -2639,7 +2639,7 @@
           <Prop CanInterpT="1" Spatial="0" Type="1">
            <Name>delay</Name>
            <Static V="4">
-            <i>350</i>
+            <i>338</i>
            </Static>
           </Prop>
           <Prop CanInterpT="1" Spatial="0" Type="0">
@@ -2675,9 +2675,9 @@
          </Parameters>
          <Animations/>
         </Effect>
-        <Effect Enabled="1" Name="Echo" PluginID="com.FXHOME.HitFilm.AudioEcho">
+        <Effect Enabled="0" Name="Echo" PluginID="com.FXHOME.HitFilm.AudioEcho">
          <Parameters>
-          <Value Index="0">350</Value>
+          <Value Index="0">338</Value>
           <Value Index="1">60</Value>
           <Value Index="2">2</Value>
          </Parameters>
@@ -3326,10 +3326,10 @@
        <Dimensions>1</Dimensions>
        <TextBox Version="1">
         <ID>eb22b011-57d1-5325-8bc7-741b71d15df2</ID>
-        <MinX>-315.5</MinX>
-        <MaxX>315.5</MaxX>
-        <MinY>-26</MinY>
-        <MaxY>110</MaxY>
+        <MinX>-304</MinX>
+        <MaxX>304</MaxX>
+        <MinY>-30</MinY>
+        <MaxY>131</MaxY>
         <Mode>0</Mode>
         <VerticalAlignment>1</VerticalAlignment>
         <TopIndentation>0</TopIndentation>
@@ -3355,8 +3355,8 @@
         </Tokens>
         <Formats>
          <Format BaselineShift="0" Capitalization="0" HorizontalScale="1" ID="f3996f98-3281-57f2-a44d-3875a9206074" Leading="1" Script="0" Size="121" Strikethrough="0" StrokeLocation="0" Tracking="0" Underline="0" Version="4" VerticalScale="1">
-          <Family>Arial</Family>
-          <Style>Arial Bold</Style>
+          <Family>Segoe UI</Family>
+          <Style>Segoe UI Bold</Style>
           <FillColor A="1" B="0.784314" G="0.941176" R="1"/>
          </Format>
         </Formats>
@@ -4060,10 +4060,10 @@
        <Dimensions>1</Dimensions>
        <TextBox Version="1">
         <ID>a21ae25e-6fc0-5701-9dfb-898b921b6dbf</ID>
-        <MinX>-276</MinX>
-        <MaxX>276</MaxX>
-        <MinY>-26</MinY>
-        <MaxY>110</MaxY>
+        <MinX>-220</MinX>
+        <MaxX>220</MaxX>
+        <MinY>-30</MinY>
+        <MaxY>131</MaxY>
         <Mode>0</Mode>
         <VerticalAlignment>1</VerticalAlignment>
         <TopIndentation>0</TopIndentation>
@@ -4087,8 +4087,8 @@
         </Tokens>
         <Formats>
          <Format BaselineShift="0" Capitalization="0" HorizontalScale="1" ID="0ddc5032-ae42-5117-a9e4-b2ea974b03fc" Leading="1" Script="0" Size="121" Strikethrough="0" StrokeLocation="0" Tracking="0" Underline="0" Version="4" VerticalScale="1">
-          <Family>Arial</Family>
-          <Style>Arial Bold</Style>
+          <Family>Segoe UI</Family>
+          <Style>Segoe UI Bold</Style>
           <FillColor A="1" B="1" G="0.901961" R="0.784314"/>
          </Format>
         </Formats>
@@ -4457,10 +4457,10 @@
        <Dimensions>1</Dimensions>
        <TextBox Version="1">
         <ID>1142d2a1-b563-5920-bf04-c612711f5921</ID>
-        <MinX>-77</MinX>
-        <MaxX>77</MaxX>
-        <MinY>-26</MinY>
-        <MaxY>110</MaxY>
+        <MinX>-75</MinX>
+        <MaxX>75</MaxX>
+        <MinY>-30</MinY>
+        <MaxY>131</MaxY>
         <Mode>0</Mode>
         <VerticalAlignment>1</VerticalAlignment>
         <TopIndentation>0</TopIndentation>
@@ -4479,8 +4479,8 @@
         </Tokens>
         <Formats>
          <Format BaselineShift="0" Capitalization="0" HorizontalScale="1" ID="f66d384d-f7b4-5977-9dea-d1062455d9b0" Leading="1" Script="0" Size="121" Strikethrough="0" StrokeLocation="0" Tracking="0" Underline="0" Version="4" VerticalScale="1">
-          <Family>Arial</Family>
-          <Style>Arial Bold</Style>
+          <Family>Segoe UI</Family>
+          <Style>Segoe UI Bold</Style>
           <FillColor A="1" B="0.470588" G="0.784314" R="1"/>
          </Format>
         </Formats>
@@ -4856,10 +4856,10 @@
        <Dimensions>1</Dimensions>
        <TextBox Version="1">
         <ID>4b009e9f-3db2-5d85-ab8b-48b8514ed556</ID>
-        <MinX>-125</MinX>
-        <MaxX>125</MaxX>
-        <MinY>-26</MinY>
-        <MaxY>110</MaxY>
+        <MinX>-116</MinX>
+        <MaxX>116</MaxX>
+        <MinY>-30</MinY>
+        <MaxY>131</MaxY>
         <Mode>0</Mode>
         <VerticalAlignment>1</VerticalAlignment>
         <TopIndentation>0</TopIndentation>
@@ -4880,8 +4880,8 @@
         </Tokens>
         <Formats>
          <Format BaselineShift="0" Capitalization="0" HorizontalScale="1" ID="0e221c3f-15ad-54e0-9de2-6f811af15543" Leading="1" Script="0" Size="121" Strikethrough="0" StrokeLocation="0" Tracking="0" Underline="0" Version="4" VerticalScale="1">
-          <Family>Arial</Family>
-          <Style>Arial Bold</Style>
+          <Family>Segoe UI</Family>
+          <Style>Segoe UI Bold</Style>
           <FillColor A="1" B="0.705882" G="1" R="0.705882"/>
          </Format>
         </Formats>
@@ -5250,10 +5250,10 @@
        <Dimensions>1</Dimensions>
        <TextBox Version="1">
         <ID>a6123183-164c-5ff2-9688-58cd5609f494</ID>
-        <MinX>-154.5</MinX>
-        <MaxX>154.5</MaxX>
-        <MinY>-26</MinY>
-        <MaxY>110</MaxY>
+        <MinX>-135</MinX>
+        <MaxX>135</MaxX>
+        <MinY>-30</MinY>
+        <MaxY>131</MaxY>
         <Mode>0</Mode>
         <VerticalAlignment>1</VerticalAlignment>
         <TopIndentation>0</TopIndentation>
@@ -5274,8 +5274,8 @@
         </Tokens>
         <Formats>
          <Format BaselineShift="0" Capitalization="0" HorizontalScale="1" ID="c0db9bac-45ae-5144-ab57-c9aa0648b2a9" Leading="1" Script="0" Size="121" Strikethrough="0" StrokeLocation="0" Tracking="0" Underline="0" Version="4" VerticalScale="1">
-          <Family>Arial</Family>
-          <Style>Arial Bold</Style>
+          <Family>Segoe UI</Family>
+          <Style>Segoe UI Bold</Style>
           <FillColor A="1" B="0.862745" G="0.705882" R="1"/>
          </Format>
         </Formats>
@@ -5702,8 +5702,8 @@
         <ID>d76cbe58-6603-53a2-a89e-5ce2ed5589cf</ID>
         <MinX>-181.5</MinX>
         <MaxX>181.5</MaxX>
-        <MinY>-26</MinY>
-        <MaxY>110</MaxY>
+        <MinY>-30</MinY>
+        <MaxY>131</MaxY>
         <Mode>0</Mode>
         <VerticalAlignment>1</VerticalAlignment>
         <TopIndentation>0</TopIndentation>
@@ -5723,8 +5723,8 @@
         </Tokens>
         <Formats>
          <Format BaselineShift="0" Capitalization="0" HorizontalScale="1" ID="7365b190-23ce-58d6-9a91-b038c44e1482" Leading="1" Script="0" Size="121" Strikethrough="0" StrokeLocation="0" Tracking="0" Underline="0" Version="4" VerticalScale="1">
-          <Family>Arial</Family>
-          <Style>Arial Bold</Style>
+          <Family>Segoe UI</Family>
+          <Style>Segoe UI Bold</Style>
           <FillColor A="1" B="1" G="0.862745" R="0.862745"/>
          </Format>
         </Formats>
@@ -6100,7 +6100,7 @@
         </PropertyManager>
        </LayerBase>
       </TextLayer>
-      <Model3DLayer OpenVegasAnchorZ="0" OpenVegasDimension="3D" OpenVegasKeyTimes="layer" OpenVegasKind="Model" OpenVegasModelPath="../project_2/model/cube.obj" OpenVegasMuted="0" OpenVegasOrientationX="0" OpenVegasOrientationY="0" OpenVegasOrientationZ="0" OpenVegasPositionZ="0" OpenVegasRotationX="0" OpenVegasRotationY="0" OpenVegasScaleZ="100" Version="17">
+      <Model3DLayer OpenVegasAnchorZ="0" OpenVegasDimension="3D" OpenVegasKeyTimes="layer" OpenVegasKind="Model" OpenVegasModelPath="D:\Devs\Cpp\OpenVegas_Effects\SAMPLES\vegfx_projects\project_2\model\cube.obj" OpenVegasMuted="0" OpenVegasOrientationX="0" OpenVegasOrientationY="0" OpenVegasOrientationZ="0" OpenVegasPositionZ="0" OpenVegasRotationX="0" OpenVegasRotationY="0" OpenVegasScaleZ="100" Version="17">
        <OpenVegasModelImport>
         <ImportFlipZY>0</ImportFlipZY>
         <ImportCenterAnchor>1</ImportCenterAnchor>
@@ -6118,11 +6118,11 @@
          <ID>fdd2feca-d854-5bb0-82bb-90ea31b1fe86</ID>
          <Name>Body</Name>
          <IlluminationModel>0</IlluminationModel>
-         <DiffuseTextureFilename></DiffuseTextureFilename>
+         <DiffuseTextureFilename/>
          <DiffuseTextureHasAlphaChannel>0</DiffuseTextureHasAlphaChannel>
-         <SpecularTextureFilename></SpecularTextureFilename>
-         <BumpTextureFilename></BumpTextureFilename>
-         <NormalTextureFilename></NormalTextureFilename>
+         <SpecularTextureFilename/>
+         <BumpTextureFilename/>
+         <NormalTextureFilename/>
          <MaxBumpDepth>1</MaxBumpDepth>
          <DiffuseColor A="1" B="0.179995" G="0.420005" R="0.850004"/>
          <SpecularColor A="1" B="0.900008" G="0.900008" R="0.900008"/>
@@ -6139,20 +6139,20 @@
          <CK_Roughness>5</CK_Roughness>
          <ReflectionType>1</ReflectionType>
          <OverrideMaterial>0</OverrideMaterial>
-         <EmissiveTextureFilename></EmissiveTextureFilename>
-         <OcclusionTextureFilename></OcclusionTextureFilename>
+         <EmissiveTextureFilename/>
+         <OcclusionTextureFilename/>
          <OcclusionStrength>100</OcclusionStrength>
-         <MetallicTextureFilename></MetallicTextureFilename>
-         <RoughnessTextureFilename></RoughnessTextureFilename>
-         <ClearCoatIntensityTextureFilename></ClearCoatIntensityTextureFilename>
-         <ClearCoatRoughnessTextureFilename></ClearCoatRoughnessTextureFilename>
-         <ClearCoatNormalTextureFilename></ClearCoatNormalTextureFilename>
+         <MetallicTextureFilename/>
+         <RoughnessTextureFilename/>
+         <ClearCoatIntensityTextureFilename/>
+         <ClearCoatRoughnessTextureFilename/>
+         <ClearCoatNormalTextureFilename/>
          <MR_MetallicFactor>0</MR_MetallicFactor>
          <MR_RoughnessFactor>100</MR_RoughnessFactor>
          <MR_ClearCoatFactor>0</MR_ClearCoatFactor>
          <MR_ClearCoatRoughnessFactor>0</MR_ClearCoatRoughnessFactor>
-         <SG_SpecularTextureFilename></SG_SpecularTextureFilename>
-         <SG_GlossinessTextureFilename></SG_GlossinessTextureFilename>
+         <SG_SpecularTextureFilename/>
+         <SG_GlossinessTextureFilename/>
          <SG_GlossinessFactor>100</SG_GlossinessFactor>
          <AlphaCutOff>50</AlphaCutOff>
          <AlphaMode>0</AlphaMode>
@@ -6161,11 +6161,11 @@
          <ID>cf8fec70-855a-5325-a9e1-bbfdc044bc80</ID>
          <Name>Trim</Name>
          <IlluminationModel>0</IlluminationModel>
-         <DiffuseTextureFilename></DiffuseTextureFilename>
+         <DiffuseTextureFilename/>
          <DiffuseTextureHasAlphaChannel>0</DiffuseTextureHasAlphaChannel>
-         <SpecularTextureFilename></SpecularTextureFilename>
-         <BumpTextureFilename></BumpTextureFilename>
-         <NormalTextureFilename></NormalTextureFilename>
+         <SpecularTextureFilename/>
+         <BumpTextureFilename/>
+         <NormalTextureFilename/>
          <MaxBumpDepth>1</MaxBumpDepth>
          <DiffuseColor A="1" B="0.850004" G="0.450004" R="0.250004"/>
          <SpecularColor A="1" B="1" G="1" R="1"/>
@@ -6182,20 +6182,20 @@
          <CK_Roughness>5</CK_Roughness>
          <ReflectionType>1</ReflectionType>
          <OverrideMaterial>0</OverrideMaterial>
-         <EmissiveTextureFilename></EmissiveTextureFilename>
-         <OcclusionTextureFilename></OcclusionTextureFilename>
+         <EmissiveTextureFilename/>
+         <OcclusionTextureFilename/>
          <OcclusionStrength>100</OcclusionStrength>
-         <MetallicTextureFilename></MetallicTextureFilename>
-         <RoughnessTextureFilename></RoughnessTextureFilename>
-         <ClearCoatIntensityTextureFilename></ClearCoatIntensityTextureFilename>
-         <ClearCoatRoughnessTextureFilename></ClearCoatRoughnessTextureFilename>
-         <ClearCoatNormalTextureFilename></ClearCoatNormalTextureFilename>
+         <MetallicTextureFilename/>
+         <RoughnessTextureFilename/>
+         <ClearCoatIntensityTextureFilename/>
+         <ClearCoatRoughnessTextureFilename/>
+         <ClearCoatNormalTextureFilename/>
          <MR_MetallicFactor>0</MR_MetallicFactor>
          <MR_RoughnessFactor>100</MR_RoughnessFactor>
          <MR_ClearCoatFactor>0</MR_ClearCoatFactor>
          <MR_ClearCoatRoughnessFactor>0</MR_ClearCoatRoughnessFactor>
-         <SG_SpecularTextureFilename></SG_SpecularTextureFilename>
-         <SG_GlossinessTextureFilename></SG_GlossinessTextureFilename>
+         <SG_SpecularTextureFilename/>
+         <SG_GlossinessTextureFilename/>
          <SG_GlossinessFactor>100</SG_GlossinessFactor>
          <AlphaCutOff>50</AlphaCutOff>
          <AlphaMode>0</AlphaMode>
@@ -6233,7 +6233,7 @@
            <p3 X="0.0000" Y="0.0000" Z="0.0000"/>
           </Static>
           <Animation>
-           <Key OpenVegasTemporal="Smooth" STp="2" Ti="0.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="0.0000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -6243,7 +6243,7 @@
              <p3 X="0.0000" Y="0.0000" Z="0.0000"/>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Smooth" STp="2" Ti="2500.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="2500.0000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -6254,7 +6254,7 @@
              <p3 X="0.0000" Y="60.0000" Z="0.0000"/>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Smooth" STp="2" Ti="5000.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="5000.0000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -6265,7 +6265,7 @@
              <p3 X="0.0000" Y="-0.0000" Z="0.0000"/>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Smooth" STp="2" Ti="7500.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="7500.0000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -6276,7 +6276,7 @@
              <p3 X="0.0000" Y="-60.0000" Z="0.0000"/>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Smooth" STp="2" Ti="10000.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="10000.0000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -6287,7 +6287,7 @@
              <p3 X="0.0000" Y="0.0000" Z="0.0000"/>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Smooth" STp="2" Ti="12500.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="12500.0000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -6298,7 +6298,7 @@
              <p3 X="0.0000" Y="60.0000" Z="0.0000"/>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Smooth" STp="2" Ti="15000.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="15000.0000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -6309,7 +6309,7 @@
              <p3 X="0.0000" Y="-0.0000" Z="0.0000"/>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Smooth" STp="2" Ti="17500.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="17500.0000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -6320,7 +6320,7 @@
              <p3 X="0.0000" Y="-60.0000" Z="0.0000"/>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Smooth" STp="2" Ti="20000.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="20000.0000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -6387,7 +6387,7 @@
            <fl>0.0000</fl>
           </Static>
           <Animation>
-           <Key OpenVegasTemporal="Smooth" STp="2" Ti="0.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="0.0000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -6397,7 +6397,7 @@
              <fl>-20.0000</fl>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Smooth" STp="2" Ti="4000.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="4000.0000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -6408,7 +6408,7 @@
              <fl>70.0000</fl>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Smooth" STp="2" Ti="8000.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="8000.0000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -6419,7 +6419,7 @@
              <fl>160.0000</fl>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Smooth" STp="2" Ti="11000.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="11000.0000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -6430,7 +6430,7 @@
              <fl>200.0000</fl>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Smooth" STp="2" Ti="15000.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="15000.0000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -6441,7 +6441,7 @@
              <fl>290.0000</fl>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Smooth" STp="2" Ti="20000.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="20000.0000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -6459,7 +6459,7 @@
            <fl>0.0000</fl>
           </Static>
           <Animation>
-           <Key OpenVegasTemporal="Smooth" STp="2" Ti="0.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="0.0000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -6469,7 +6469,7 @@
              <fl>30.0000</fl>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Smooth" STp="2" Ti="5000.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="5000.0000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -6480,7 +6480,7 @@
              <fl>210.0000</fl>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Smooth" STp="2" Ti="10000.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="10000.0000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -6491,7 +6491,7 @@
              <fl>330.0000</fl>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Smooth" STp="2" Ti="14000.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="14000.0000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -6502,7 +6502,7 @@
              <fl>480.0000</fl>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Smooth" STp="2" Ti="20000.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="20000.0000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -6520,7 +6520,7 @@
            <fl>0.0000</fl>
           </Static>
           <Animation>
-           <Key OpenVegasTemporal="Smooth" STp="2" Ti="0.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="0.0000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -6530,7 +6530,7 @@
              <fl>0.0000</fl>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Smooth" STp="2" Ti="6666.6667" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="6666.6667" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -6541,7 +6541,7 @@
              <fl>45.0000</fl>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Smooth" STp="2" Ti="12000.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="12000.0000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -6552,7 +6552,7 @@
              <fl>-30.0000</fl>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Smooth" STp="2" Ti="17333.3333" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="17333.3333" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -6563,7 +6563,7 @@
              <fl>90.0000</fl>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Smooth" STp="2" Ti="20000.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="20000.0000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -7325,44 +7325,16 @@
      </ViewerState>
     </CompositionAsset>
     <MediaAsset Version="10">
-     <ID>5b008121-2747-047e-c4ac-45a603d5054f</ID>
-     <Name>cube.obj</Name>
-     <ParentFolderID>00000000-0000-0000-0000-000000000000</ParentFolderID>
-     <IsHidden>0</IsHidden>
-     <MediaPathType>0</MediaPathType>
-     <Filename>../project_2/model/cube.obj</Filename>
-     <IsImageSequence>0</IsImageSequence>
-     <HWAccelerate>1</HWAccelerate>
-     <OpenVegasAudioStream>-1</OpenVegasAudioStream>
-     <MergedAudioFilename></MergedAudioFilename>
-     <MergedAudioOffset>0</MergedAudioOffset>
-     <VideoIdx>0</VideoIdx>
-     <AudioIdx>-1</AudioIdx>
-     <OverrideFrameRate>0</OverrideFrameRate>
-     <FrameRate>30</FrameRate>
-     <OverridePAR>0</OverridePAR>
-     <PAR>0</PAR>
-     <OverrideAlpha>0</OverrideAlpha>
-     <AlphaMode>0</AlphaMode>
-     <OverrideColorLevels>0</OverrideColorLevels>
-     <ColorLevels>0</ColorLevels>
-     <OverrideColorSpace>0</OverrideColorSpace>
-     <ColorSpace>0</ColorSpace>
-     <InPoint>0</InPoint>
-     <OutPoint>0</OutPoint>
-     <Instances/>
-    </MediaAsset>
-    <MediaAsset Version="10">
      <ID>51608449-d3f1-2275-cb04-08f238b0ad5a</ID>
      <Name>Alf42red - Mauiwowi.wav</Name>
      <ParentFolderID>00000000-0000-0000-0000-000000000000</ParentFolderID>
      <IsHidden>0</IsHidden>
      <MediaPathType>0</MediaPathType>
-     <Filename>Alf42red - Mauiwowi.wav</Filename>
+     <Filename>D:\Devs\Cpp\OpenVegas_Effects\SAMPLES\vegfx_projects\project_3\Alf42red - Mauiwowi.wav</Filename>
      <IsImageSequence>0</IsImageSequence>
      <HWAccelerate>1</HWAccelerate>
      <OpenVegasAudioStream>-1</OpenVegasAudioStream>
-     <MergedAudioFilename></MergedAudioFilename>
+     <MergedAudioFilename/>
      <MergedAudioOffset>0</MergedAudioOffset>
      <VideoIdx>0</VideoIdx>
      <AudioIdx>0</AudioIdx>
@@ -7386,11 +7358,11 @@
      <ParentFolderID>00000000-0000-0000-0000-000000000000</ParentFolderID>
      <IsHidden>0</IsHidden>
      <MediaPathType>0</MediaPathType>
-     <Filename>TameAnderson - MakeMe.flac</Filename>
+     <Filename>D:\Devs\Cpp\OpenVegas_Effects\SAMPLES\vegfx_projects\project_3\TameAnderson - MakeMe.flac</Filename>
      <IsImageSequence>0</IsImageSequence>
      <HWAccelerate>1</HWAccelerate>
      <OpenVegasAudioStream>-1</OpenVegasAudioStream>
-     <MergedAudioFilename></MergedAudioFilename>
+     <MergedAudioFilename/>
      <MergedAudioOffset>0</MergedAudioOffset>
      <VideoIdx>0</VideoIdx>
      <AudioIdx>-1</AudioIdx>
@@ -7414,16 +7386,44 @@
      <ParentFolderID>00000000-0000-0000-0000-000000000000</ParentFolderID>
      <IsHidden>0</IsHidden>
      <MediaPathType>0</MediaPathType>
-     <Filename>big_buck_bunny_720p-60fps.mp4</Filename>
+     <Filename>D:\Devs\Cpp\OpenVegas_Effects\SAMPLES\vegfx_projects\project_3\big_buck_bunny_720p-60fps.mp4</Filename>
      <IsImageSequence>0</IsImageSequence>
      <HWAccelerate>1</HWAccelerate>
      <OpenVegasAudioStream>-1</OpenVegasAudioStream>
-     <MergedAudioFilename></MergedAudioFilename>
+     <MergedAudioFilename/>
      <MergedAudioOffset>0</MergedAudioOffset>
      <VideoIdx>0</VideoIdx>
      <AudioIdx>-1</AudioIdx>
      <OverrideFrameRate>0</OverrideFrameRate>
      <FrameRate>59.94005994</FrameRate>
+     <OverridePAR>0</OverridePAR>
+     <PAR>0</PAR>
+     <OverrideAlpha>0</OverrideAlpha>
+     <AlphaMode>0</AlphaMode>
+     <OverrideColorLevels>0</OverrideColorLevels>
+     <ColorLevels>0</ColorLevels>
+     <OverrideColorSpace>0</OverrideColorSpace>
+     <ColorSpace>0</ColorSpace>
+     <InPoint>0</InPoint>
+     <OutPoint>0</OutPoint>
+     <Instances/>
+    </MediaAsset>
+    <MediaAsset Version="10">
+     <ID>5b008121-2747-047e-c4ac-45a603d5054f</ID>
+     <Name>cube.obj</Name>
+     <ParentFolderID>00000000-0000-0000-0000-000000000000</ParentFolderID>
+     <IsHidden>0</IsHidden>
+     <MediaPathType>0</MediaPathType>
+     <Filename>D:\Devs\Cpp\OpenVegas_Effects\SAMPLES\vegfx_projects\project_2\model\cube.obj</Filename>
+     <IsImageSequence>0</IsImageSequence>
+     <HWAccelerate>1</HWAccelerate>
+     <OpenVegasAudioStream>-1</OpenVegasAudioStream>
+     <MergedAudioFilename/>
+     <MergedAudioOffset>0</MergedAudioOffset>
+     <VideoIdx>0</VideoIdx>
+     <AudioIdx>-1</AudioIdx>
+     <OverrideFrameRate>0</OverrideFrameRate>
+     <FrameRate>30</FrameRate>
      <OverridePAR>0</OverridePAR>
      <PAR>0</PAR>
      <OverrideAlpha>0</OverrideAlpha>
@@ -7444,7 +7444,7 @@
    <CTI>0</CTI>
    <InPoint>0</InPoint>
    <OutPoint>600</OutPoint>
-   <TimelineZoom>0</TimelineZoom>
+   <TimelineZoom>1.28875</TimelineZoom>
    <TimelineTimeFormat>1000</TimelineTimeFormat>
    <TimelineSnapMode>1000</TimelineSnapMode>
    <TimelineScrollSyncMode>0</TimelineScrollSyncMode>

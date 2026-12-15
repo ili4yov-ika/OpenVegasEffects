@@ -1,10 +1,5 @@
 #include "render/VideoEncoder.h"
 
-#include <QHash>
-#include <QMutex>
-#include <QMutexLocker>
-#include <QProcess>
-
 #include <cmath>
 
 namespace openvegas {
@@ -14,27 +9,32 @@ namespace {
 
 const QString kSoftwareEncoder = QStringLiteral("libx264");
 
-bool encodesHere(const QString& ffmpeg, const QString& encoder)
+} // namespace
+
+QStringList h264EncoderCandidates(bool hardware, const QString& preference, bool preferIntegrated)
 {
-    // A real encode of a few frames: listing alone is not enough, NVENC and
-    // friends are compiled in whether or not the GPU and driver exist.
-    QProcess process;
-    QStringList arguments {QStringLiteral("-hide_banner"), QStringLiteral("-v"),
-                           QStringLiteral("error"), QStringLiteral("-f"),
-                           QStringLiteral("lavfi"), QStringLiteral("-i"),
-                           QStringLiteral("color=c=gray:s=256x144:r=30:d=0.2")};
-    arguments << h264EncoderArguments(encoder) << QStringLiteral("-f") << QStringLiteral("null")
-              << QStringLiteral("-");
-    process.start(ffmpeg, arguments);
-    if (!process.waitForFinished(10000)) {
-        process.kill();
-        process.waitForFinished(1000);
-        return false;
+    if (!hardware || preference == kSoftwareEncoder) return {kSoftwareEncoder};
+    QStringList candidates;
+    for (const auto& entry : h264HardwareEncoders) {
+        const QString id = QString::fromLatin1(entry.id);
+        if (preference == id) return {id, kSoftwareEncoder};
+        if (preferIntegrated && id == QLatin1String("h264_qsv")) candidates.prepend(id);
+        else candidates.append(id);
     }
-    return process.exitStatus() == QProcess::NormalExit && process.exitCode() == 0;
+#ifdef Q_OS_WIN
+    candidates.append(QStringLiteral("h264_mf"));
+#endif
+    candidates.append(kSoftwareEncoder);
+    return candidates;
 }
 
-} // namespace
+QString h264EncoderName(const QString& encoder)
+{
+    for (const auto& entry : h264HardwareEncoders)
+        if (encoder == QLatin1String(entry.id)) return QString::fromLatin1(entry.name);
+    if (encoder == QLatin1String("h264_mf")) return QStringLiteral("Media Foundation");
+    return QStringLiteral("CPU, libx264");
+}
 
 QString sampleAspectRatio(double pixelAspect)
 {
@@ -47,27 +47,48 @@ QString sampleAspectRatio(double pixelAspect)
     return QStringLiteral("%1/10000").arg(std::llround(pixelAspect * 10000));
 }
 
-QStringList h264EncoderArguments(const QString& encoder)
+QStringList h264KeyFrameArguments(const QString& encoder, int interval)
 {
+    if (interval <= 0) return {};
+    QStringList args;
+    if (encoder == QLatin1String("h264_nvenc")) {
+        // NVENC uses GOP 0 for intra-only. The P5 preset's default B frames
+        // also exceed the available space in a two- or three-frame GOP.
+        if (interval == 1) interval = 0;
+        else if (interval < 4) args << QStringLiteral("-bf") << QStringLiteral("0");
+    }
+    args << QStringLiteral("-g") << QString::number(interval);
+    return args;
+}
+
+QStringList h264EncoderArguments(const QString& encoder, int quality)
+{
+    const bool proxy = quality >= 0;
+    const QString level = QString::number(proxy ? quality : 19);
     if (encoder == QLatin1String("h264_nvenc")) {
         return {QStringLiteral("-c:v"), encoder, QStringLiteral("-preset"), QStringLiteral("p5"),
                 QStringLiteral("-rc"), QStringLiteral("vbr"), QStringLiteral("-cq"),
-                QStringLiteral("19"), QStringLiteral("-pix_fmt"), QStringLiteral("yuv420p")};
+                level, QStringLiteral("-pix_fmt"), QStringLiteral("yuv420p")};
     }
     if (encoder == QLatin1String("h264_qsv")) {
         return {QStringLiteral("-c:v"), encoder, QStringLiteral("-global_quality"),
-                QStringLiteral("20"), QStringLiteral("-pix_fmt"), QStringLiteral("nv12")};
+                proxy ? level : QStringLiteral("20"), QStringLiteral("-pix_fmt"), QStringLiteral("nv12")};
     }
     if (encoder == QLatin1String("h264_amf")) {
         return {QStringLiteral("-c:v"), encoder, QStringLiteral("-quality"),
                 QStringLiteral("quality"), QStringLiteral("-rc"), QStringLiteral("cqp"),
-                QStringLiteral("-qp_i"), QStringLiteral("19"), QStringLiteral("-qp_p"),
-                QStringLiteral("21"), QStringLiteral("-pix_fmt"), QStringLiteral("yuv420p")};
+                QStringLiteral("-qp_i"), level, QStringLiteral("-qp_p"),
+                QString::number(proxy ? quality + 2 : 21), QStringLiteral("-pix_fmt"), QStringLiteral("yuv420p")};
     }
     if (encoder == QLatin1String("h264_mf")) {
         return {QStringLiteral("-c:v"), encoder, QStringLiteral("-rate_control"),
                 QStringLiteral("quality"), QStringLiteral("-quality"), QStringLiteral("80"),
                 QStringLiteral("-pix_fmt"), QStringLiteral("nv12")};
+    }
+    if (proxy) {
+        return {QStringLiteral("-c:v"), kSoftwareEncoder, QStringLiteral("-preset"),
+                QStringLiteral("veryfast"), QStringLiteral("-crf"), level,
+                QStringLiteral("-pix_fmt"), QStringLiteral("yuv420p")};
     }
     return {QStringLiteral("-c:v"), kSoftwareEncoder, QStringLiteral("-pix_fmt"),
             QStringLiteral("yuv420p")};
@@ -112,42 +133,8 @@ QStringList h264EncoderArguments(const QString& encoder, const H264Rate& rate)
         }
         args << QStringLiteral("-pix_fmt") << QStringLiteral("yuv420p");
     }
-    if (rate.keyFrameInterval > 0) args << QStringLiteral("-g") << QString::number(rate.keyFrameInterval);
+    args << h264KeyFrameArguments(encoder, rate.keyFrameInterval);
     return args;
-}
-
-bool h264EncoderWorks(const QString& ffmpeg, const QString& encoder)
-{
-    if (ffmpeg.isEmpty() || encoder.isEmpty()) return false;
-    static QMutex mutex;
-    static QHash<QString, bool> known; // by FFmpeg path and encoder
-    const QString key = ffmpeg + QLatin1Char('|') + encoder;
-    QMutexLocker lock(&mutex);
-    const auto it = known.constFind(key);
-    if (it != known.constEnd()) return it.value();
-    const bool works = encodesHere(ffmpeg, encoder);
-    known.insert(key, works);
-    return works;
-}
-
-QString chooseH264Encoder(const QString& ffmpeg, bool hardware)
-{
-    if (!hardware || ffmpeg.isEmpty()) return kSoftwareEncoder;
-    static QMutex mutex;
-    static QHash<QString, QString> chosen; // by FFmpeg path
-    QMutexLocker lock(&mutex);
-    const auto known = chosen.constFind(ffmpeg);
-    if (known != chosen.constEnd()) return known.value();
-    QString encoder = kSoftwareEncoder;
-    for (const QString& candidate : {QStringLiteral("h264_nvenc"), QStringLiteral("h264_qsv"),
-                                     QStringLiteral("h264_amf"), QStringLiteral("h264_mf")}) {
-        if (encodesHere(ffmpeg, candidate)) {
-            encoder = candidate;
-            break;
-        }
-    }
-    chosen.insert(ffmpeg, encoder);
-    return encoder;
 }
 
 } // namespace render

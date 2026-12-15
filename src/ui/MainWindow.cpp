@@ -477,7 +477,7 @@ MainWindow::MainWindow(app::AppMain* owner, QWidget* parent)
             stopPlayback();
             m_audioScrubTimer.stop();
             if (m_audio) m_audio->setSource(QString());
-            m_videoDecoders.clear(); m_videoDecoderOrder.clear();
+            m_previewDecoder.reset();
         }
     });
     connect(m_audio, &media::AudioPlayer::levelsChanged, this,
@@ -506,17 +506,8 @@ MainWindow::MainWindow(app::AppMain* owner, QWidget* parent)
     connect(&m_autoSaveTimer, &QTimer::timeout, this, &MainWindow::writeAutoSave);
     updateAutoSaveTimer();
 
-    // Video decoding lives here rather than in the render worker so a slow
-    // decode cannot stall compositing (with QMediaPlayer this was forced -
-    // it wanted the GUI thread; libVLC does not care, and the split is kept
-    // on its merits). The worker leaves requests in the media manager and
-    // this drains them.
-    // Short: each tick decodes at most one frame within its budget, so the
-    // interval plus that decode is what sets how fast the picture follows the
-    // playhead. Measured on 1080p h264 at about 30 ms a frame read straight
-    // ahead and 40 for a random seek, so this lands near the source frame rate
-    // while still handing the event loop a turn between frames.
-    m_decodedFrames = new media::DecodedFrameCache(this);
+    // Only dispatch here. File opens, seeking and cache reads can each take
+    // longer than a transport tick.
     m_videoDecodeTimer.setInterval(8);
     connect(&m_videoDecodeTimer, &QTimer::timeout, this,
             &MainWindow::serviceVideoDecodeRequests);
@@ -533,6 +524,8 @@ MainWindow::MainWindow(app::AppMain* owner, QWidget* parent)
 
 MainWindow::~MainWindow()
 {
+    m_videoDecodeTimer.stop();
+    m_previewDecoder.discardPending();
     // StartPanel is deliberately not parented to QMainWindow: restoreState()
     // treats every child QDockWidget as a restorable dock and would recreate
     // the obsolete second Timeline/Start row from older workspace blobs.
@@ -2522,6 +2515,7 @@ void MainWindow::bindModel(std::shared_ptr<composition::Composition> composition
     m_composition = std::move(composition);
     m_rootComposition = m_composition;
     m_openCompositions = {m_rootComposition};
+    if (m_mediaManager && m_mediaManager != mediaManager) m_previewDecoder.reset();
     m_mediaManager = std::move(mediaManager);
     m_renderManager = renderManager;
     applyTimelineCacheOptions(true);
@@ -3409,8 +3403,9 @@ void MainWindow::onMotionTrackingRequested(int layerIndex, int trackIndex)
         statusBar()->showMessage(tr("Motion tracking needs a video clip"), 5000);
         return;
     }
-    media::VideoDecoder* decoder = decoderFor(asset.filePath(), asset.hardwareDecoding());
-    if (!decoder || !decoder->isValid()) {
+    // Tracking seeks independently of the preview worker.
+    media::VideoDecoder decoder(asset.filePath(), 4000, asset.hardwareDecoding());
+    if (!decoder.isValid()) {
         statusBar()->showMessage(tr("Could not open the video for motion tracking"), 5000);
         return;
     }
@@ -3420,7 +3415,7 @@ void MainWindow::onMotionTrackingRequested(int layerIndex, int trackIndex)
     const int firstFrame = qMax(0, qCeil(sourceClip->startSeconds * fps));
     const int lastFrame = qMax(firstFrame, qFloor(sourceClip->endSeconds() * fps - 1e-6));
     const composition::MotionTrack settings = layer.motionTracks.at(trackIndex);
-    const QSize frameSize = decoder->frameSize();
+    const QSize frameSize = decoder.frameSize();
     const int radius = qBound(2, settings.sampleRadius,
         qMax(2, qMin(frameSize.width(), frameSize.height()) / 2 - 1));
     QPointF point(qBound(double(radius), settings.point.x(), double(frameSize.width() - radius - 1)),
@@ -3435,7 +3430,7 @@ void MainWindow::onMotionTrackingRequested(int layerIndex, int trackIndex)
     progress.setMinimumDuration(0);
     composition::KeyFrameList xCurve(point.x());
     composition::KeyFrameList yCurve(point.y());
-    QImage previous = decoder->frameAt(sourceTime(firstFrame));
+    QImage previous = decoder.frameAt(sourceTime(firstFrame));
     if (previous.isNull()) {
         statusBar()->showMessage(tr("Could not decode the first tracking frame"), 5000);
         return;
@@ -3446,7 +3441,7 @@ void MainWindow::onMotionTrackingRequested(int layerIndex, int trackIndex)
             return;
         }
         if (frame > firstFrame) {
-            const QImage current = decoder->frameAt(sourceTime(frame));
+            const QImage current = decoder.frameAt(sourceTime(frame));
             if (current.isNull()) {
                 statusBar()->showMessage(tr("Motion tracking stopped at frame %1").arg(frame), 5000);
                 break;
@@ -4086,7 +4081,7 @@ void MainWindow::onOptions()
             OptionsDialog::applyShortcuts(this);
             applyInterfacePreferences();
             // Reopen decoders so changed codec/hardware options take effect.
-            m_videoDecoders.clear(); m_videoDecoderOrder.clear();
+            m_previewDecoder.reset();
             if (m_mediaManager) m_mediaManager->clearVideoFrames();
             applyTimelineCacheOptions();
             requestRenderFrame();
@@ -4195,6 +4190,8 @@ QString MainWindow::timelineCacheDirectory()
 void MainWindow::applyRenderOptions(render::ExportJob::Request& request)
 {
     const QSettings settings = app::Settings::optionSettings();
+    request.hardwareEncoding = settings.value(QStringLiteral("Options/UseHardwareEncoding"), true).toBool();
+    request.preferredEncoder = settings.value(QStringLiteral("Options/H264Encoder")).toString();
     request.renderThreads = qBound(0, settings.value(QStringLiteral("Options/RenderThreads"), 0).toInt(), 64);
     // "Use turbo rendering where available": frames the playback cache has
     // already made of the same state are taken instead of rendered again.
@@ -4355,10 +4352,9 @@ void MainWindow::configureExportQueue()
     if (!m_exportQueue) return;
     m_exportQueue->setMediaManager(m_mediaManager);
     m_exportQueue->setPreRenderDirectory(preRenderRoot());
-    m_exportQueue->setHardwareEncoding(app::Settings::optionSettings()
-                                           .value(QStringLiteral("Options/UseHardwareEncoding"), true).toBool());
     render::ExportJob::Request options;
     applyRenderOptions(options);
+    m_exportQueue->setHardwareEncoding(options.hardwareEncoding, options.preferredEncoder);
     m_exportQueue->setRenderOptions(options.renderThreads, options.cacheDirectory);
     if (m_owner && m_owner->settings())
         m_exportQueue->setSnapshotDirectory(m_owner->settings()->snapshotDirectory());
@@ -4415,8 +4411,6 @@ void MainWindow::exportContents(const QString& path)
     const double end = m_outPoint > m_inPoint ? m_outPoint : m_composition->durationSeconds();
     request.lastFrame = qMax(request.firstFrame, qCeil(end * fps) - 1);
     request.preRenderDirectory = preRenderRoot();
-    request.hardwareEncoding = app::Settings::optionSettings()
-                                   .value(QStringLiteral("Options/UseHardwareEncoding"), true).toBool();
     applyRenderOptions(request);
     request.preset = m_exportPanel->currentExportPreset();
     auto* job = new render::ExportJob(request, this);
@@ -5215,8 +5209,7 @@ void MainWindow::onNewProject()
     m_openCompositions = {m_rootComposition};
     m_mediaManager->clear();
     // Nothing left to read frames from; let the open files go.
-    m_videoDecoders.clear();
-    m_videoDecoderOrder.clear();
+    m_previewDecoder.reset();
     m_currentFilePath.clear();
     m_recoveredFrom.clear();
     m_autoSaveFiles.clear();
@@ -5281,8 +5274,7 @@ bool MainWindow::openProjectFile(const QString& path)
 {
     stopPlayback();
     // The decoders belong to the outgoing project's media.
-    m_videoDecoders.clear();
-    m_videoDecoderOrder.clear();
+    m_previewDecoder.reset();
     if (m_rootComposition != m_composition) activateComposition(m_rootComposition);
     QByteArray screenLayout;
     const core::Result r = project::VegfxSerializer::loadFromFile(
@@ -6112,17 +6104,6 @@ void MainWindow::onTransportTick()
     }
 }
 
-namespace {
-// Open video files kept at once. Each decoder holds a pipeline and its frame
-// buffers, so this trades memory for scrub speed; four covers a handful of
-// layers stacked at the same point on the timeline.
-constexpr int kMaxOpenVideoDecoders = 4;
-
-// How long one timer tick may spend decoding. Kept well under the tick period
-// so the event loop still gets its turn.
-constexpr int kVideoDecodeBudgetMs = 25;
-} // namespace
-
 QString MainWindow::proxyPathFor(const media::MediaAsset& asset) const
 {
     const QSettings settings = app::Settings::optionSettings();
@@ -6162,14 +6143,13 @@ void MainWindow::setAssetProxyMode(const core::Identifier& assetId, media::Proxy
             const QSettings settings = app::Settings::optionSettings();
             const QString quality = settings.value(QStringLiteral("Options/ProxyQuality"),
                                                    QStringLiteral("Medium")).toString();
-            // "Prefer integrated GPU for proxy generation": Intel Quick Sync
-            // when it really encodes here, libx264 otherwise.
-            const bool integrated = settings.value(QStringLiteral("Options/PreferIntegratedGPU"),
-                                                   false).toBool();
-            const QString ffmpeg = QStandardPaths::findExecutable(QStringLiteral("ffmpeg"));
-            const QString encoder = integrated && render::h264EncoderWorks(ffmpeg, QStringLiteral("h264_qsv"))
-                ? QStringLiteral("h264_qsv") : QStringLiteral("libx264");
-            m_proxyGenerator->enqueue(asset->filePath(), path, mode, quality, encoder);
+            const bool hardware = settings.value(QStringLiteral("Options/UseHardwareEncoding"), true).toBool();
+            const auto preferred = settings.value(QStringLiteral("Options/H264Encoder")).toString();
+            const bool integrated = settings.value(QStringLiteral("Options/PreferIntegratedGPU"), false).toBool();
+            auto encoders = render::h264EncoderCandidates(hardware, preferred, integrated);
+            // Media Foundation has no equivalent of the proxy quality levels.
+            encoders.removeAll(QStringLiteral("h264_mf"));
+            m_proxyGenerator->enqueue(asset->filePath(), path, mode, quality, encoders);
             statusBar()->showMessage(tr("The proxy is being prepared."));
         }
     }
@@ -6235,85 +6215,35 @@ void MainWindow::updateProxyPreview(bool force)
     if (use == m_previewUsesProxies && !force) return;
     m_previewUsesProxies = use;
     // Video frames and rendered frames of the other variant must not be reused.
+    m_previewDecoder.discardPending();
     if (m_mediaManager) m_mediaManager->clearVideoFrames();
     if (m_renderManager) m_renderManager->setMediaVariant(use ? QStringLiteral("proxy") : QString());
 }
 
-media::VideoDecoder* MainWindow::decoderFor(const QString& filePath, bool allowHardware)
-{
-    if (filePath.isEmpty()) {
-        return nullptr;
-    }
-    // A file kept off the GPU decoder has a decoder of its own.
-    const QString key = allowHardware ? filePath : filePath + QStringLiteral("|software");
-    auto it = m_videoDecoders.find(key);
-    if (it == m_videoDecoders.end()) {
-        auto decoder = std::make_shared<media::VideoDecoder>(filePath, 4000, allowHardware);
-        it = m_videoDecoders.insert(key, decoder);
-    }
-    // Touch: the list is ordered least-recently-used first.
-    m_videoDecoderOrder.removeAll(key);
-    m_videoDecoderOrder.append(key);
-    while (m_videoDecoderOrder.size() > kMaxOpenVideoDecoders) {
-        m_videoDecoders.remove(m_videoDecoderOrder.takeFirst());
-    }
-    return it->get();
-}
-
 void MainWindow::serviceVideoDecodeRequests()
 {
-    if (!m_mediaManager) {
-        return;
-    }
-
-    // Several frames per tick, but only while there is time left in the budget:
-    // decoding runs on this thread, so overrunning it would be felt as a stall
-    // in the interface. A warm decoder answers a seek quickly enough that a
-    // batch usually fits, which is what lets the picture keep up with a drag.
-    QElapsedTimer budget;
-    budget.start();
-    bool decodedAny = false;
+    if (!m_mediaManager || m_previewDecoder.busy()) return;
     core::Identifier id;
     int sourceMilliseconds = 0;
-    while (budget.elapsed() < kVideoDecodeBudgetMs
-           && m_mediaManager->takeVideoRequest(&id, &sourceMilliseconds)) {
-        const media::MediaAsset asset = m_mediaManager->assetById(id);
-        if (!asset.isValid()) {
-            continue;
-        }
-        // Requests carry the position in the source itself.
-        const double seconds = sourceMilliseconds / 1000.0;
-        // A ready proxy stands in for the original while previewing; its
-        // frames are scaled back to the original size so layer transforms,
-        // masks and effects see the same geometry.
-        QString decodePath = asset.filePath();
+    while (m_mediaManager->takeVideoRequest(&id, &sourceMilliseconds)) {
+        const auto asset = m_mediaManager->assetById(id);
+        if (!asset.isValid()) continue;
+
+        QString path = asset.filePath();
         if (m_previewUsesProxies && asset.proxyMode() != media::ProxyMode::None) {
             const QString proxy = proxyPathFor(asset);
-            if (QFileInfo::exists(proxy)
-                && !(m_proxyGenerator && m_proxyGenerator->isPending(proxy))) {
-                decodePath = proxy;
-            }
+            if (QFileInfo::exists(proxy) && !(m_proxyGenerator && m_proxyGenerator->isPending(proxy)))
+                path = proxy;
         }
-        // A frame that was slow to decode before may be in the media cache.
-        const QString cacheKey =
-            media::DecodedFrameCache::keyFor(decodePath, sourceMilliseconds, asset.frameSize());
-        const QImage frame = m_decodedFrames->fetch(cacheKey, [&] {
-            media::VideoDecoder* decoder = decoderFor(decodePath, asset.hardwareDecoding());
-            QImage decoded = decoder ? decoder->frameAt(seconds) : QImage();
-            if (decodePath != asset.filePath() && !decoded.isNull() && asset.frameSize().isValid()
-                && decoded.size() != asset.frameSize()) {
-                decoded = decoded.scaled(asset.frameSize(), Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
-            }
-            return decoded;
+        m_previewDecoder.request(path, sourceMilliseconds, asset.frameSize(), path != asset.filePath(),
+                                 asset.hardwareDecoding(),
+                                 [this, id, sourceMilliseconds, original = asset.filePath()](QImage frame) {
+            if (!m_mediaManager || m_mediaManager->assetById(id).filePath() != original) return;
+            // Remember failed reads too so an unreadable file isn't queued forever.
+            m_mediaManager->putVideoFrame(id, sourceMilliseconds, frame);
+            if (!frame.isNull()) requestRenderFrame();
         });
-        // Stored even when null: that records the attempt, so an unreadable
-        // file is not queued again on every render.
-        m_mediaManager->putVideoFrame(id, sourceMilliseconds, frame);
-        decodedAny = decodedAny || !frame.isNull();
-    }
-
-    if (decodedAny) {
-        requestRenderFrame();
+        return;
     }
 }
 

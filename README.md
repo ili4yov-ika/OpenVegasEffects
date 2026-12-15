@@ -77,6 +77,35 @@ root. The application and tests both use the OpenFX headers from this submodule.
 the translations). Qt WebEngine is not needed. Before rebuilding on Windows, close
 `OpenVegasEffects.exe` if linking fails because the file is in use.
 
+### Hardware H.264 encoding
+
+Under **Options → Render**, enable **Use hardware video encoding** and choose the H.264
+encoder for MP4, H.264 MOV and proxies. NVIDIA NVENC (`h264_nvenc`), Intel Quick Sync Video
+(`h264_qsv`) and AMD VCE/VCN via AMF (`h264_amf`) require compatible hardware, drivers
+and an FFmpeg build with the encoder enabled.
+
+Automatic mode tries the encoders in that order. Proxies prefer Quick Sync when integrated
+graphics are preferred. Windows exports also try Media Foundation. If a manual choice fails
+or automatic mode runs out of candidates, the job retries on the CPU with `libx264`.
+The export completion message identifies the encoder used.
+
+### Vulkan for 3D layers (experimental)
+
+In CMake builds, enable **Options → Render → Use Vulkan to composite 3D layers**.
+The default is CPU. Set `OPENVEGAS_GRAPHICS_API` to `vulkan` or `cpu` to override
+the setting for a run.
+
+A compute shader sorts fragments by depth and blends premultiplied colors.
+Transfers can outweigh the GPU savings. Native `.hfpl` effects still use OpenGL.
+The CPU handles depth of field, scenes with more than 16 layers, input buffers
+over 128 MiB and systems where Vulkan is unavailable.
+
+Building this feature requires Qt 6.8+ with Vulkan support, matching GuiPrivate
+headers, ShaderTools with `qsb` and Vulkan headers. CMake checks `VULKAN_SDK`.
+Alternatively, pass `-DOPENVEGAS_VULKAN_INCLUDE_DIR=C:/path/to/include` for the
+directory containing `vulkan/vulkan.h`. Missing dependencies or
+`-DOPENVEGAS_WITH_VULKAN=OFF` hide the option.
+
 ### Native plugins (`.hfpl`)
 
 The effects, transitions, audio effects, Behaviors and Geometry modules are the

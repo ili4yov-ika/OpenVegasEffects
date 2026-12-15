@@ -25,7 +25,7 @@ QString proxyFilePath(const QString& proxyRoot, const QString& projectName,
 // FFmpeg arguments producing a proxy. Performance halves the frame and keeps
 // a short GOP; Quality keeps the size and makes every frame a key frame, so
 // scrubbing never decodes a run of predicted frames. `quality` is the Options
-// "Proxy quality" (Low/Medium/High), `encoder` libx264 or h264_qsv.
+// "Proxy quality" (Low/Medium/High), `encoder` an FFmpeg H.264 encoder.
 QStringList proxyEncodeArguments(const QString& source, const QString& output, ProxyMode mode,
                                  const QString& quality, const QString& encoder);
 
@@ -47,7 +47,7 @@ public:
 
     void setFfmpeg(const QString& ffmpeg) { m_ffmpeg = ffmpeg; }
     void enqueue(const QString& source, const QString& output, ProxyMode mode,
-                 const QString& quality, const QString& encoder);
+                 const QString& quality, const QStringList& encoders);
     bool isPending(const QString& output) const;
     int pendingCount() const;
     void cancelAll();
@@ -61,7 +61,9 @@ private:
     {
         QString source;
         QString output;
-        QStringList arguments;
+        ProxyMode mode;
+        QString quality;
+        QStringList encoders;
     };
     void startNext();
 

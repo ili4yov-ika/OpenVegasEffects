@@ -1,0 +1,30 @@
+# QRhi loads Vulkan through Qt. Only the API headers are needed at build time.
+option(OPENVEGAS_WITH_VULKAN "Enable optional Vulkan compositing of 3D layers" ON)
+if(OPENVEGAS_WITH_VULKAN AND Qt6_VERSION VERSION_GREATER_EQUAL 6.8 AND QT_FEATURE_vulkan)
+    find_path(OPENVEGAS_VULKAN_INCLUDE_DIR vulkan/vulkan.h
+        HINTS "${Vulkan_INCLUDE_DIR}" "$ENV{VULKAN_SDK}/include")
+    if(OPENVEGAS_VULKAN_INCLUDE_DIR)
+        find_package(Qt6ShaderTools QUIET)
+        find_package(Qt6GuiPrivate QUIET)
+    endif()
+    if(OPENVEGAS_VULKAN_INCLUDE_DIR AND TARGET Qt6::GuiPrivate AND TARGET Qt6::qsb)
+        set(ov_render_dir "${CMAKE_CURRENT_LIST_DIR}/../src/render")
+        add_library(ov_vulkan OBJECT "${ov_render_dir}/VulkanCompositor.cpp")
+        target_include_directories(ov_vulkan PRIVATE "${ov_render_dir}/.." "${OPENVEGAS_VULKAN_INCLUDE_DIR}")
+        target_link_libraries(ov_vulkan PRIVATE Qt6::GuiPrivate)
+        target_compile_features(ov_vulkan PRIVATE cxx_std_17)
+        message(STATUS "Vulkan 3D compositing available")
+    else()
+        message(STATUS "Vulkan 3D compositing disabled (requires Vulkan headers, Qt GuiPrivate and ShaderTools)")
+    endif()
+endif()
+
+function(openvegas_enable_vulkan target)
+    if(TARGET ov_vulkan)
+        target_link_libraries(${target} PRIVATE ov_vulkan)
+        target_compile_definitions(${target} PRIVATE OPENVEGAS_WITH_VULKAN)
+        qt6_add_shaders(${target} ov_scene_shaders
+            PREFIX "/openvegas" BASE "${ov_render_dir}"
+            NOGLSL NOHLSL NOMSL FILES "${ov_render_dir}/composite.comp")
+    endif()
+endfunction()

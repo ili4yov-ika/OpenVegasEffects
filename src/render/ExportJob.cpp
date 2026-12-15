@@ -201,7 +201,8 @@ void ExportJob::encode()
     }
     const composition::Composition& shot = *m_request.composition;
     const double fps = shot.fpsDenominator() > 0 ? double(shot.fpsNumerator()) / shot.fpsDenominator() : 30.0;
-    QStringList arguments{QStringLiteral("-y")};
+    QStringList arguments{QStringLiteral("-y"), QStringLiteral("-nostdin"),
+                          QStringLiteral("-v"), QStringLiteral("error")};
     if (video) {
         arguments << QStringLiteral("-framerate") << QString::number(fps, 'f', 6)
                   << QStringLiteral("-start_number") << QString::number(m_request.firstFrame)
@@ -238,16 +239,12 @@ void ExportJob::encode()
         if (video) arguments << QStringLiteral("-map") << QStringLiteral("0:v:0");
         arguments << QStringLiteral("-map") << QStringLiteral("[aout]");
     }
+    const bool h264 = video && (preset.isValid()
+        ? preset.format == ExportFormat::MP4
+              || (preset.format == ExportFormat::MOV && preset.movCodec == ExportPreset::MovCodec::H264)
+        : suffix == QLatin1String("mp4"));
     if (preset.isValid()) {
-        // The preset's codecs, size, frame rate and rates.
-        const bool h264 = preset.format == ExportFormat::MP4
-                          || (preset.format == ExportFormat::MOV && preset.movCodec == ExportPreset::MovCodec::H264);
-        QString encoder;
-        if (video && h264) {
-            encoder = chooseH264Encoder(ffmpeg, m_request.hardwareEncoding);
-            OV_LOG_INFO(QStringLiteral("Export H.264 encoder: %1").arg(encoder));
-        }
-        arguments << exportVideoArguments(preset, encoder);
+        if (!h264) arguments << exportVideoArguments(preset, {});
         if (video) {
             const QString filter = exportVideoFilter(preset, QSize(shot.width(), shot.height()),
                                                      shot.pixelAspectValue());
@@ -260,13 +257,6 @@ void ExportJob::encode()
         arguments << QStringLiteral("-c:v") << QStringLiteral("prores_ks")
                   << QStringLiteral("-profile:v") << QStringLiteral("3")
                   << QStringLiteral("-pix_fmt") << QStringLiteral("yuv422p10le");
-    } else {
-        // Options > Render "Use hardware encoding": a GPU H.264 encoder when
-        // one works on this machine, libx264 otherwise.
-        const QString encoder = chooseH264Encoder(ffmpeg, m_request.hardwareEncoding);
-        OV_LOG_INFO(QStringLiteral("Export H.264 encoder: %1").arg(encoder));
-        arguments << h264EncoderArguments(encoder)
-                  << QStringLiteral("-movflags") << QStringLiteral("+faststart");
     }
     // A shot with non-square pixels: the frames are its pixels, and the
     // stream says how wide they are (AudioVideoSettings PixelAspectRatio).
@@ -278,16 +268,49 @@ void ExportJob::encode()
                   << (suffix == QLatin1String("mov") ? QStringLiteral("pcm_s16le") : QStringLiteral("aac"))
                   << QStringLiteral("-ar") << QString::number(audioRate)
                   << QStringLiteral("-ac") << QStringLiteral("2");
-    if (video) arguments = withVideoColorTags(arguments);
     arguments << QStringLiteral("-t") << QString::number(exportDuration, 'f', 6);
+    runEncoder(ffmpeg, arguments, h264
+        ? h264EncoderCandidates(m_request.hardwareEncoding, m_request.preferredEncoder) : QStringList{});
+}
+
+void ExportJob::runEncoder(const QString& ffmpeg, const QStringList& common, QStringList candidates)
+{
+    if (!m_running) return;
+    QStringList arguments = common;
+    m_videoEncoder = candidates.isEmpty() ? QString() : candidates.takeFirst();
+    if (!m_videoEncoder.isEmpty()) {
+        OV_LOG_INFO(QStringLiteral("Export H.264 encoder: %1").arg(m_videoEncoder));
+        if (m_request.preset.isValid())
+            arguments << exportVideoArguments(m_request.preset, m_videoEncoder);
+        else
+            arguments << h264EncoderArguments(m_videoEncoder)
+                      << QStringLiteral("-movflags") << QStringLiteral("+faststart");
+    }
+    if (!m_request.preset.isValid() || m_request.preset.hasVideo())
+        arguments = withVideoColorTags(arguments);
     arguments << m_request.outputPath;
     auto* process = new QProcess(this);
     m_process = process;
-    connect(process, &QProcess::finished, this, [this, process](int exitCode, QProcess::ExitStatus status) {
+    connect(process, &QProcess::finished, this,
+            [this, process, ffmpeg, common, candidates](int exitCode, QProcess::ExitStatus status) {
         const bool ok = status == QProcess::NormalExit && exitCode == 0;
+        m_process.clear();
         process->deleteLater();
-        finish(ok, ok ? tr("Exported video to %1").arg(QDir::toNativeSeparators(m_request.outputPath))
-                      : tr("FFmpeg export failed"));
+        if (!ok) {
+            OV_LOG_WARN(QStringLiteral("FFmpeg %1: %2").arg(m_videoEncoder,
+                QString::fromLocal8Bit(process->readAllStandardError()).trimmed().right(1500)));
+            if (!candidates.isEmpty()) {
+                // Keep the rendered PNGs and audio mix. Only FFmpeg is restarted.
+                runEncoder(ffmpeg, common, candidates);
+                return;
+            }
+            finish(false, tr("FFmpeg export failed"));
+            return;
+        }
+        QString message = tr("Exported video to %1").arg(QDir::toNativeSeparators(m_request.outputPath));
+        if (!m_videoEncoder.isEmpty())
+            message += QStringLiteral(" (%1)").arg(h264EncoderName(m_videoEncoder));
+        finish(true, message);
     });
     connect(process, &QProcess::errorOccurred, this, [this, process](QProcess::ProcessError error) {
         if (error != QProcess::FailedToStart) return;

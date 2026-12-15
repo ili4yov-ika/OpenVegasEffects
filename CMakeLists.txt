@@ -264,6 +264,8 @@ add_executable(OpenVegasEffects WIN32
     src/media/AudioWaveform.cpp
     src/media/ConformedAudio.cpp
     src/media/DecodedFrameCache.cpp
+    src/media/PreviewDecoder.h
+    src/media/PreviewDecoder.cpp
     src/media/ProxyMedia.cpp
     src/media/ExrImage.cpp
     src/media/VideoProbe.h
@@ -522,6 +524,8 @@ target_link_libraries(OpenVegasEffects PRIVATE
     Qt6::Svg
     Qt6::Xml)
 
+include(cmake/Vulkan.cmake)
+openvegas_enable_vulkan(OpenVegasEffects)
 
 # Installation. tools/build_windows_installer.bat runs `cmake --install` and
 # then points windeployqt and NSIS at <prefix>/bin, so the executable has to

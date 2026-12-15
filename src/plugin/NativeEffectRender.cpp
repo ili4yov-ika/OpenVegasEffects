@@ -1272,7 +1272,11 @@ int uploadScratchTexture(const QImage& image, void* texture)
     gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     // Rows bottom first, as the effect path uploads its source.
+#if QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
     const QImage rows = rgba.flipped(Qt::Vertical);
+#else
+    const QImage rows = rgba.mirrored(false, true);
+#endif
     gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, rows.width(), rows.height(), 0, GL_RGBA,
                      GL_UNSIGNED_BYTE, rows.constBits());
     // In the scratch pool: ClearReservedTexture (+0x120) gives it back.
@@ -3126,6 +3130,7 @@ public:
         Q_UNUSED(transitionProgress);
         return false;
 #else
+        if (image.isNull() || (secondInput && secondInput->isNull())) return false;
         const bool transition = secondInput != nullptr;
         const bool trace = qEnvironmentVariableIsSet("OPENVEGAS_HFPL_RENDER_TRACE");
         if (trace) {
@@ -3256,54 +3261,47 @@ public:
         gl->glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
         gl->glClear(GL_COLOR_BUFFER_BIT);
 
-        GLuint inputTexture = 0;
-        gl->glGenTextures(1, &inputTexture);
-        gl->glActiveTexture(GL_TEXTURE0);
-        gl->glBindTexture(GL_TEXTURE_2D, inputTexture);
-        gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-        gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-        gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-        gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        // Upload bottom first in strips. Keep the CPU transfer buffer near
+        // 2 MiB even for 4K, and preserve the original float rounding.
+        gl->glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
         gl->glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-        // Rows bottom first, as GL keeps them and as Flux's layer textures
-        // reach the modules: their Y runs up, so a point at +y is above the
-        // centre (4PointRamp's, Drop Shadow's angle) and EnvironmentMapViewer
-        // turns to the top at X +90 - uploaded top first, every picture came
-        // out mirrored. The result is read back the same way (below).
-        const QImage rgbaInput = image.convertToFormat(QImage::Format_RGBA8888);
-        QVector<float> inputPixels(width * height * 4);
-        for (int y = 0; y < height; ++y) {
-            const uchar* source = rgbaInput.constScanLine(height - 1 - y);
-            float* destination = inputPixels.data() + y * width * 4;
-            for (int x = 0; x < width * 4; ++x) {
-                destination[x] = float(source[x]) / 255.0f;
-            }
-        }
-        gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, width, height, 0, GL_RGBA,
-                         GL_FLOAT, inputPixels.constData());
-
-        GLuint secondTexture = 0;
-        if (transition) {
-            gl->glGenTextures(1, &secondTexture);
-            gl->glActiveTexture(GL_TEXTURE1);
-            gl->glBindTexture(GL_TEXTURE_2D, secondTexture);
+        gl->glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+        gl->glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
+        gl->glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
+        const auto upload = [&](const QImage& source) {
+            GLuint texture = 0;
+            gl->glGenTextures(1, &texture);
+            gl->glBindTexture(GL_TEXTURE_2D, texture);
             gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
             gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
             gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
             gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-            const QImage rgbaSecond = secondInput->scaled(
-                width, height, Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
-                                          .convertToFormat(QImage::Format_RGBA8888);
-            QVector<float> secondPixels(width * height * 4);
-            for (int y = 0; y < height; ++y) {
-                const uchar* source = rgbaSecond.constScanLine(height - 1 - y);
-                float* destination = secondPixels.data() + y * width * 4;
-                for (int x = 0; x < width * 4; ++x) {
-                    destination[x] = float(source[x]) / 255.0f;
-                }
-            }
+            const QImage rgba = source.convertToFormat(QImage::Format_RGBA8888);
+            const int strip = qBound(1, (128 * 1024) / width, height);
+            m_uploadPixels.resizeForOverwrite(qsizetype(width) * strip * 4);
             gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, width, height, 0,
-                             GL_RGBA, GL_FLOAT, secondPixels.constData());
+                             GL_RGBA, GL_FLOAT, nullptr);
+            for (int y = 0; y < height; y += strip) {
+                const int rows = qMin(strip, height - y);
+                float* dst = m_uploadPixels.data();
+                for (int i = 0; i < rows; ++i) {
+                    const uchar* row = rgba.constScanLine(height - 1 - y - i);
+                    for (int x = 0; x < width * 4; ++x)
+                        dst[x] = float(row[x]) / 255.0f;
+                    dst += width * 4;
+                }
+                gl->glTexSubImage2D(GL_TEXTURE_2D, 0, 0, y, width, rows, GL_RGBA,
+                                    GL_FLOAT, m_uploadPixels.constData());
+            }
+            return texture;
+        };
+        gl->glActiveTexture(GL_TEXTURE0);
+        const GLuint inputTexture = upload(image);
+        GLuint secondTexture = 0;
+        if (transition) {
+            gl->glActiveTexture(GL_TEXTURE1);
+            secondTexture = upload(secondInput->scaled(width, height, Qt::IgnoreAspectRatio,
+                                                       Qt::SmoothTransformation));
             gl->glActiveTexture(GL_TEXTURE0);
         }
 
@@ -3611,26 +3609,31 @@ public:
             }
         }
         if (ok) {
-            QImage rendered(QSize(canvasWidth, canvasHeight), QImage::Format_RGBA8888);
+            // Read only the original layer when the plug-in grew its target.
+            // GL starts at the bottom, so the vertical offset is growth[3].
+            const bool inside = growth[0] >= 0 && growth[1] >= 0 && growth[2] >= 0 && growth[3] >= 0;
+            QImage rendered(inside ? QSize(width, height) : QSize(canvasWidth, canvasHeight),
+                            QImage::Format_RGBA8888);
             gl->glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
             gl->glPixelStorei(GL_PACK_ALIGNMENT, 1);
             gl->glPixelStorei(GL_PACK_ROW_LENGTH, 0);
             gl->glPixelStorei(GL_PACK_SKIP_ROWS, 0);
             gl->glPixelStorei(GL_PACK_SKIP_PIXELS, 0);
-            gl->glReadPixels(0, 0, canvasWidth, canvasHeight, GL_RGBA, GL_UNSIGNED_BYTE,
-                             rendered.bits());
+            gl->glReadPixels(inside ? growth[0] : 0, inside ? growth[3] : 0,
+                             rendered.width(), rendered.height(), GL_RGBA, GL_UNSIGNED_BYTE, rendered.bits());
             ok = gl->glGetError() == GL_NO_ERROR;
             if (!ok) {
                 qWarning().noquote() << "Native HFPL readback reported an OpenGL error for"
                                      << record.filePath;
             }
             if (ok) {
-                // GL rows run bottom first; the picture top first. On a
-                // grown target the layer's frame starts `left` across and
-                // [+0x90] up from the bottom - [+0x88] down from the top.
-                rendered = rendered.flipped(Qt::Vertical);
-                image = canvasWidth == width && canvasHeight == height
-                    ? rendered : rendered.copy(QRect(growth[0], growth[2], width, height));
+#if QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
+                rendered.flip(Qt::Vertical);
+#else
+                rendered = std::move(rendered).mirrored(false, true);
+#endif
+                image = rendered.size() == image.size()
+                    ? std::move(rendered) : rendered.copy(QRect(growth[0], growth[2], width, height));
             }
         }
         // Multi-pass plugins can leave work for scratch targets queued after
@@ -4139,6 +4142,7 @@ private:
     QHash<NativePluginRuntime*, std::shared_ptr<QByteArray>> m_fallbackInstanceStates;
     // What each render instance was last given with Notify(6).
     QHash<NativePluginRuntime*, size_t> m_restoredData;
+    QVector<float> m_uploadPixels;
     ScratchTexturePool m_scratchPool;
     ScratchVboPool m_scratchVboPool;
     ScratchRenderbufferPool m_scratchRenderbufferPool;

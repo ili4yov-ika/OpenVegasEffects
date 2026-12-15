@@ -65,7 +65,11 @@ public:
 
     void setMediaManager(std::shared_ptr<media::MediaManager> media) { m_media = std::move(media); }
     void setPreRenderDirectory(const QString& directory) { m_preRenderDirectory = directory; }
-    void setHardwareEncoding(bool on) { m_hardwareEncoding = on; }
+    void setHardwareEncoding(bool on, const QString& preferred = {})
+    {
+        m_hardwareEncoding = on;
+        m_preferredEncoder = preferred;
+    }
     // Options > Render: frames rendered at once, and Turbo's cache folder.
     void setRenderOptions(int renderThreads, const QString& cacheDirectory)
     {
@@ -129,6 +133,7 @@ private:
     QString m_tasksFile;
     std::function<render::ExportPreset(const QString&)> m_presetResolver;
     bool m_hardwareEncoding = true;
+    QString m_preferredEncoder;
     int m_renderThreads = 0;
     QString m_cacheDirectory;
     bool m_running = false;

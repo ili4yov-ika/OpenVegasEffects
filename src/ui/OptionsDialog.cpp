@@ -1,5 +1,6 @@
 #include "ui/OptionsDialog.h"
 #include "app/AVTemplates.h"
+#include "render/VideoEncoder.h"
 #include "app/ProjectDefaults.h"
 
 #include "ui_OptionsDialog.h"
@@ -92,8 +93,10 @@ const char* const kBeepSpeaker         = "Options/BeepOnCompletion";
 const char* const kThumbnailCacheMb    = "Options/ThumbnailCacheSizeMB";
 const char* const kTurboRender         = "Options/TurboRendering";
 const char* const kThreadCount         = "Options/RenderThreads";
+const char* const kVulkanCompositing   = "Options/VulkanCompositing";
 const char* const kHardwareDecoding    = "Options/UseHardwareDecoding";
 const char* const kHardwareEncoding    = "Options/UseHardwareEncoding";
+const char* const kH264Encoder         = "Options/H264Encoder";
 const char* const kLimitDecode8Bit     = "Options/LimitVideoDecodingTo8bit";
 const char* const kModelTextureMaxSize = "Options/ModelTextureMaxSize";
 const char* const kShadowMapSize       = "Options/ShadowMapSize";
@@ -343,6 +346,13 @@ OptionsDialog::OptionsDialog(QWidget* parent)
             [this](int row) { (void)row; updateRestoreLabel(); });
 
     loadSettings();
+    const auto updateProxyPreference = [this] {
+        m_preferIntegratedGpu->setEnabled(m_hardwareEncoding->isChecked()
+                                          && m_h264Encoder->currentData() == QStringLiteral("auto"));
+    };
+    connect(m_hardwareEncoding, &QCheckBox::toggled, this, updateProxyPreference);
+    connect(m_h264Encoder, &QComboBox::currentIndexChanged, this, updateProxyPreference);
+    updateProxyPreference();
 }
 
 OptionsDialog::~OptionsDialog()
@@ -987,12 +997,28 @@ QWidget* OptionsDialog::buildRenderPage()
     }
     form->addRow(tr("Render threads:"), m_threadCount);
 
+#ifdef OPENVEGAS_WITH_VULKAN
+    m_vulkanCompositing = new QCheckBox(tr("Use Vulkan to composite 3D layers"), page);
+    m_vulkanCompositing->setObjectName(QStringLiteral("checkBoxVulkanCompositing"));
+    m_vulkanCompositing->setToolTip(tr("Unsupported scenes use the CPU. Native effects still use OpenGL."));
+    form->addRow(m_vulkanCompositing);
+#endif
+
     m_hardwareDecoding = new QCheckBox(tr("Use hardware video decoding"), page);
     m_hardwareDecoding->setObjectName(QStringLiteral("checkBoxUseHardwareDecoding"));
     form->addRow(m_hardwareDecoding);
     m_hardwareEncoding = new QCheckBox(tr("Use hardware video encoding"), page);
     m_hardwareEncoding->setObjectName(QStringLiteral("checkBoxUseHardwareEncoding"));
     form->addRow(m_hardwareEncoding);
+    m_h264Encoder = new QComboBox(page);
+    m_h264Encoder->setObjectName(QStringLiteral("comboBoxH264Encoder"));
+    m_h264Encoder->addItem(tr("Automatic (default)"), QStringLiteral("auto"));
+    for (const auto& entry : render::h264HardwareEncoders)
+        m_h264Encoder->addItem(QString::fromLatin1(entry.name), QString::fromLatin1(entry.id));
+    m_h264Encoder->setToolTip(tr("Used for H.264 exports and proxies. If the selected encoder fails, the CPU takes over."));
+    form->addRow(tr("H.264 encoder:"), m_h264Encoder);
+    connect(m_hardwareEncoding, &QCheckBox::toggled, m_h264Encoder, &QWidget::setEnabled);
+    m_h264Encoder->setEnabled(m_hardwareEncoding->isChecked());
     m_limitDecode8Bit = new QCheckBox(tr("Limit video decoding to 8 bit"), page);
     m_limitDecode8Bit->setObjectName(QStringLiteral("checkBoxLimitVideoDecodingTo8bit"));
     form->addRow(m_limitDecode8Bit);
@@ -1416,8 +1442,10 @@ void OptionsDialog::onRestoreDefaults()
     } else if (name == QStringLiteral("Render")) {
         m_turboRender->setChecked(false);
         m_threadCount->setCurrentIndex(0);
+        if (m_vulkanCompositing) m_vulkanCompositing->setChecked(false);
         m_hardwareDecoding->setChecked(true);
         m_hardwareEncoding->setChecked(true);
+        m_h264Encoder->setCurrentIndex(0);
         m_limitDecode8Bit->setChecked(false);
         m_modelTextureMaxSize->setValue(4096);
         m_shadowMapSize->setValue(2048);
@@ -1554,8 +1582,10 @@ bool OptionsDialog::saveSettings()
     s.setValue(kTurboRender, m_turboRender->isChecked());
     settings.setTurboRenderingEnabled(m_turboRender->isChecked());
     s.setValue(kThreadCount, m_threadCount->currentData().toInt());
+    if (m_vulkanCompositing) s.setValue(kVulkanCompositing, m_vulkanCompositing->isChecked());
     s.setValue(kHardwareDecoding, m_hardwareDecoding->isChecked());
     s.setValue(kHardwareEncoding, m_hardwareEncoding->isChecked());
+    s.setValue(kH264Encoder, m_h264Encoder->currentData());
     s.setValue(kLimitDecode8Bit, m_limitDecode8Bit->isChecked());
     s.setValue(kModelTextureMaxSize, m_modelTextureMaxSize->value());
     s.setValue(kShadowMapSize, m_shadowMapSize->value());
@@ -1698,8 +1728,10 @@ void OptionsDialog::loadSettings()
     const int threads = s.value(kThreadCount, 0).toInt();
     const int threadIdx = m_threadCount->findData(threads);
     m_threadCount->setCurrentIndex(threadIdx >= 0 ? threadIdx : 0);
+    if (m_vulkanCompositing) m_vulkanCompositing->setChecked(s.value(kVulkanCompositing, false).toBool());
     m_hardwareDecoding->setChecked(s.value(kHardwareDecoding, true).toBool());
     m_hardwareEncoding->setChecked(s.value(kHardwareEncoding, true).toBool());
+    m_h264Encoder->setCurrentIndex(qMax(0, m_h264Encoder->findData(s.value(kH264Encoder))));
     m_limitDecode8Bit->setChecked(s.value(kLimitDecode8Bit, false).toBool());
     m_modelTextureMaxSize->setValue(s.value(kModelTextureMaxSize, 4096).toInt());
     m_shadowMapSize->setValue(s.value(kShadowMapSize, 2048).toInt());

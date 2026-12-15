@@ -8540,7 +8540,17 @@ Continue?</source>
         <translation>Потоков рендеринга:</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="990"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="992"/>
+        <source>Use Vulkan to composite 3D layers</source>
+        <translation>Использовать Vulkan для совмещения 3D-слоёв</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/OptionsDialog.cpp" line="994"/>
+        <source>Unsupported scenes use the CPU. Native effects still use OpenGL.</source>
+        <translation>Для неподдерживаемых сцен используется процессор. Нативные эффекты по-прежнему используют OpenGL.</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/OptionsDialog.cpp" line="998"/>
         <source>Use hardware video decoding</source>
         <translation>Аппаратное декодирование видео</translation>
     </message>
@@ -8550,7 +8560,17 @@ Continue?</source>
         <translation>Аппаратное кодирование видео</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="996"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1011"/>
+        <source>Used for H.264 exports and proxies. If the selected encoder fails, the CPU takes over.</source>
+        <translation>Используется для экспорта в H.264 и создания прокси. Если выбранный кодировщик не справится, кодирование продолжится на процессоре.</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1012"/>
+        <source>H.264 encoder:</source>
+        <translation>Кодировщик H.264:</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1015"/>
         <source>Limit video decoding to 8 bit</source>
         <translation>Ограничить декодирование видео до 8 бит</translation>
     </message>

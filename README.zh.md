@@ -75,6 +75,28 @@ VEGAS Effects 的原生 `.hfpl` 插件、音频和导出。未完成的事项列
 LinguistTools）。不需要 Qt WebEngine。在 Windows 上，如果因文件被占用而链接失败，请在
 重新构建前关闭 `OpenVegasEffects.exe`。
 
+### H.264 硬件编码
+
+在 **选项 → 渲染** 中启用硬件视频编码，选择用于 MP4、H.264 MOV 和代理文件的编码器。
+NVIDIA NVENC（`h264_nvenc`）、Intel Quick Sync Video（`h264_qsv`）和 AMD VCE/VCN（`h264_amf`）
+需要兼容的硬件、驱动程序以及包含对应编码器的 FFmpeg。
+
+自动模式按上述顺序尝试。代理生成优先使用集成显卡时会先尝试 Quick Sync。
+在 Windows 上导出时还会尝试 Media Foundation。手动选择的编码器失败或所有自动候选项均失败时，
+程序将使用 CPU 的 `libx264` 重试。导出完成消息会显示实际使用的编码器。
+
+### 使用 Vulkan 合成 3D 图层（实验性功能）
+
+在 CMake 构建的版本中，打开 **选项 → 渲染 → 使用 Vulkan 合成 3D 图层** 即可启用。
+默认使用 CPU。将环境变量 `OPENVEGAS_GRAPHICS_API` 设为 `vulkan` 或 `cpu` 可覆盖此设置。
+
+计算着色器按深度对片段排序并混合颜色。数据传输开销可能导致合成速度低于 CPU。
+原生 `.hfpl` 特效仍使用 OpenGL。Vulkan 不可用、启用景深、图层超过 16 层或输入缓冲区超过 128 MiB 时，程序使用 CPU 合成。
+
+构建此功能需要支持 Vulkan 的 Qt 6.8 或更高版本、同版本的 GuiPrivate、带 `qsb` 的 ShaderTools 和 Vulkan 头文件。
+CMake 会检查 `VULKAN_SDK`，也可以用 `-DOPENVEGAS_VULKAN_INCLUDE_DIR=C:/path/to/include` 指定包含
+`vulkan/vulkan.h` 的目录。缺少依赖项或设置 `-DOPENVEGAS_WITH_VULKAN=OFF` 时，程序会隐藏该选项。
+
 ### 原生插件（`.hfpl`）
 
 特效、转场、音频特效、Behavior 和 Geometry 模块是参考程序自带的 `.hfpl` 文件，由移植版的

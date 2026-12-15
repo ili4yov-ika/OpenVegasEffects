@@ -136,8 +136,10 @@ private:
     // Render page controls.
     QCheckBox* m_turboRender = nullptr;
     QComboBox* m_threadCount = nullptr;
+    QCheckBox* m_vulkanCompositing = nullptr;
     QCheckBox* m_hardwareDecoding = nullptr;
     QCheckBox* m_hardwareEncoding = nullptr;
+    QComboBox* m_h264Encoder = nullptr;
     QCheckBox* m_limitDecode8Bit = nullptr;
     QSpinBox* m_modelTextureMaxSize = nullptr;
     QSpinBox* m_shadowMapSize = nullptr;
