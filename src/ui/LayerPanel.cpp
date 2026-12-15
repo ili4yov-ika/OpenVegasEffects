@@ -318,11 +318,11 @@ void LayerPanel::setMediaManager(std::shared_ptr<media::MediaManager> media)
     if (!m_previewRenderer) {
         m_previewRenderer = new render::RenderManager(this);
         connect(m_previewRenderer, &render::RenderManager::frameReady, this,
-                [this](int generation, const QByteArray& rgba, QSize size) {
-            if (generation != m_previewGeneration || size.isEmpty()
-                || rgba.size() < qsizetype(size.width()) * size.height() * 4) return;
-            m_previewFrame = QImage(reinterpret_cast<const uchar*>(rgba.constData()),
-                size.width(), size.height(), size.width() * 4, QImage::Format_RGBA8888).copy();
+                [this](int generation, QByteArray rgba, QSize size) {
+            if (generation != m_previewGeneration) return;
+            const QImage frame = render::imageFromFrame(std::move(rgba), size);
+            if (frame.isNull()) return;
+            m_previewFrame = frame;
             updatePreviewPixmap();
         });
     }
@@ -406,7 +406,8 @@ void LayerPanel::requestPreview()
     // The layer's canvas (previewComposition), reduced for the panel.
     QSize size = snapshot->displaySize();
     if (size.width() > 960 || size.height() > 540) size.scale(QSize(960,540), Qt::KeepAspectRatio);
-    m_previewRenderer->requestFrame(m_previewGeneration, m_time, size, true);
+    m_previewRenderer->requestFrame(m_previewGeneration, m_time, size, true, false,
+                                    render::FramePurpose::PausedPreview);
 }
 
 void LayerPanel::updatePreviewPixmap()

@@ -10,6 +10,7 @@
 #include <QThread>
 #include <QVector>
 
+#include <atomic>
 #include <memory>
 
 #include "composition/Composition.h"
@@ -51,6 +52,12 @@ enum class RenderState
     Failed,
 };
 
+enum class FramePurpose { Standard, Playback, PausedPreview };
+using PreviewCancellation = std::shared_ptr<std::atomic_bool>;
+
+// Shares the renderer's RGBA storage for the lifetime of the image.
+QImage imageFromFrame(QByteArray rgba, const QSize& size);
+
 struct FrameRequest
 {
     int frameIndex = 0;
@@ -74,6 +81,8 @@ struct FrameRequest
     // under it when asked for (Options ShowFloorPlane).
     std::optional<model3d::Camera> viewCamera;
     bool floorPlane = false;
+    FramePurpose purpose = FramePurpose::Standard;
+    PreviewCancellation cancellation;
 };
 
 // Cache key of a rendered frame: time, size and options plus everything the
@@ -125,10 +134,13 @@ public slots:
     void renderFrame(const FrameRequest& request, QByteArray mediaBytes);
 
 signals:
-    void frameReady(int frameIndex, QByteArray rgba, QSize size, QString cacheKey);
+    void frameReady(int frameIndex, QByteArray rgba, QSize size, QString cacheKey,
+                    PreviewCancellation cancellation);
     void failed(int frameIndex, QString message);
 
 private:
+    bool cancelled() const { return m_cancellation && m_cancellation->load(std::memory_order_relaxed); }
+    PreviewCancellation m_cancellation;
     QImage renderFrameImage(double timeSeconds, const QSize& size, bool withEffects,
                             bool transparentBackground = false) const;
     // The shot's frame at `scale` of its square size (Half 0.5, Quarter
@@ -369,8 +381,11 @@ public:
 
     // `renderEffects` comes from the viewer's quality profile; the size is the
     // preview resolution, which is the project's only at Full.
+    // Only previews may skip frames. Export and cache requests are lossless.
     void requestFrame(int frameIndex, double timeSeconds, const QSize& size,
-                      bool renderEffects = true, bool transparentBackground = false);
+                      bool renderEffects = true, bool transparentBackground = false,
+                      FramePurpose purpose = FramePurpose::Standard);
+    void cancelPreview();
     // Where pre-rendered nested shots are looked up (empty: never).
     void setPreRenderDirectory(const QString& directory) { m_preRenderDirectory = directory; }
     // Frames for a Viewer view with its own camera (FrameRequest::viewCamera);
@@ -411,7 +426,11 @@ signals:
 
 private:
     void spawnWorker();
-    void onFrameReady(int frameIndex, QByteArray rgba, QSize size, QString cacheKey);
+    void submitFrame(FrameRequest request);
+    void onFrameReady(int frameIndex, QByteArray rgba, QSize size, QString cacheKey,
+                      PreviewCancellation cancellation);
+    std::optional<FrameRequest> m_activePreview;
+    std::optional<FrameRequest> m_pendingPreview;
     void requestNextCacheFrame();
     // Cache key of a frame: everything the picture depends on, including the
     // contents of nested shots and the size/mtime of the media files.

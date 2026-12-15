@@ -2620,22 +2620,13 @@ void MainWindow::bindModel(std::shared_ptr<composition::Composition> composition
 
     if (m_renderManager && m_composition) {
         connect(m_renderManager, &render::RenderManager::frameReady, this,
-                [this](int frameIndex, QByteArray rgba, QSize size) {
-                    Q_UNUSED(frameIndex);
-                    if (size.isEmpty()
-                        || rgba.size() < qsizetype(size.width()) * size.height() * 4) {
-                        return;
-                    }
-                    // The size comes from the renderer, not from the
-                    // composition: at 1/2 or 1/4 preview resolution the two are
-                    // no longer the same.
-                    QImage frame(reinterpret_cast<const uchar*>(rgba.constData()), size.width(),
-                                 size.height(), size.width() * 4, QImage::Format_RGBA8888);
-                    const QImage ownedFrame = frame.copy();
-                    m_viewer->setFrame(ownedFrame);
+                [this](int, QByteArray rgba, QSize size) {
+                    const QImage frame = render::imageFromFrame(std::move(rgba), size);
+                    if (frame.isNull()) return;
+                    m_viewer->setFrame(frame);
                     // Hosting the Viewer, the 360 tab shows the frame through it.
                     if (m_viewer360->isVisible() && !m_viewer360->hostsViewer())
-                        m_viewer360->setFrame(ownedFrame);
+                        m_viewer360->setFrame(frame);
                 });
     }
 }
@@ -2753,7 +2744,8 @@ void MainWindow::requestRenderFrame()
     const QSize renderSize(qMax(1, int(m_composition->width() * scale + 0.5)),
                            qMax(1, int(m_composition->height() * scale + 0.5)));
     const bool withEffects = m_viewer->renderEffects(playing);
-    m_renderManager->requestFrame(m_renderedFrameIndex++, m_playbackTime, renderSize, withEffects);
+    m_renderManager->requestFrame(m_renderedFrameIndex++, m_playbackTime, renderSize, withEffects, false,
+        playing ? render::FramePurpose::Playback : render::FramePurpose::PausedPreview);
     requestViewFrames(renderSize, withEffects);
     if (m_autoRenderCache && !playing) {
         m_autoRenderCacheTimer.start(); // restarted by every new paused frame
@@ -2780,11 +2772,8 @@ void MainWindow::requestViewFrames(const QSize& size, bool withEffects)
             auto* renderer = new render::RenderManager(this);
             connect(renderer, &render::RenderManager::frameReady, this,
                     [this, view](int, QByteArray rgba, QSize frameSize) {
-                        if (frameSize.isEmpty() || rgba.size() < qsizetype(frameSize.width()) * frameSize.height() * 4)
-                            return;
-                        const QImage frame(reinterpret_cast<const uchar*>(rgba.constData()), frameSize.width(),
-                                           frameSize.height(), frameSize.width() * 4, QImage::Format_RGBA8888);
-                        m_viewer->setViewFrame(view, frame.copy());
+                        const QImage frame = render::imageFromFrame(std::move(rgba), frameSize);
+                        if (!frame.isNull()) m_viewer->setViewFrame(view, frame);
                     });
             m_viewRenderers[view] = renderer;
         }
@@ -2796,7 +2785,8 @@ void MainWindow::requestViewFrames(const QSize& size, bool withEffects)
                                                    m_composition->displaySize(), 0),
                                 floor);
         // Over transparency: the Viewer puts the 3D backdrop under it.
-        renderer->requestFrame(m_renderedFrameIndex, m_playbackTime, size, withEffects, true);
+        renderer->requestFrame(m_renderedFrameIndex, m_playbackTime, size, withEffects, true,
+            m_playbackTimer.isActive() ? render::FramePurpose::Playback : render::FramePurpose::PausedPreview);
     }
 }
 
@@ -6020,6 +6010,11 @@ void MainWindow::beginPlayback()
 
 void MainWindow::stopPlayback()
 {
+    if (m_playing) {
+        if (m_renderManager) m_renderManager->cancelPreview();
+        for (auto* renderer : m_viewRenderers)
+            if (renderer) renderer->cancelPreview();
+    }
     m_playing = false;
     updatePlayIcon();
     m_playbackTimer.stop();
@@ -6041,6 +6036,7 @@ void MainWindow::onPlayPause()
         if (m_audio) {
             m_audio->pause();
         }
+        requestRenderFrame();
         statusBar()->showMessage(tr("Paused"));
     } else {
         beginPlayback();
@@ -6399,6 +6395,7 @@ void MainWindow::shuttle(double speedMultiplier)
 {
     if (speedMultiplier == 0.0) {
         stopPlayback();
+        requestRenderFrame();
         statusBar()->showMessage(tr("Shuttle: paused"));
         return;
     }

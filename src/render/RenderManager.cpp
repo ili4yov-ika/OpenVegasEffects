@@ -1,8 +1,6 @@
 #include "render/RenderManager.h"
 #include "composition/CompositionState.h"
 #include <QCryptographicHash>
-#include "composition/CompositionState.h"
-#include <QCryptographicHash>
 #include <QDir>
 #include <QFileInfo>
 #include <QRegularExpression>
@@ -36,6 +34,18 @@
 
 namespace openvegas {
 namespace render {
+
+QImage imageFromFrame(QByteArray rgba, const QSize& size)
+{
+    if (size.isEmpty() || qsizetype(size.width()) * size.height() > rgba.size() / 4) return {};
+    // The const buffer makes Qt detach on writes, preserving cached pixels.
+    auto storage = std::make_unique<QByteArray>(std::move(rgba));
+    QImage image(reinterpret_cast<const uchar*>(storage->constData()), size.width(), size.height(),
+                 qsizetype(size.width()) * 4, QImage::Format_RGBA8888,
+                 [](void* data) { delete static_cast<QByteArray*>(data); }, storage.get());
+    if (!image.isNull()) storage.release();
+    return image;
+}
 
 namespace {
 
@@ -294,6 +304,9 @@ QImage RenderWorker::loadVideoFrame(const core::Identifier& mediaId, double loca
         return QImage();
     }
     const media::MediaAsset asset = m_mediaManager->assetById(mediaId);
+    // Generated layers can carry a synthetic id ("media:text"). An invalid
+    // asset defaults to Video, but there is no decoder to satisfy that miss.
+    if (!asset.isValid()) return {};
     if (asset.isImageSequence()) {
         // Stills are read here, on the render thread; no decoder involved.
         const QString path = asset.sequenceFileAt(localSeconds);
@@ -458,6 +471,7 @@ QImage RenderWorker::renderClip(const composition::Layer& layer, const compositi
         }
         if (media.isNull()) {
             RenderWorker nested;
+            nested.m_cancellation = m_cancellation;
             nested.setComposition(clip.nestedComposition);
             nested.setMediaManager(m_mediaManager);
             nested.m_preRenderDirectory = m_preRenderDirectory;
@@ -466,13 +480,13 @@ QImage RenderWorker::renderClip(const composition::Layer& layer, const compositi
             media = nested.renderShotImage(localTimeSeconds, m_renderScale, true, true);
             if (!nested.m_frameComplete) m_frameComplete = false;
         }
-    } else {
+    } else if (clip.mediaId.isValid()) {
         media = loadVideoFrame(clip.mediaId, localTimeSeconds);
         if (media.isNull()) {
             media = loadImageMedia(clip.mediaId);
         }
         // Media Properties' alpha, levels and colour space overrides.
-        if (!media.isNull() && m_mediaManager && clip.mediaId.isValid()) {
+        if (!media.isNull() && m_mediaManager) {
             const media::MediaAsset asset = m_mediaManager->assetById(clip.mediaId);
             if (asset.reinterpretsPixels()) media = asset.interpretFrame(media);
         }
@@ -1033,9 +1047,7 @@ QString nativeInstanceKey(const core::Identifier& layerId, int clip, int effect)
 
 // Runs the clip's enabled effects over the rendered picture. Parameters are
 // resolved through Effect::parameterAt so a keyframed parameter uses its curve
-// at this frame rather than the static default. Unknown ids (the "text" effect
-// among them, which renderClip has already drawn) are simply not handled by
-// applyEffectToImage and leave the image untouched.
+// at this frame rather than the static default.
 void RenderWorker::applyClipEffects(QImage& image, const composition::Clip& clip, int frame) const
 {
     if (image.isNull()) {
@@ -1065,9 +1077,10 @@ void RenderWorker::applyClipEffects(QImage& image, const composition::Clip& clip
         }
     }
     for (qsizetype effectIndex = 0; effectIndex < clip.effects.size(); ++effectIndex) {
+        if (cancelled()) return;
         const composition::Effect& fx = clip.effects.at(effectIndex);
-        // Transitions act on the clip's edges, in renderFrameImage.
-        if (!fx.enabled || fx.isTransition()) {
+        // renderClip already drew the text. Transitions act on the clip's edges.
+        if (!fx.enabled || fx.isTransition() || fx.pluginId.value() == QStringLiteral("text")) {
             continue;
         }
         // Behaviors operate on the layer transformation/opacity through their
@@ -2299,6 +2312,7 @@ QImage RenderWorker::renderShotImage(double timeSeconds, double scale, bool with
 QImage RenderWorker::renderFrameImage(double timeSeconds, const QSize& size, bool withEffects,
                                       bool transparentBackground) const
 {
+    if (cancelled()) return {};
     QImage out(size, QImage::Format_RGBA8888);
     out.fill(transparentBackground ? Qt::transparent : QColor(18, 18, 22));
 
@@ -2713,6 +2727,7 @@ QImage RenderWorker::renderFrameImage(double timeSeconds, const QSize& size, boo
     };
 
     for (int li = layers.size() - 1; li >= 0; --li) {
+        if (cancelled()) return {};
         const composition::Layer& layer = layers.at(li);
         if (!layer.visible) {
             continue; // the eye in the layer tree has to mean something
@@ -2860,6 +2875,7 @@ QImage RenderWorker::renderLayerClipImage(const composition::Layer& layer,
         bool invertible = true;
         const QTransform undoFrame = atFrameMove.inverted(&invertible);
         for (double offset : offsets) {
+            if (cancelled()) return {};
             if (withEffects && sheet) behaviorFrameShift() = offset;
             QImage sample = renderClip(layerAtSubFrame(layer, frameNo + offset), clip,
                                        qMax(0.0, localTime), size, frameNo)
@@ -2928,6 +2944,7 @@ QImage RenderWorker::renderLayerClipImage(const composition::Layer& layer,
 void RenderWorker::renderFrame(const FrameRequest& request, QByteArray mediaBytes)
 {
     Q_UNUSED(mediaBytes);
+    m_cancellation = request.cancellation;
     if (request.compositionSnapshot) m_composition = request.compositionSnapshot;
     m_viewCamera = request.viewCamera;
     m_floorPlane = request.floorPlane;
@@ -2954,6 +2971,10 @@ void RenderWorker::renderFrame(const FrameRequest& request, QByteArray mediaByte
                            request.transparentBackground)
         : renderShotImage(request.timeSeconds, scale < 0.75 ? scale : 1.0, request.renderEffects,
                           request.transparentBackground);
+    if (cancelled()) {
+        emit frameReady(request.frameIndex, {}, {}, {}, request.cancellation);
+        return;
+    }
     if (frame.size() != request.size && !request.size.isEmpty()) {
         frame = frame.convertToFormat(QImage::Format_RGBA8888_Premultiplied)
                     .scaled(request.size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
@@ -2971,7 +2992,7 @@ void RenderWorker::renderFrame(const FrameRequest& request, QByteArray mediaByte
     }
     emit frameReady(request.frameIndex, QByteArray(reinterpret_cast<const char*>(frame.constBits()),
                                                    frame.sizeInBytes()),
-                    frame.size(), m_frameComplete ? request.cacheKey.value() : QString());
+                    frame.size(), m_frameComplete ? request.cacheKey.value() : QString(), request.cancellation);
 }
 
 RenderManager::RenderManager(QObject* parent)
@@ -3010,7 +3031,7 @@ void RenderManager::spawnWorker()
 }
 
 void RenderManager::requestFrame(int frameIndex, double timeSeconds, const QSize& size,
-                                 bool renderEffects, bool transparentBackground)
+                                 bool renderEffects, bool transparentBackground, FramePurpose purpose)
 {
     if (!size.isValid() || size.isEmpty()) {
         return;
@@ -3027,28 +3048,51 @@ void RenderManager::requestFrame(int frameIndex, double timeSeconds, const QSize
     request.size = size;
     request.renderEffects = renderEffects;
     request.transparentBackground = transparentBackground;
+    request.purpose = purpose;
+    // Keep only the latest target on the UI thread. Defer the composition
+    // copy, hashing and disk lookup until the worker can take another preview.
+    if (purpose != FramePurpose::Standard && m_activePreview) {
+        const auto& active = *m_activePreview;
+        if (purpose == FramePurpose::PausedPreview &&
+            (active.timeSeconds != timeSeconds || active.size != size ||
+             active.renderEffects != renderEffects || active.transparentBackground != transparentBackground)) {
+            active.cancellation->store(true, std::memory_order_relaxed);
+        }
+        m_pendingPreview = std::move(request);
+        return;
+    }
+    submitFrame(std::move(request));
+}
+
+void RenderManager::submitFrame(FrameRequest request)
+{
+    if (request.purpose != FramePurpose::Standard) {
+        request.cancellation = std::make_shared<std::atomic_bool>(false);
+        m_activePreview = request;
+    }
     request.preRenderDirectory = m_preRenderDirectory;
     request.viewCamera = m_viewCamera;
     request.floorPlane = m_floorPlane;
     if (m_composition) {
-        request.compositionSnapshot = std::make_shared<composition::Composition>(*m_composition);
         request.cacheKey = core::Identifier(
-            frameCacheKey(timeSeconds, size, renderEffects, transparentBackground));
+            frameCacheKey(request.timeSeconds, request.size, request.renderEffects, request.transparentBackground));
         QByteArray cachedFrame;
         if (auto* cached = m_frameCache.object(request.cacheKey.value())) {
             cachedFrame = *cached;
-        } else if (m_diskCache.load(request.cacheKey.value(), size, &cachedFrame)) {
+        } else if (m_diskCache.load(request.cacheKey.value(), request.size, &cachedFrame)) {
             ++m_diskCacheHits;
             m_frameCache.insert(request.cacheKey.value(), new QByteArray(cachedFrame),
                                 qMax(1, int(cachedFrame.size() / 1024)));
         }
         if (!cachedFrame.isEmpty()) {
-            QTimer::singleShot(0, this, [this, frameIndex, cachedFrame, size,
+            QTimer::singleShot(0, this, [this, frameIndex = request.frameIndex, cachedFrame,
+                                         size = request.size, cancellation = request.cancellation,
                                          key = request.cacheKey.value()] {
-                onFrameReady(frameIndex, cachedFrame, size, key);
+                onFrameReady(frameIndex, cachedFrame, size, key, cancellation);
             });
             return;
         }
+        request.compositionSnapshot = std::make_shared<composition::Composition>(*m_composition);
     }
     if (!m_workerThread) {
         spawnWorker();
@@ -3061,8 +3105,16 @@ void RenderManager::requestFrame(int frameIndex, double timeSeconds, const QSize
                               Q_ARG(FrameRequest, request), Q_ARG(QByteArray, QByteArray()));
 }
 
+void RenderManager::cancelPreview()
+{
+    m_pendingPreview.reset();
+    if (m_activePreview) m_activePreview->cancellation->store(true, std::memory_order_relaxed);
+}
+
 void RenderManager::cancelAll()
 {
+    cancelPreview();
+    m_activePreview.reset();
     cancelPlaybackCache();
     if (m_workerThread) {
         QMetaObject::invokeMethod(
@@ -3265,8 +3317,7 @@ QImage RenderWorker::loadPreRenderedFrame(const composition::Composition& shot,
                     size, &rgba)) {
         return {};
     }
-    return QImage(reinterpret_cast<const uchar*>(rgba.constData()), size.width(), size.height(),
-                  size.width() * 4, QImage::Format_RGBA8888).copy();
+    return imageFromFrame(std::move(rgba), size);
 }
 
 QString RenderManager::frameCacheKey(double timeSeconds, const QSize& size,
@@ -3286,9 +3337,30 @@ QString RenderManager::frameCacheKey(double timeSeconds, const QSize& size,
     return key;
 }
 
-void RenderManager::onFrameReady(int frameIndex, QByteArray rgba, QSize size, QString cacheKey)
+void RenderManager::onFrameReady(int frameIndex, QByteArray rgba, QSize size, QString cacheKey,
+                                 PreviewCancellation cancellation)
 {
-    if (!cacheKey.isEmpty()) m_frameCache.insert(cacheKey, new QByteArray(rgba), qMax(1, int(rgba.size() / 1024)));
+    // A queued callback can outlive cancelAll() and even a worker restart.
+    if (cancellation && (!m_activePreview || m_activePreview->cancellation != cancellation)) return;
+    const bool discarded = cancellation && cancellation->load(std::memory_order_relaxed);
+    if (!discarded && !cacheKey.isEmpty())
+        m_frameCache.insert(cacheKey, new QByteArray(rgba), qMax(1, int(rgba.size() / 1024)));
+    if (cancellation) {
+        m_activePreview.reset();
+        if (m_pendingPreview) {
+            // Playback must still present completed frames on a slow machine.
+            // Pausing or scrubbing must only present the latest target.
+            auto next = std::move(*m_pendingPreview);
+            m_pendingPreview.reset();
+            const bool present = !discarded && next.purpose == FramePurpose::Playback;
+            submitFrame(std::move(next));
+            if (!present) return;
+        } else if (discarded) {
+            m_state = RenderState::Idle;
+            emit stateChanged(m_state);
+            return;
+        }
+    }
     // Frames rendered for the playback cache also go to the timeline cache.
     if (frameIndex < 0 && !cacheKey.isEmpty() && m_diskCache.isEnabled()
         && !m_diskCache.contains(cacheKey)) {
@@ -3310,8 +3382,10 @@ void RenderManager::onFrameReady(int frameIndex, QByteArray rgba, QSize size, QS
         requestNextCacheFrame();
         return;
     }
-    m_state = RenderState::Done;
-    emit stateChanged(m_state);
+    if (!cancellation || !m_activePreview) {
+        m_state = RenderState::Done;
+        emit stateChanged(m_state);
+    }
     // The worker leaves the key out of a frame that is missing a picture.
     m_lastFrameComplete = !cacheKey.isEmpty() || !m_composition;
     emit frameReady(frameIndex, rgba, size);
