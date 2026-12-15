@@ -73,5 +73,28 @@ jobs:
           "OPENVEGAS_VLC_DIR=$runtime" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           'OPENVEGAS_VLC_AUDIO_OUTPUT=dummy' | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
+      - name: Install VEGAS Effects 5.0.2.0
+        shell: pwsh
+        run: |
+          $msi = Join-Path $env:RUNNER_TEMP 'VEGAS_Effects_5.0.2.0.msi'
+          $log = Join-Path $env:RUNNER_TEMP 'vegas-effects-install.log'
+          $url = 'https://archive.org/download/magix-vegas-effects-5.0.2.0/MAGIX%20VEGAS%20Effects%205.0.2.0.rar/VEGAS_Effects_5.0.2.0.msi'
+          Invoke-WebRequest -Uri $url -OutFile $msi -MaximumRetryCount 3
+          $signature = Get-AuthenticodeSignature -FilePath $msi
+          if ($signature.Status -ne 'Valid') {
+            throw "VEGAS Effects MSI signature verification failed: $($signature.Status)"
+          }
+          Write-Host "MSI SHA-256: $((Get-FileHash $msi -Algorithm SHA256).Hash)"
+          $process = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart /L*v `"$log`"" -Wait -PassThru
+          if ($process.ExitCode -notin @(0, 3010)) {
+            if (Test-Path $log) { Get-Content $log -Tail 100 }
+            throw "VEGAS Effects installation failed: $($process.ExitCode)"
+          }
+          $plugins = Join-Path $env:ProgramFiles 'FXhome\VEGAS Effects\Plugins'
+          if (-not (Test-Path $plugins)) { throw "Plugin directory not found: $plugins" }
+          $modules = @(Get-ChildItem -Path $plugins -Filter '*.hfpl' -Recurse -File)
+          if ($modules.Count -eq 0) { throw 'No native HFPL plugins found' }
+          Write-Host "Found $($modules.Count) native HFPL plugins"
+
       - name: Run regression tests
         run: ctest --test-dir build/Windows_MSVC-x64-Release-Tests -C Release --output-on-failure --timeout 120
