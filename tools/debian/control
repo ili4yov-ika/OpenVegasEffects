@@ -5,6 +5,7 @@ Maintainer: OpenVegas Effects contributors <maintainer@example.com>
 Build-Depends: cmake (>= 3.21),
                ninja-build,
                qt6-base-dev (>= 6.8.0),
+               libqt6opengl6-dev (>= 6.8.0),
                qt6-svg-dev (>= 6.8.0),
                qt6-tools-dev,
                qt6-tools-dev-tools,

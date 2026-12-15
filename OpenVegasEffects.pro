@@ -70,6 +70,7 @@ HEADERS += \
     src/license/LicenseTypes.h \
     src/license/OpenLicenseManager.h \
     src/media/MediaAsset.h \
+    src/media/PsdDocument.h \
     src/media/MediaStreamInfo.h \
     src/media/AudioCapture.h \
     src/media/AudioPlayer.h \
@@ -87,10 +88,12 @@ HEADERS += \
     src/plugin/EffectSpec.h \
     src/plugin/NativeEffectRender.h \
     src/plugin/NativePlugin.h \
+    src/plugin/OfxHost.h \
     src/plugin/Plugin.h \
     src/plugin/PluginId.h \
     src/plugin/PluginManager.h \
     src/project/EffectPresets.h \
+    src/project/PsdImport.h \
     src/project/NativeEffectCatalog.h \
     src/project/VegfxSerializer.h \
     src/project/VegfxMerge.h \
@@ -191,6 +194,7 @@ SOURCES += \
     src/core/Log.cpp \
     src/license/OpenLicenseManager.cpp \
     src/media/MediaAsset.cpp \
+    src/media/PsdDocument.cpp \
     src/media/AudioCapture.cpp \
     src/media/AudioPlayer.cpp \
     src/media/AudioWaveform.cpp \
@@ -206,7 +210,9 @@ SOURCES += \
     src/plugin/NativeEffectRender.cpp \
     src/plugin/NativePlugin.cpp \
     src/plugin/PluginManager.cpp \
+    src/plugin/OfxHost.cpp \
     src/project/EffectPresets.cpp \
+    src/project/PsdImport.cpp \
     src/project/VegfxSerializer.cpp \
     src/project/VegfxMerge.cpp \
     src/model3d/AlembicReader.cpp \
@@ -355,6 +361,18 @@ DISTFILES += \
     ui/panels/README.md ui/panels/README.ru.md \
     ui/panels/README.ja.md ui/panels/README.zh.md \
     tests/README.md tests/README.ru.md tests/README.ja.md tests/README.zh.md \
+    tests/ofx/README.md tests/ofx/README.ru.md tests/ofx/README.ja.md tests/ofx/README.zh.md \
+    MARKDOWN/README.md MARKDOWN/README.ru.md MARKDOWN/README.ja.md MARKDOWN/README.zh.md \
+    SAMPLES/README.md SAMPLES/README.ru.md SAMPLES/README.ja.md SAMPLES/README.zh.md \
+    cmake/README.md cmake/README.ru.md cmake/README.ja.md cmake/README.zh.md \
+    docs/README.md docs/README.ru.md docs/README.ja.md docs/README.zh.md \
+    resources/README.md resources/README.ru.md resources/README.ja.md resources/README.zh.md \
+    resources/icons/layout/README.md resources/icons/layout/README.ru.md resources/icons/layout/README.ja.md resources/icons/layout/README.zh.md \
+    resources/icons/media/README.md resources/icons/media/README.ru.md resources/icons/media/README.ja.md resources/icons/media/README.zh.md \
+    src/README.md src/README.ru.md src/README.ja.md src/README.zh.md \
+    thirdparty/README.md thirdparty/README.ru.md thirdparty/README.ja.md thirdparty/README.zh.md \
+    tools/README.md tools/README.ru.md tools/README.ja.md tools/README.zh.md \
+    ui/README.md ui/README.ru.md ui/README.ja.md ui/README.zh.md \
     tools/validate_translations.py
 
 # Desktop deployment hints
@@ -370,6 +388,8 @@ unix:!macx {
 }
 
 INCLUDEPATH += $$PWD/thirdparty/vlc/include
+# The OpenFX headers (the API only): the OpenFX host includes them.
+INCLUDEPATH += $$PWD/thirdparty/openfx/include
 win32:LIBS += -lole32 -loleaut32 -lstrmiids
 macx:LIBS += -framework CoreAudio -framework CoreFoundation
 macx:QMAKE_INFO_PLIST = $$PWD/resources/macos/Info.plist

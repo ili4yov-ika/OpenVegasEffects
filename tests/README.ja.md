@@ -24,10 +24,14 @@
 リポジトリのルートから、MSVC 用の Qt で（他のキットも同様）：
 
 ```powershell
-cmake -S tests -B build/ci-local-test -DCMAKE_PREFIX_PATH=C:/Qt/6.9.3/msvc2022_64
-cmake --build build/ci-local-test --config Release --parallel
-ctest --test-dir build/ci-local-test -C Release --output-on-failure --timeout 120
+cmake -S tests -B build/Windows_MSVC-x64-Release-Tests -DCMAKE_PREFIX_PATH=C:/Qt/6.9.3/msvc2022_64
+cmake --build build/Windows_MSVC-x64-Release-Tests --config Release --parallel
+ctest --test-dir build/Windows_MSVC-x64-Release-Tests -C Release --output-on-failure --timeout 900
 ```
+
+Visual Studio の環境を読み込み、音を出さずに 3 つをまとめて実行するには
+`tools\msvc_build.cmd tests` を使います。ツリーはすべてのビルドと同じく
+`build/<OS>_<コンパイラー>-<アーキテクチャ>-<構成>-Tests` です。
 
 CTest はスイートを `offscreen` プラットフォームで実行します。CTest の下では
 `timeline_regression` がビルドの隣の `timeline_ctest.txt` にもログを書きます。標準出力は
@@ -40,7 +44,7 @@ offscreen では自動的にスキップされます。`windows` プラットフ
 
 ```powershell
 $env:QT_QPA_PLATFORM = 'windows'
-build/ci-local-test/Release/timeline_regression.exe nativeEffectsMoveWithTime everyShippedModuleRuns
+build/Windows_MSVC-x64-Release-Tests/Release/timeline_regression.exe nativeEffectsMoveWithTime everyShippedModuleRuns
 ```
 
 ### 一部のテストに必要なもの
@@ -476,6 +480,21 @@ PropertyManager を持つ `<Effects>` / `<BehaviorEffects>`）に書き込み、
 QDataStream、件数と ID）で確認し、最新を最後にした 5 件の最近使った項目と、カテゴリーの上に
 あるパネルの Favorites/Recents の行を確認します。
 
+## OpenFX プラグイン
+
+テストは素の C API で独自の OpenFX プラグインをビルドし（`tests/ofx/TestOfxPlugins.cpp`）、
+`build/.../ofx-plugins` にバンドルとして置きます：フィルター（Gain、Mode の選択肢、Tint の色、
+Keep Alpha、正規化された既定値を持つ Offset）とトランジション（Wipe）を含む OpenVegasTest と、
+describe で異常終了する OpenVegasCrash です。`ofx_describe_sandbox` は別プロセスでの記述を行います。
+`ofxPluginsAreListedAsEffectsAndTransitions` は `OFX_PLUGIN_PATH` からそれらを見つけ、仕様（grouping
+からのカテゴリ、パラメーターとグループ、FXID、Crash が含まれないこと）と 2 回目のスキャンでの
+プラグインキャッシュを確認します。`ofxEffectRendersThroughTheHost` はフィルターを直接およびショット内で
+描画し（インデックスまたはラベルによる選択肢、色、ブール値、乗算済みアルファ、左下原点からの
+ピクセルに換算された正規化既定値）、プラグインの FXID でショットを保存して開き直します。
+`ofxTransitionMixesBothClips` は Wipe を直接および 2 つのクリップ間で実行します。
+`ofxSandboxDescribesPlugins` はサンドボックスの記録をプロセス内のものと比較し、異常終了する
+プラグインが報告されるだけであることを確認します。
+
 ## Behavior、トラッキング、スタビライズ
 
 `simulatedBehaviorsMoveInTheWorld`（OpenGL、リファレンスの Gravity.hfpl）は落下する
@@ -518,6 +537,45 @@ AutomaticStabilizer と MotionLock を実行します：ホストはそれぞれ
 を、それぞれ 1 回の `layersEdited` として実行します。
 
 ## メディア、キャッシュ、プロキシ、プリレンダー
+
+Photoshop ドキュメント：`photoshopDocumentReadsLayers` はファイル形式の仕様どおりに
+ドキュメントを書き出し（`tests/PsdTestWriter.h`）、そのレイヤーを読み戻します。非圧縮、
+RLE、ZIP、予測付き ZIP のチャンネル、描画モードのキー、不透明度、グループ、クリッピング、
+ラスターマスクとベクトルマスク、Unicode の名前、露光量の調整レイヤー、PNG を埋め込んだ
+スマートオブジェクト、統合画像を確認します。`photoshopDocumentImportsAsCompositeShot` は
+それをコンポジットショットとして読み込み（上からのレイヤー順、グループの不透明度、Grade
+レイヤー、レイヤースタイルの光彩（外側）とドロップシャドウ、四隅で配置されたソースとしての
+スマートオブジェクトと Exposure Pro としての Camera Raw）、描画します。
+`photoshopSamplesImportByLayers` は `SAMPLES/vegfx_projects/project_*` の PSD（Photoshop で
+作成、git 外）を読み込み、粒子を平均で比べられるよう 8 x 8 ブロック単位で Photoshop 自身の統合画像と
+比較します（`psd-<名前>.png`、`psd-<名前>-photoshop.png`）。project_4 のドキュメントは、完全な Camera Raw
+の仕上げがかかった 29 レイヤーのドキュメントをソースとする 1 つのスマートオブジェクトです。そのドキュメントは
+すべてのレイヤーがロックされた独立したショットになり、Camera Raw は Photoshop の結果に合わせた LUT に
+なります（リファレンスのプラグインと OpenGL があればショットを比較し、なければエフェクトのないドキュメント
+だけを比較します）。
+`photoshopMasksFillsAndClippingImport` は、調整レイヤーのベクトルマスクが Grade レイヤーの Freehand
+マスクになること、新しい調整レイヤーの白いマスクはマスクにならないこと、ピクセルのないべた塗り
+レイヤーがベクトルマスクまたはラスターマスク（絶対パス・相対パスでの保存後も残る画像マスク
+`#psdmask:`）で切り抜かれた Plane になること、非表示のベースにクリッピングされたレイヤーが非表示に
+なること、白黒が Photoshop の式による LUT になることを確認します。`photoshopBlankFlattenedImage` は
+（「互換性を優先」なしで保存された）空の統合画像をドキュメントの画像とみなさないことを確認します。
+リファレンスのプラグインがあれば、埋め込みドキュメントは Photoshop の画像との差が 6 レベル以内に
+描画される場合にだけ分割されたままになります。
+`photoshopFlattenedImageTransparency` は統合画像の追加チャンネルがレイヤー数が負のときだけ透明度で
+あること（それ以外は保存された選択範囲）を、`photoshopCameraRawBeyondToneKeepsPixels` はトーン以外の
+Camera Raw 設定があると Photoshop がフィルターを適用したピクセルを保ち、その設定名を示すこと、
+ニュートラルな値は数えないことを確認します。`photoshopLayersSurviveSave` は絶対パスと相対パスで保存して
+開き直します。OpenGL とリファレンスのプラグインがあれば、`psdDropShadowFallsAwayFromTheLight`
+が光源の角度と Drop Shadow の角度の対応を、`psdCameraRawRendersWithExposurePro` が +0.5 EV で
+スマートオブジェクトのソースが明るくなることを確認します。`nativeLutReadsCubeFiles` はリファレンスの LUT
+エフェクトを、反転とチャンネル入れ替えの `.cube` でグラデーションに適用します（レンダーのたびにホストの
+ClearPersistentMessage、API +0x2a0 を呼びます）。
+
+`mediaPanelShowsPreviewsAsTheReference` はメディアパネルのサムネイル表示を確認します：名前と詳細行
+（「320 x 180 pixels」「00:00:05:00 @ 30fps」）付きの枠付きプレビュー、ワーカースレッドで読んだビデオの
+フレーム（`tests/data/preview.mp4`）のリストをリセットしない表示、見つからないファイルのプレースホルダー、ドキュメントの
+画像を持つコンポジットショットとして読み込まれた Photoshop ドキュメント。そのレイヤーのメディアは一覧にも
+件数にも含まれません（`media-previews.png`）。
 
 `mediaOverridesReinterpretFrames` は Media Properties の残りを確認します：30 fps のファイルの
 15 fps への上書き（ソースの時刻と長さ）、NTSC のレート、白を 235 に圧縮する Computer

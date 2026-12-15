@@ -24,10 +24,13 @@
 在仓库根目录下，使用 MSVC 版 Qt（其他套件同理）：
 
 ```powershell
-cmake -S tests -B build/ci-local-test -DCMAKE_PREFIX_PATH=C:/Qt/6.9.3/msvc2022_64
-cmake --build build/ci-local-test --config Release --parallel
-ctest --test-dir build/ci-local-test -C Release --output-on-failure --timeout 120
+cmake -S tests -B build/Windows_MSVC-x64-Release-Tests -DCMAKE_PREFIX_PATH=C:/Qt/6.9.3/msvc2022_64
+cmake --build build/Windows_MSVC-x64-Release-Tests --config Release --parallel
+ctest --test-dir build/Windows_MSVC-x64-Release-Tests -C Release --output-on-failure --timeout 900
 ```
+
+也可以加载 Visual Studio 环境并在无声音的情况下一步完成这三步：`tools\msvc_build.cmd tests`。
+与所有构建一样，构建树为 `build/<操作系统>_<编译器>-<架构>-<配置>-Tests`。
 
 CTest 在 `offscreen` 平台上运行测试套件。在 CTest 下，`timeline_regression` 还会把日志写入
 构建目录旁的 `timeline_ctest.txt`：它的标准输出不会进入 CTest 的日志，而该文件会指出是哪个
@@ -38,7 +41,7 @@ CTest 在 `offscreen` 平台上运行测试套件。在 CTest 下，`timeline_re
 
 ```powershell
 $env:QT_QPA_PLATFORM = 'windows'
-build/ci-local-test/Release/timeline_regression.exe nativeEffectsMoveWithTime everyShippedModuleRuns
+build/Windows_MSVC-x64-Release-Tests/Release/timeline_regression.exe nativeEffectsMoveWithTime everyShippedModuleRuns
 ```
 
 ### 部分测试的依赖
@@ -377,6 +380,18 @@ Layout 框：在字母落下的过程中，它就是没有逐字 Behavior 的同
 和 ID）检查 Effects 面板的收藏和最近使用，五个最近使用项中最新的在最后，以及面板中位于各分类之上
 的 Favorites/Recents 行。
 
+## OpenFX 插件
+
+测试用纯 C API 构建自己的 OpenFX 插件（`tests/ofx/TestOfxPlugins.cpp`），以包的形式放在
+`build/.../ofx-plugins`：OpenVegasTest 含一个滤镜（Gain、Mode 选项、Tint 颜色、Keep Alpha、
+带归一化默认值的 Offset）和一个转场（Wipe）；OpenVegasCrash 在 describe 时崩溃；
+`ofx_describe_sandbox` 在独立进程中描述插件。`ofxPluginsAreListedAsEffectsAndTransitions` 通过
+`OFX_PLUGIN_PATH` 找到它们，检查规格（来自 grouping 的类别、参数与分组、FXID、不含 Crash）以及
+第二次扫描时的插件缓存。`ofxEffectRendersThroughTheHost` 直接以及在镜头中渲染滤镜（按索引或标签的
+选项、颜色、布尔值、预乘 alpha、按左下原点换算为像素的归一化默认值），并以插件的 FXID 保存并重新打开
+镜头。`ofxTransitionMixesBothClips` 直接以及在两个剪辑之间运行 Wipe。`ofxSandboxDescribesPlugins`
+将沙盒的记录与进程内的记录比较，并确认崩溃的插件只会被报告。
+
 ## Behavior、跟踪与稳定
 
 `simulatedBehaviorsMoveInTheWorld`（OpenGL，参考程序的 Gravity.hfpl）把一个下落的平面设为一个
@@ -410,6 +425,35 @@ AutomaticStabilizer 和 MotionLock：宿主告诉每个特效它被放在了自�
 运动的关键帧），各为一次 `layersEdited` 步骤。
 
 ## 媒体、缓存、代理与预渲染
+
+Photoshop 文档：`photoshopDocumentReadsLayers` 按文件格式规范写出文档
+（`tests/PsdTestWriter.h`）并读回其图层：未压缩、RLE、ZIP 及带预测的 ZIP 通道，混合模式键、
+不透明度、组、剪贴、栅格与矢量蒙版、Unicode 名称、曝光度调整图层、嵌入 PNG 的智能对象以及
+合并图像。`photoshopDocumentImportsAsCompositeShot` 将其导入为合成镜头（图层自上而下、组的
+不透明度、Grade 图层、图层样式中的外发光与投影、按四角放置的源图作为智能对象，以及转为
+Exposure Pro 的 Camera Raw）并进行绘制。`photoshopSamplesImportByLayers` 导入
+`SAMPLES/vegfx_projects/project_*` 中的 PSD（由 Photoshop 制作，不在 git 中），并按 8 x 8 块与
+Photoshop 自身的合并图像比较，使胶片颗粒按平均值计入（`psd-<名称>.png`、`psd-<名称>-photoshop.png`）。
+project_4 的文档是一个智能对象，其源是一个带完整 Camera Raw 调色的 29 层文档：该文档成为独立的镜头，
+所有图层均被锁定，Camera Raw 成为按 Photoshop 结果拟合的 LUT（具备参考插件和 OpenGL 时比较该镜头；
+否则只比较不含效果的文档）。`photoshopMasksFillsAndClippingImport` 检查调整图层的矢量蒙版成为其 Grade
+图层的 Freehand 蒙版，新调整图层的白色蒙版不成为蒙版，无像素的纯色填充图层成为由矢量蒙版或栅格蒙版
+（一个图像蒙版 `#psdmask:`，以绝对和相对路径保存后仍保留）裁剪的 Plane，剪贴到隐藏基底的图层被隐藏，
+黑白按 Photoshop 的公式成为 LUT；`photoshopBlankFlattenedImage` 检查空白合并图像（未启用“最大兼容”
+保存）不被当作文档的图像。具备参考插件时，嵌入文档仅当绘制结果与 Photoshop 图像相差在 6 级以内时才保持
+拆分。`photoshopFlattenedImageTransparency` 检查合并图像的额外通道仅在图层数
+为负时才是其透明度（否则是存储的选区），`photoshopCameraRawBeyondToneKeepsPixels` 检查超出色调控件的
+Camera Raw 会保留 Photoshop 滤镜处理后的像素并列出这些设置，而中性值不计入。
+`photoshopLayersSurviveSave` 以绝对路径和相对路径保存并重新打开。具备 OpenGL 和参考插件时，
+`psdDropShadowFallsAwayFromTheLight` 检查光源角度到 Drop Shadow 角度的换算，
+`psdCameraRawRendersWithExposurePro` 检查 +0.5 EV 会提亮智能对象的源图。`nativeLutReadsCubeFiles`
+用反相和交换通道的 `.cube` 在渐变上运行参考程序的 LUT 效果（它在每次渲染时调用宿主的
+ClearPersistentMessage，API +0x2a0）。
+
+`mediaPanelShowsPreviewsAsTheReference` 检查媒体面板的缩略图视图：带名称和详细行
+（“320 x 180 pixels”“00:00:05:00 @ 30fps”）的带框预览、在工作线程中读取视频帧
+（`tests/data/preview.mp4`）后保留列表状态、文件缺失时的占位图，以及作为合成镜头并显示文档图片的已导入 Photoshop 文档，
+其图层的媒体既不列出也不计数（`media-previews.png`）。
 
 `mediaOverridesReinterpretFrames` 检查 Media Properties 的其余部分：把 30 fps 文件覆盖为 15 fps
 （源时间和长度）、NTSC 帧率、把白色压缩到 235 的 Computer（Full）、对 HD 强制使用 Rec. 601 矩阵、

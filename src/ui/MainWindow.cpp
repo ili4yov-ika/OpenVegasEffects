@@ -36,6 +36,7 @@
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QScreen>
+#include <QCheckBox>
 #include <QPushButton>
 #include <QLabel>
 #include <QSet>
@@ -49,6 +50,7 @@
 #include <QUuid>
 
 #include <algorithm>
+#include <optional>
 #include <cstring>
 #include <limits>
 
@@ -78,7 +80,9 @@
 #include "media/VideoProbe.h"
 #include "license/LicenseManager.h"
 #include "media/ExrImage.h"
+#include "media/PsdDocument.h"
 #include "project/EffectPresets.h"
+#include "project/PsdImport.h"
 #include "project/VegfxSerializer.h"
 #include "plugin/NativeEffectRender.h"
 #include "ui/AboutDialog.h"
@@ -254,8 +258,17 @@ void giveBottomDockTheCorners(QMainWindow* window)
 constexpr int kLayoutStateVersion = 4;
 const char kUntitledDocument[] = QT_TRANSLATE_NOOP("openvegas::ui::MainWindow", "Untitled Project");
 
-const char kMediaPatterns[] =
-    "*.mp4 *.mov *.avi *.mkv *.webm *.png *.jpg *.jpeg *.bmp *.tga *.exr *.dpx";
+// Every video, still (Photoshop documents among them) and sound format the
+// media manager takes, from its own lists so the two cannot drift apart.
+QString mediaPatterns()
+{
+    QStringList patterns;
+    for (const QStringList* list : {&media::videoFileExtensions(), &media::imageFileExtensions(),
+                                    &media::audioFileExtensions()})
+        for (const QString& extension : *list) patterns.append(QStringLiteral("*.%1").arg(extension));
+    patterns.removeDuplicates();
+    return patterns.join(QLatin1Char(' '));
+}
 
 // Filter for the single Import command. The reference keeps a second command
 // of its own for 3D models; here there is one Import, so its filter has to
@@ -274,7 +287,7 @@ QString importFileFilter()
         modelPatterns.append(QStringLiteral("*.%1").arg(extension));
     }
     const QString models = modelPatterns.join(QLatin1Char(' '));
-    const QString media = QLatin1String(kMediaPatterns);
+    const QString media = mediaPatterns();
 
     QStringList filters;
     filters.append(QCoreApplication::translate("openvegas::ui::MainWindow",
@@ -282,6 +295,8 @@ QString importFileFilter()
                        .arg(media, models));
     filters.append(QCoreApplication::translate("openvegas::ui::MainWindow", "Media Files (%1)")
                        .arg(media));
+    filters.append(QCoreApplication::translate("openvegas::ui::MainWindow", "Photoshop Documents (%1)")
+                       .arg(QStringLiteral("*.psd *.psb")));
     // The per-format model entries come from the reference's own filter string
     // (1412d0000) rather than being restated here, so the list a user scrolls
     // reads exactly as the original's does.
@@ -1728,7 +1743,8 @@ void MainWindow::buildTransportToolbar()
 
     auto* logo = new QToolButton(main);
     logo->setObjectName(QStringLiteral("toolButtonLogo"));
-    logo->setIcon(QIcon(QStringLiteral(":/icons/logo.png")));
+    // The project file's icon (resources/icons/iconfile.svg).
+    logo->setIcon(QIcon(QStringLiteral(":/icons/project-file.svg")));
     logo->setToolTip(tr("Start"));
     logo->setAutoRaise(true);
     connect(logo, &QToolButton::clicked, this, [this] {
@@ -3098,6 +3114,35 @@ void MainWindow::importFiles(const QStringList& files)
             }) == QMessageBox::Yes;
     }
     QSet<QString> importedSequences;
+    QStringList photoshopNotes;
+    // Photoshop documents: asked for each how it comes in, or once for all
+    // of them when the answer is to hold for the rest.
+    const int photoshopCount = int(std::count_if(files.cbegin(), files.cend(),
+                                                 [](const QString& f) { return media::isPsdFile(f); }));
+    std::optional<PhotoshopImport> photoshopForAll;
+    const auto askPhotoshopImport = [&](const QString& file) -> std::optional<PhotoshopImport> {
+        if (photoshopForAll) return photoshopForAll;
+        QMessageBox box(QMessageBox::Question, tr("Import Photoshop Document"),
+                        tr("How should \"%1\" be imported?").arg(QFileInfo(file).fileName()),
+                        QMessageBox::NoButton, this);
+        box.setInformativeText(tr("As one composite shot, its layers come in as a shot of their own, "
+                                  "placed as one layer. As separate layers, they go straight onto the "
+                                  "shot in front. As one image, the document is flattened."));
+        QPushButton* shot = box.addButton(tr("As One Composite Shot"), QMessageBox::AcceptRole);
+        QPushButton* layers = box.addButton(tr("As Separate Layers"), QMessageBox::AcceptRole);
+        QPushButton* flat = box.addButton(tr("As One Image"), QMessageBox::AcceptRole);
+        box.addButton(QMessageBox::Cancel);
+        box.setDefaultButton(shot);
+        if (photoshopCount > 1)
+            box.setCheckBox(new QCheckBox(tr("Import the other Photoshop documents the same way"), &box));
+        box.exec();
+        std::optional<PhotoshopImport> kind;
+        if (box.clickedButton() == shot) kind = PhotoshopImport::CompositeShot;
+        else if (box.clickedButton() == layers) kind = PhotoshopImport::Layers;
+        else if (box.clickedButton() == flat) kind = PhotoshopImport::FlattenedImage;
+        if (kind && box.checkBox() && box.checkBox()->isChecked()) photoshopForAll = kind;
+        return kind;
+    };
     const double sequenceRate = m_composition->fpsDenominator() > 0
         ? double(m_composition->fpsNumerator()) / m_composition->fpsDenominator() : 30.0;
     for (const QString& file : files) {
@@ -3142,6 +3187,16 @@ void MainWindow::importFiles(const QStringList& files)
             }
             continue;
         }
+        if (media::isPsdFile(file)) {
+            const auto kind = askPhotoshopImport(file);
+            if (!kind) continue;                                  // cancelled
+            if (*kind != PhotoshopImport::FlattenedImage
+                && importPhotoshopLayers(file, cursor, &photoshopNotes, *kind)) {
+                ++imported;
+                continue;
+            }
+            // Flattened: an image like any other, below.
+        }
         const core::Result r = m_mediaManager->importFile(file);
         if (r.isFailure()) {
             OV_LOG_WARN(QStringLiteral("Import failed for %1: %2").arg(file, r.message()));
@@ -3173,6 +3228,102 @@ void MainWindow::importFiles(const QStringList& files)
     }
     statusBar()->showMessage(summary);
     requestRenderFrame();
+    if (!photoshopNotes.isEmpty()) {
+        for (const QString& note : photoshopNotes) OV_LOG_INFO(QStringLiteral("Photoshop import: ") + note);
+        showPrompt(this, QStringLiteral("PsdImportNotes"), QMessageBox::Information, tr("Import"),
+                   tr("Some parts of the Photoshop document could not be carried over:\n\n%1")
+                       .arg(photoshopNotes.join(QLatin1Char('\n'))),
+                   QMessageBox::Ok, QMessageBox::Ok);
+    }
+}
+
+bool MainWindow::importPhotoshopLayers(const QString& file, double& cursor, QStringList* notes,
+                                       PhotoshopImport kind)
+{
+    if (!m_rootComposition || !m_composition || !m_mediaManager) return false;
+    project::PsdImportOptions options;
+    options.fpsNumerator = m_composition->fpsNumerator();
+    options.fpsDenominator = qMax(1, m_composition->fpsDenominator());
+    options.durationSeconds = app::Settings::compositeShotDefaultDurationSeconds();
+    options.audioSampleRate = m_composition->audioSampleRate();
+    // A Camera Raw look is fitted to the embedded document as this renderer
+    // draws it.
+    const std::shared_ptr<media::MediaManager> media = m_mediaManager;
+    options.renderShot = [media](const std::shared_ptr<composition::Composition>& shot) {
+        return render::renderCompositionFrame(shot, media, 0.0);
+    };
+    plugin::PluginManager* plugins = m_owner ? m_owner->pluginManager() : nullptr;
+    const project::EffectSpecLookup specOf = [plugins](const QString& identifier) {
+        return plugins ? plugins->spec(plugin::PluginId(identifier)) : plugin::EffectSpec();
+    };
+    const project::PsdImportResult result =
+        project::importPsdComposition(file, *m_mediaManager, specOf, options);
+    if (!result.error.isEmpty())
+        OV_LOG_WARN(QStringLiteral("Photoshop import failed for %1: %2").arg(file, result.error));
+    if (!result.shot || result.layerCount == 0) return false;
+    const std::shared_ptr<composition::Composition> shot = result.shot;
+    // Names of their own among the project's shots: the documents embedded
+    // in it (split into their layers) first, then the document's - unless
+    // its layers go straight onto the shot in front.
+    QStringList names;
+    for (const auto& existing : allProjectShots()) names.append(existing->name());
+    QVector<std::shared_ptr<composition::Composition>> added = result.nestedShots;
+    if (kind != PhotoshopImport::Layers) added.append(shot);
+    for (const auto& each : added) {
+        const QString base = each->name();
+        for (int n = 2; names.contains(each->name()); ++n) each->setName(QStringLiteral("%1 %2").arg(base).arg(n));
+        names.append(each->name());
+        m_rootComposition->addCompositeShot(each);
+    }
+    for (const QString& note : result.notes)
+        notes->append(QStringLiteral("%1 - %2").arg(QFileInfo(file).fileName(), note));
+
+    if (kind == PhotoshopImport::Layers) {
+        // The document centred in the shot in front: transforms are already
+        // from the centre; masks, in pixels, move by the difference of the
+        // two sizes, and a Plane without masks keeps to the document's frame.
+        const QPointF offset((m_composition->displaySize().width() - shot->displaySize().width()) / 2.0,
+                             (m_composition->displaySize().height() - shot->displaySize().height()) / 2.0);
+        const QVector<composition::Layer> layers = shot->layers();
+        for (int k = int(layers.size()) - 1; k >= 0; --k) {   // bottom first, each on top
+            composition::Layer layer = layers.at(k);
+            for (composition::Clip& clip : layer.clips) clip.startSeconds += cursor;
+            for (composition::LayerMask& mask : layer.masks) {
+                mask.bounds.translate(offset);
+                for (QPointF& point : mask.points) point += offset;
+            }
+            if (layer.kind == composition::LayerKind::Plane && layer.masks.isEmpty()
+                && shot->displaySize() != m_composition->displaySize()) {
+                composition::LayerMask frame;
+                frame.name = tr("Document Frame");
+                frame.bounds = QRectF(offset, QSizeF(shot->displaySize()));
+                layer.masks.append(frame);
+            }
+            m_composition->insertLayer(0, layer);
+        }
+        const double length = shot->durationSeconds();
+        if (m_composition->durationSeconds() < cursor + length) m_composition->setDurationSeconds(cursor + length);
+        cursor += length;
+        projectShotsChanged();
+        return true;
+    }
+
+    composition::Clip clip;
+    clip.mediaId = core::Identifier(QStringLiteral("composition:") + shot->id().value());
+    clip.nestedCompositionId = shot->id();
+    clip.nestedComposition = shot;
+    clip.startSeconds = cursor;
+    clip.durationSeconds = shot->durationSeconds();
+    composition::Layer layer;
+    layer.name = shot->name();
+    layer.kind = composition::LayerKind::Media;
+    layer.clips.append(clip);
+    m_composition->insertLayer(0, layer);         // on top, as a new layer goes
+    if (m_composition->durationSeconds() < cursor + clip.durationSeconds)
+        m_composition->setDurationSeconds(cursor + clip.durationSeconds);
+    cursor += clip.durationSeconds;
+    projectShotsChanged();
+    return true;
 }
 
 void MainWindow::onAddTextLayer(const QString& text, int fontSize)
@@ -4580,6 +4731,39 @@ QVector<std::shared_ptr<composition::Composition>> MainWindow::allProjectShots()
     return shots;
 }
 
+namespace {
+// The Photoshop document a shot was imported from: the one every picture of
+// its layers comes from - for a shot whose layer nests an embedded
+// document's shot, that document's parent. Empty for any other shot.
+QString photoshopDocumentOf(const composition::Composition& shot, const media::MediaManager& media, int depth = 0)
+{
+    if (depth > 8) return {};
+    QString document;
+    for (const composition::Layer& layer : shot.layers()) {
+        for (const composition::Clip& clip : layer.clips) {
+            QString part;
+            if (clip.nestedComposition) {
+                const QString inner = photoshopDocumentOf(*clip.nestedComposition, media, depth + 1);
+                const qsizetype at = inner.lastIndexOf(QLatin1String(media::kPsdSourceMarker));
+                if (at < 0) return {};
+                part = inner.left(at);
+            } else if (clip.mediaId.isValid()) {
+                const QString path = media.assetById(clip.mediaId).filePath();
+                if (!media::isPsdMarkerPath(path)) return {};
+                part = path.contains(QLatin1String(media::kPsdLayerMarker))
+                    ? media::psdDocumentOfPath(path)
+                    : path.left(path.lastIndexOf(QLatin1String(media::kPsdSourceMarker)));
+            } else {
+                continue;                               // a Grade layer
+            }
+            if (document.isEmpty()) document = part;
+            else if (document != part) return {};
+        }
+    }
+    return document;
+}
+} // namespace
+
 void MainWindow::refreshCompositeShotList()
 {
     if (!m_mediaPanel) return;
@@ -4593,6 +4777,9 @@ void MainWindow::refreshCompositeShotList()
         entry.durationSeconds = shot->durationSeconds();
         entry.primary = shot->isPrimary();
         entry.open = m_openCompositions.contains(shot);
+        // A shot of a Photoshop document shows the document's picture.
+        if (m_mediaManager && shot != m_rootComposition)
+            entry.previewPath = photoshopDocumentOf(*shot, *m_mediaManager);
         entries.append(entry);
     }
     m_mediaPanel->setCompositeShots(entries);
@@ -5505,8 +5692,8 @@ void MainWindow::onLayoutRotate(int degrees)
 bool MainWindow::confirmDiscard()
 {
     const QMessageBox::StandardButton btn = QMessageBox::question(
-        this, QStringLiteral("Unsaved Changes"),
-        QStringLiteral("The current project has unsaved changes. Discard them?"),
+        this, tr("Unsaved Changes"),
+        tr("The current project has unsaved changes. Discard them?"),
         QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel);
     return btn == QMessageBox::Yes;
 }

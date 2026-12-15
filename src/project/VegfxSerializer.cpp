@@ -13,6 +13,7 @@
 
 #include "composition/KeyFrame.h"
 #include "composition/TextStyle.h"
+#include "media/PsdDocument.h"
 #include "project/NativeEffectCatalog.h"
 #include "project/VegfxMerge.h"
 #include <QTextStream>
@@ -1978,7 +1979,8 @@ bool readClipsExtension(const QDomElement& wrapper, composition::Layer* layer)
 }
 
 void appendMasksExtension(QDomDocument& doc, QDomElement& wrapper,
-                          const QVector<composition::LayerMask>& masks)
+                          const QVector<composition::LayerMask>& masks,
+                          const std::function<QString(const QString&)>& storedPath)
 {
     if (masks.isEmpty()) return;
     QDomElement root = doc.createElement(QStringLiteral("OpenVegasMasks"));
@@ -1997,6 +1999,13 @@ void appendMasksExtension(QDomDocument& doc, QDomElement& wrapper,
         node.setAttribute(QStringLiteral("Opacity"), mask.opacity);
         node.setAttribute(QStringLiteral("Feather"), mask.feather);
         node.setAttribute(QStringLiteral("Expansion"), mask.expansion);
+        if (!mask.imagePath.isEmpty()) {
+            // The file as media files are stored (relative when asked), the
+            // part of it (a Photoshop layer's mask) apart.
+            const QString file = media::psdFileOfPath(mask.imagePath);
+            node.setAttribute(QStringLiteral("ImageFile"), storedPath ? storedPath(file) : file);
+            node.setAttribute(QStringLiteral("ImagePart"), mask.imagePath.mid(file.size()));
+        }
         for (const QPointF& point : mask.points) {
             QDomElement pointNode = doc.createElement(QStringLiteral("Point"));
             pointNode.setAttribute(QStringLiteral("X"), point.x());
@@ -2022,7 +2031,10 @@ void readMasksExtension(const QDomElement& wrapper, composition::Layer* layer)
         mask.name = node.attribute(QStringLiteral("Name"), QStringLiteral("Mask"));
         mask.shape = static_cast<composition::MaskShape>(qBound(0,
             node.attribute(QStringLiteral("Shape")).toInt(),
-            int(composition::MaskShape::Freehand)));
+            int(composition::MaskShape::Image)));
+        // Resolved against the project's folder once the project is read.
+        const QString imageFile = node.attribute(QStringLiteral("ImageFile"));
+        if (!imageFile.isEmpty()) mask.imagePath = imageFile + node.attribute(QStringLiteral("ImagePart"));
         mask.bounds = QRectF(node.attribute(QStringLiteral("X")).toDouble(),
                              node.attribute(QStringLiteral("Y")).toDouble(),
                              node.attribute(QStringLiteral("Width")).toDouble(),
@@ -3015,10 +3027,13 @@ static core::Result loadProjectImpl(const QString& filePath,
             continue;
         }
         QString filename = elemText(a, QStringLiteral("Filename"));
+        // A layer (or smart object source) of a Photoshop document: the
+        // document is the Filename, the part of it this port's own element.
+        const QString psdPart = elemText(a, QStringLiteral("OpenVegasPsdPart"));
         if (!filename.isEmpty()) {
             const QString stored = QDir::cleanPath(filename);
             bool relinked = false;
-            filename = resolveAssetPath(stored, projectDir, &relinked);
+            filename = resolveAssetPath(stored, projectDir, &relinked) + psdPart;
             if (relinked) {
                 OV_LOG_INFO(QStringLiteral("VEGFX media relinked beside the project: %1 -> %2")
                                 .arg(stored, filename));
@@ -3053,6 +3068,8 @@ static core::Result loadProjectImpl(const QString& filePath,
                 // alone stays the single image it is.
                 resolvedMediaPaths.insert(stored + QLatin1String(media::kImageSequenceMarker),
                                           filename);
+            } else if (!psdPart.isEmpty()) {
+                resolvedMediaPaths.insert(stored + psdPart, filename);
             } else {
                 resolvedMediaPaths.insert(stored, filename);
             }
@@ -3279,6 +3296,14 @@ static core::Result loadProjectImpl(const QString& filePath,
             for (auto& clip : layer.clips) {
                 resolveId(clip.mediaId);
                 if (clip.nestedComposition) resolveClipPaths(clip.nestedComposition.get());
+            }
+            // Picture masks: relative files against the project's folder,
+            // missing ones looked for beside it like media.
+            for (auto& mask : layer.masks) {
+                if (mask.imagePath.isEmpty()) continue;
+                const QString file = media::psdFileOfPath(mask.imagePath);
+                const QString part = mask.imagePath.mid(file.size());
+                mask.imagePath = resolveAssetPath(QDir::cleanPath(file), projectDir, nullptr) + part;
             }
         }
     };
@@ -3790,7 +3815,7 @@ static QDomDocument projectDocument(const QString& filePath,
                     return bool(c.nestedComposition) || c.nestedCompositionId.isValid();
                 });
             if (written.sliceOf.isEmpty()) appendClipsExtension(doc, wrapper, layer.clips, hasNestedClip);
-            appendMasksExtension(doc, wrapper, layer.masks);
+            appendMasksExtension(doc, wrapper, layer.masks, storedPath);
             appendMotionTracksExtension(doc, wrapper, layer.motionTracks);
 
             QDomElement named = doc.createElement(QStringLiteral("LayerBase"));
@@ -4038,6 +4063,10 @@ static QDomDocument projectDocument(const QString& filePath,
         const bool sequence = recorded.isImageSequence();
         addText(doc, m, QStringLiteral("Filename"),
                 storedPath(recorded.isValid() ? recorded.sourcePath() : path));
+        // One layer of a Photoshop document: the reference opens the
+        // document itself, flattened; this port the layer again.
+        if (media::isPsdMarkerPath(path))
+            addText(doc, m, QStringLiteral("OpenVegasPsdPart"), path.mid(media::psdFileOfPath(path).size()));
         if (mediaAsset) {
             addText(doc, m, QStringLiteral("IsImageSequence"),
                     sequence ? QStringLiteral("1") : QStringLiteral("0"));

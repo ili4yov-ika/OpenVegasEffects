@@ -24,10 +24,12 @@
 
 #include "core/Identifier.h"
 #include "core/Log.h"
+#include "media/PsdDocument.h"
 #include "composition/TextStyle.h"
 #include "composition/Transition.h"
 #include "plugin/EffectRender.h"
 #include "plugin/NativeEffectRender.h"
+#include "plugin/OfxHost.h"
 #include "render/LayerGeometry.h"
 #include "render/TextGeometry.h"
 #include "render/TextRender.h"
@@ -344,7 +346,8 @@ QImage RenderWorker::loadImageMedia(const core::Identifier& mediaId) const
     if (m_mediaManager) {
         const media::MediaAsset asset = m_mediaManager->assetById(mediaId);
         if (asset.kind() == media::MediaKind::Image) {
-            img.load(asset.filePath());
+            // Photoshop layers and documents too (media/PsdDocument).
+            img = media::readStillImage(asset.filePath());
         }
     }
     m_imageCache.insert(key, img);
@@ -1091,6 +1094,10 @@ void RenderWorker::applyClipEffects(QImage& image, const composition::Clip& clip
         // A module blurring motion reads its keyframed values between frames.
         plugin::NativeFrameTime at = time;
         at.valueAt = [&fx](int index, double when) { return fx.parameterAtTime(index, when).toString(); };
+        // An OpenFX plug-in gets an instance of its own on every clip.
+        if (owner && plugin::isOfxPlugin(fx.pluginId)) {
+            at.instanceKey = nativeInstanceKey(owner->id, clipIndex, int(effectIndex));
+        }
         if (owner && plugin::nativeEffectAnalysesOwnLayer(fx.pluginId)) {
             // Drawn from the instance's data (NativeInstanceHost keeps it in
             // the effect); without any yet, the module draws the frame as it is.
@@ -1173,6 +1180,25 @@ double RenderWorker::applyClipBehaviors(QImage& image,
     return opacity;
 }
 
+namespace {
+// The pictures of picture masks (a Photoshop layer's masks), read once:
+// working one out decodes the layer's mask channels.
+QImage maskPicture(const QString& path)
+{
+    static QMutex mutex;
+    static QCache<QString, QImage> pictures(8);
+    {
+        QMutexLocker lock(&mutex);
+        if (const QImage* cached = pictures.object(path)) return *cached;
+    }
+    QImage picture = media::readStillImage(path);
+    if (!picture.isNull()) picture = picture.convertToFormat(QImage::Format_RGBA8888);
+    QMutexLocker lock(&mutex);
+    pictures.insert(path, new QImage(picture));
+    return picture;
+}
+} // namespace
+
 void RenderWorker::applyLayerMasks(QImage& image, const composition::Layer& layer) const
 {
     QVector<composition::LayerMask> masks;
@@ -1191,6 +1217,31 @@ void RenderWorker::applyLayerMasks(QImage& image, const composition::Layer& laye
     for (const auto& mask : masks) {
         QRectF bounds(mask.bounds.x() * sx, mask.bounds.y() * sy,
                       mask.bounds.width() * sx, mask.bounds.height() * sy);
+        if (mask.shape == composition::MaskShape::Image) {
+            // The picture's alpha over its bounds; nothing shows outside.
+            const QImage picture = maskPicture(mask.imagePath);
+            if (picture.isNull()) continue;
+            QImage piece(alpha.size(), QImage::Format_RGBA8888);
+            piece.fill(Qt::transparent);
+            {
+                QPainter painter(&piece);
+                painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
+                painter.drawImage(bounds, picture);
+            }
+            if (mask.inverted) {
+                for (int y = 0; y < piece.height(); ++y) {
+                    uchar* row = piece.scanLine(y);
+                    for (int x = 0; x < piece.width(); ++x) {
+                        row[x * 4] = row[x * 4 + 1] = row[x * 4 + 2] = 255;
+                        row[x * 4 + 3] = uchar(255 - row[x * 4 + 3]);
+                    }
+                }
+            }
+            maskPainter.setOpacity(qBound(0.0, mask.opacity, 1.0));
+            maskPainter.drawImage(QPoint(0, 0), piece);
+            maskPainter.setOpacity(1.0);
+            continue;
+        }
         bounds.adjust(-mask.expansion * sx, -mask.expansion * sy,
                       mask.expansion * sx, mask.expansion * sy);
         QPainterPath path;
@@ -2348,11 +2399,15 @@ QImage RenderWorker::renderFrameImage(double timeSeconds, const QSize& size, boo
             transitionTime.transitionCut = window.end > window.start
                 ? float((window.cut - window.start) / (window.end - window.start)) : 0.0f;
             QImage mixed;
-            if (!withEffects
-                || !plugin::nativeVideoTransitionRenderingVerified(effect.pluginId)
-                || !plugin::applyNativeVideoTransition(mixed, from, to, progress,
-                                                       effect.pluginId, values,
-                                                       transitionTime)) {
+            const bool rendered = withEffects
+                && (plugin::isOfxPlugin(effect.pluginId)
+                        ? plugin::applyOfxTransition(mixed, from, to, progress, effect.pluginId,
+                                                     values, transitionTime)
+                        : plugin::nativeVideoTransitionRenderingVerified(effect.pluginId)
+                              && plugin::applyNativeVideoTransition(mixed, from, to, progress,
+                                                                    effect.pluginId, values,
+                                                                    transitionTime));
+            if (!rendered) {
                 // Effects disabled by the quality profile, or a module this
                 // build cannot run: keep the cut soft with a plain dissolve.
                 mixed = dissolveImages(from, to, progress);
@@ -2713,13 +2768,17 @@ QImage RenderWorker::renderFrameImage(double timeSeconds, const QSize& size, boo
                     continue;
                 }
                 if (withEffects) {
-                    if (layer.masks.isEmpty()) {
+                    // Its opacity mixes the graded picture with the one below,
+                    // as its masks limit where it grades.
+                    const double gradeOpacity = layer.transform.opacityAt(frameNo, layer.opacity);
+                    if (layer.masks.isEmpty() && gradeOpacity >= 1.0) {
                         applyClipEffects(out, clip, frameNo);
-                    } else {
+                    } else if (gradeOpacity > 0.0) {
                         QImage graded = out;
                         applyClipEffects(graded, clip, frameNo);
                         applyLayerMasks(graded, layer);
                         QPainter painter(&out);
+                        painter.setOpacity(qMin(1.0, gradeOpacity));
                         painter.drawImage(QPoint(0, 0), graded);
                     }
                 }

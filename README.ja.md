@@ -1,4 +1,4 @@
-# OpenVegas Effects
+<h1 align="center">OpenVegas Effects</h1>
 
 <p align="center">
   <a href="README.md">English</a> |
@@ -6,6 +6,8 @@
   <a href="README.ja.md">日本語</a> |
   <a href="README.ru.md">Русский</a>
 </p>
+
+[![CI](https://github.com/ili4yov-ika/OpenVegasEffects/actions/workflows/ci.yml/badge.svg)](https://github.com/ili4yov-ika/OpenVegas/actions/workflows/ci.yml)
 
 ![メイン画面](docs/main_ui.png)
 
@@ -34,9 +36,11 @@
 | プロジェクト：リファレンスの `.vegfx` 形式（読み込みと書き出し）、相対パス、自動保存と復元 | 完了 |
 | タイムライン：コンポジットショット、タブで開くネストショット、2D／3D レイヤー、クリップ、スライスとレートストレッチ、キーフレームと値グラフ、トランジション | 完了 |
 | VEGAS Effects のネイティブ `.hfpl` プラグイン：321 モジュールすべてが動作（2D エフェクト 241、Behavior 43、オーディオエフェクト 16、ビデオトランジション 15、Geometry 4、オーディオトランジション 2）。コントロール、ビューアー上の独自 UI、`.hfpr` プリセット | 完了 |
+| OpenFX プラグイン：OpenFX 1.4 ホスト（`OFX_PLUGIN_PATH`、`Common Files\OFX\Plugins`）、エフェクトパネルのフィルターとトランジション、プラグインキャッシュと別プロセスでの記述、リファレンスの FXID による `.vegfx` への保存 | 完了（市販プラグインでは未確認） |
 | テキストレイヤー：スタイル、3D 押し出し、文字単位の Behavior、Text パネル | 完了 |
 | 3D：モデル（OBJ、スキンとブレンドシェイプ付き FBX、glTF、3DS、LWO、Alembic は任意）、カメラ、ライト、影、ピクセル単位の深度 | 完了 |
 | マスク、モーショントラッキング（MotionTrack）、スタビライズ | 完了 |
+| Photoshop ドキュメント（`.psd`、`.psb`）のレイヤー単位の読み込み：描画モード、グループ、マスク、クリッピング、レイヤースタイル、調整レイヤー、Camera Raw とぼかし（ガウス）のスマートフィルターを編集可能なエフェクトとして持つスマートオブジェクト。ソースが Photoshop ドキュメントのスマートオブジェクトは、レイヤーがロックされたそのドキュメント自身のショットになり、トーンカーブと Camera Raw の仕上げは LUT になります（分割すると描画が異なる場合はピクセルのまま）。ベクトルマスクはマスクに、ラスターマスクとクリッピングは画像マスクに、べた塗りレイヤー、白黒も LUT に。読み込み時に 1 つのコンポジットショット、個別のレイヤー、統合した 1 つの画像から選べます | 完了 |
 | オーバーレイと縮小プレビューを備えたビューアー、360 ビューアー、Layer・Trimmer・Layout パネル | 完了 |
 | オーディオ：libVLC による再生、マスターミックス、Audio Meters、ネイティブオーディオエフェクトのリアルタイム処理、ボイスオーバー録音 | Windows で完了 |
 | エクスポート：FFmpeg によるビデオ、連番画像、オーディオ、エクスポートキューとプリセット、OpenEXR（任意） | 完了 |
@@ -66,6 +70,9 @@
 ---
 
 ## ビルドと実行
+
+クローン後、リポジトリのルートで `git submodule update --init thirdparty/openfx` を実行してください。
+アプリとテストの両方で、このサブモジュールの OpenFX ヘッダーを使用します。
 
 **Qt 6.8+** が必要です（Core/Gui/Widgets/OpenGLWidgets/Sql/Svg/Xml、翻訳には
 LinguistTools）。Qt WebEngine は不要です。Windows でファイルが使用中のためリンクに失敗
@@ -128,12 +135,20 @@ Windows では qmake が Qt Creator のビルドステップ用に最新の `Mak
 
 [`CMakePresets.json`](CMakePresets.json) のプリセットが IDE 共通の唯一の設定元です：
 
+すべてのビルドは `build/<OS>_<コンパイラー>-<アーキテクチャ>-<構成>/` に置かれます：
+
 | プリセット | ツールチェーン | ディレクトリ |
 |------------|----------------|--------------|
-| `windows-msvc-debug` | MSVC v143（VS 2022）+ Qt `msvc2022_64` | `build/Windows_MSVC-x64/` |
-| `windows-msvc-release` | 同上、RelWithDebInfo | `build/Windows_MSVC-x64-Release/` |
-| `windows-mingw-debug` / `-release` | MinGW GCC + Qt `mingw_64` | `build/Windows_MinGW-x64/` |
-| `linux-debug` / `-release`、`macos-debug` / `-release` | システムのコンパイラー + Ninja | `build/linux/`、`build/macos/` |
+| `windows-msvc-debug` / `-release` | MSVC v143（VS 2022）+ Qt `msvc2022_64`。Release は RelWithDebInfo | `build/Windows_MSVC-x64-Debug/`、`build/Windows_MSVC-x64-Release/` |
+| `windows-mingw-debug` / `-release` | MinGW GCC + Qt `mingw_64` | `build/Windows_MinGW-x64-Debug/`、`-Release/` |
+| `windows-llvm-debug` / `-release` | LLVM-MinGW Clang + Qt `llvm-mingw_64` | `build/Windows_LLVM-x64-Debug/`、`-Release/` |
+| `linux-debug` / `-release` | GCC + システムの Qt | `build/Linux_GCC-x64-Debug/`、`-Release/` |
+| `linux-llvm-debug` / `-release` | Clang + システムの Qt | `build/Linux_LLVM-x64-Debug/`、`-Release/` |
+| `macos-debug` / `-release`、`macos-x64-debug` / `-release` | Apple Clang、Apple シリコン / Intel | `build/macOS_LLVM-arm64-Debug/`、`build/macOS_LLVM-x64-Debug/` など |
+
+そのほか：回帰テストは `build/Windows_MSVC-x64-Release-Tests/`（[`tests/`](tests/)）、インストーラーの
+ステージングは `build/Windows_MSVC-x64-Release-Installer/`、Qt Creator の qmake ビルドは
+`build/Windows_MSVC-x64-Debug-qmake/` などです。
 
 **x64 Native Tools Command Prompt for VS 2022** ウィンドウから：
 
@@ -171,7 +186,10 @@ cmake --build build -j 8
 します（`.deb` は dpkg-buildpackage、`.rpm` は rpmbuild）。パッケージにはアプリケーション、
 デスクトップエントリ、アイコンが含まれます。macOS では `tools/setup_macos.sh` が Homebrew
 で Qt 6、CMake、Ninja をインストールし、`tools/macos_build.sh [debug|release] [test]
-[deploy]` がプリセットでビルドします。これらの手順はまだ検証されていません。
+[deploy]` がプリセットでビルドします（`test` は回帰テストを隣の `...-Tests` にビルドして実行します）。
+パッケージのツリーは `build/Linux_GCC-x64-Release-Package/`（`.deb` もここに置かれます）と
+`build/Linux_GCC-x64-Release-RPM/`（rpmbuild の `_topdir`、`.rpm` は `RPMS/` 内）です。
+これらの手順はまだ検証されていません。
 
 ### Windows インストーラー
 
@@ -182,9 +200,9 @@ tools\build_windows_installer.bat
 ```
 
 スクリプトは Visual Studio 2022（vswhere）と Qt の `msvc2022_64` キットを自動で見つけ、
-`build\windows-installer` で Ninja により Release をビルドし、新しいプレフィックスに
+`build\Windows_MSVC-x64-Release-Installer` で Ninja により Release をビルドし、新しいプレフィックスに
 インストールし、windeployqt で Qt を配置し、MSVC ランタイムの DLL を EXE の隣に
-コピーして `tools\OpenVegasEffects_Setup.exe` を作成します。`CMAKE_PREFIX_PATH` で
+コピーして `build\Windows_MSVC-x64-Release-Installer\OpenVegasEffects_Setup.exe` を作成します。`CMAKE_PREFIX_PATH` で
 別の Qt キットを、`OPENVEGAS_VLC_RUNTIME_DIR` で別の libVLC ランタイムを指定できます。
 別のジェネレーター、コンパイラー、Qt キットで構成されたビルドツリーは作り直されます。
 
@@ -193,10 +211,10 @@ Developer Command Prompt for VS 2022 が必要です）。プロジェクトル�
 
 ```bat
 tools\msvc_build.cmd buildall windows-msvc-release
-cmake --install build\Windows_MSVC-x64-Release --prefix build\installer-stage
-"C:\Qt\6.9.3\msvc2022_64\bin\windeployqt.exe" --release --no-compiler-runtime build\installer-stage\bin\OpenVegasEffects.exe
-copy "%VCToolsRedistDir%x64\Microsoft.VC143.CRT\*.dll" build\installer-stage\bin\
-"C:\Program Files (x86)\NSIS\makensis.exe" /DBUILD_DIR=build\installer-stage /DOUTPUT_FILE=build\OpenVegasEffects_Setup.exe tools\nsis_installer.nsi
+cmake --install build\Windows_MSVC-x64-Release --prefix build\Windows_MSVC-x64-Release-Installer\install
+"C:\Qt\6.9.3\msvc2022_64\bin\windeployqt.exe" --release --no-compiler-runtime build\Windows_MSVC-x64-Release-Installer\install\bin\OpenVegasEffects.exe
+copy "%VCToolsRedistDir%x64\Microsoft.VC143.CRT\*.dll" build\Windows_MSVC-x64-Release-Installer\install\bin\
+"C:\Program Files (x86)\NSIS\makensis.exe" /DBUILD_DIR=build\Windows_MSVC-x64-Release-Installer\install /DOUTPUT_FILE=build\Windows_MSVC-x64-Release-Installer\OpenVegasEffects_Setup.exe tools\nsis_installer.nsi
 ```
 
 NSIS には、アプリと `platforms\qwindows.dll` を含む準備済みの `bin` が必要です。
@@ -274,7 +292,7 @@ VS 2022 のコンパイラーと VS 2026 のヘッダーを混ぜたときの `S
 `/showIncludes` の行が CMake のプレフィックスと一致せず、Ninja がヘッダーの依存関係を
 見失い、クラスの変更後に互換性のないオブジェクトファイルを混在させます。誤ったコード
 ページで既にビルドしたディレクトリでは、構成後に
-`cmake --build build/Windows_MSVC-x64 --target clean` を実行して完全に再ビルドします。
+`cmake --build build/Windows_MSVC-x64-Debug --target clean` を実行して完全に再ビルドします。
 
 - **VS Code** — [`.vscode/`](.vscode/)：`launch.json`（`cppvsdbg` デバッガー、MSVC の
   PDB を読む。Debug／RelWithDebInfo／アタッチの構成）、`tasks.json`（構成／ビルド／
@@ -282,7 +300,7 @@ VS 2022 のコンパイラーと VS 2026 のヘッダーを混ぜたときの `S
   読みやすく表示）。拡張機能は `extensions.json` にあります。F5 でビルドして実行します。
 - **Zed** — [`.zed/debug.json`](.zed/debug.json)（CodeLLDB アダプター、PDB は exe の隣）
   と同じプリセットを使う [`.zed/tasks.json`](.zed/tasks.json)。`clangd` は
-  `build/Windows_MSVC-x64/compile_commands.json` をインデックスします。
+  `build/Windows_MSVC-x64-Debug/compile_commands.json` をインデックスします。
 
 IDE の外で実行する場合は、Qt の `bin` を PATH に追加します：
 

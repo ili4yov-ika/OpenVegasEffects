@@ -1,4 +1,4 @@
-# OpenVegas Effects
+<h1 align="center">OpenVegas Effects</h1>
 
 <p align="center">
   <a href="README.md">English</a> |
@@ -6,6 +6,8 @@
   <a href="README.ja.md">日本語</a> |
   <a href="README.ru.md">Русский</a>
 </p>
+
+[![CI](https://github.com/ili4yov-ika/OpenVegasEffects/actions/workflows/ci.yml/badge.svg)](https://github.com/ili4yov-ika/OpenVegas/actions/workflows/ci.yml)
 
 ![Главное окно](docs/main_ui.png)
 
@@ -32,9 +34,11 @@
 | Проекты: формат эталона `.vegfx` (чтение и запись), относительные пути, автосохранение и восстановление | Готово |
 | Таймлайн: композитные кадры, вложенные кадры во вкладках, 2D/3D-слои, клипы, нарезка и растяжение скорости, ключевые кадры и график значений, переходы | Готово |
 | Нативные плагины VEGAS Effects `.hfpl`: работают все 321 модуль (241 2D-эффект, 43 Behavior, 16 аудиоэффектов, 15 видеопереходов, 4 Geometry, 2 аудиоперехода); их элементы управления, собственный интерфейс во Вьювере и пресеты `.hfpr` | Готово |
+| Плагины OpenFX: хост OpenFX 1.4 (`OFX_PLUGIN_PATH`, `Common Files\OFX\Plugins`), фильтры и переходы в панели эффектов, кэш плагинов и описание в отдельном процессе, хранение в `.vegfx` под FXID эталона | Готово; с коммерческими плагинами ещё не проверено |
 | Текстовые слои: стили, 3D-выдавливание, побуквенные Behavior, панель Text | Готово |
 | 3D: модели (OBJ, FBX со скинами и blend shapes, glTF, 3DS, LWO, Alembic по желанию), камеры, свет, тени, глубина по пикселям | Готово |
 | Маски, трекинг движения (MotionTrack), стабилизация | Готово |
+| Документы Photoshop (`.psd`, `.psb`) по слоям: режимы наложения, группы, маски, обтравка, стили слоя, корректирующие слои, смарт-объекты со смарт-фильтрами Camera Raw и «Размытие по Гауссу» как редактируемые эффекты; смарт-объект, исходник которого - документ Photoshop, становится отдельной композицией этого документа с заблокированными слоями (остаётся пикселями, если в разложенном виде рисуется иначе); векторные маски - масками, растровые маски и обтравка - масками-изображениями; слои заливки цветом; «Кривые», «Черно-белое» и образ Camera Raw - таблицами LUT. При импорте - выбор: единой композицией, отдельными слоями или одним сведённым изображением | Готово |
 | Вьювер с оверлеями и уменьшенным превью, 360-вьювер, панели Layer, Trimmer и Layout | Готово |
 | Звук: воспроизведение через libVLC, общий микс, Audio Meters, нативные аудиоэффекты в реальном времени, запись закадрового голоса | Готово на Windows |
 | Экспорт: видео, последовательности кадров и звук через FFmpeg, очередь экспорта и пресеты, OpenEXR (по желанию) | Готово |
@@ -64,6 +68,9 @@
 ---
 
 ## Сборка и запуск
+
+После клонирования выполните `git submodule update --init thirdparty/openfx` в корне
+репозитория. Заголовочные файлы OpenFX из этого подмодуля нужны приложению и тестам.
 
 Нужен **Qt 6.8+** (Core/Gui/Widgets/OpenGLWidgets/Sql/Svg/Xml; LinguistTools — для
 переводов). Qt WebEngine не нужен. Если на Windows линковка падает из-за занятого
@@ -125,12 +132,20 @@ Makefile другой конфигурации могут давать `C1083` �
 
 Пресеты в [`CMakePresets.json`](CMakePresets.json) — единый источник настроек для IDE:
 
+Каждая сборка лежит в `build/<ОС>_<компилятор>-<архитектура>-<конфигурация>/`:
+
 | Пресет | Инструменты | Каталог |
 |--------|-------------|---------|
-| `windows-msvc-debug` | MSVC v143 (VS 2022) + Qt `msvc2022_64` | `build/Windows_MSVC-x64/` |
-| `windows-msvc-release` | то же, RelWithDebInfo | `build/Windows_MSVC-x64-Release/` |
-| `windows-mingw-debug` / `-release` | MinGW GCC + Qt `mingw_64` | `build/Windows_MinGW-x64/` |
-| `linux-debug` / `-release`, `macos-debug` / `-release` | системный компилятор + Ninja | `build/linux/`, `build/macos/` |
+| `windows-msvc-debug` / `-release` | MSVC v143 (VS 2022) + Qt `msvc2022_64`; Release — это RelWithDebInfo | `build/Windows_MSVC-x64-Debug/`, `build/Windows_MSVC-x64-Release/` |
+| `windows-mingw-debug` / `-release` | MinGW GCC + Qt `mingw_64` | `build/Windows_MinGW-x64-Debug/`, `-Release/` |
+| `windows-llvm-debug` / `-release` | LLVM-MinGW Clang + Qt `llvm-mingw_64` | `build/Windows_LLVM-x64-Debug/`, `-Release/` |
+| `linux-debug` / `-release` | GCC + системный Qt | `build/Linux_GCC-x64-Debug/`, `-Release/` |
+| `linux-llvm-debug` / `-release` | Clang + системный Qt | `build/Linux_LLVM-x64-Debug/`, `-Release/` |
+| `macos-debug` / `-release`, `macos-x64-debug` / `-release` | Apple Clang, Apple silicon / Intel | `build/macOS_LLVM-arm64-Debug/`, `build/macOS_LLVM-x64-Debug/`, ... |
+
+Рядом с ними: регрессионные тесты `build/Windows_MSVC-x64-Release-Tests/`
+([`tests/`](tests/)), подготовка установщика `build/Windows_MSVC-x64-Release-Installer/`,
+qmake-сборки Qt Creator `build/Windows_MSVC-x64-Debug-qmake/` и подобные.
 
 Из окна **x64 Native Tools Command Prompt for VS 2022**:
 
@@ -168,7 +183,10 @@ cmake --build build -j 8
 через dpkg-buildpackage, `.rpm` через rpmbuild); пакет содержит приложение, его
 ярлык и значок. На macOS `tools/setup_macos.sh` ставит Qt 6, CMake и Ninja через
 Homebrew, а `tools/macos_build.sh [debug|release] [test] [deploy]` собирает по
-пресетам. Эти пути пока не проверены.
+пресетам (`test` собирает и запускает регрессионные тесты рядом, в `...-Tests`). Деревья
+пакетов - `build/Linux_GCC-x64-Release-Package/` (туда же попадает `.deb`) и
+`build/Linux_GCC-x64-Release-RPM/` (`_topdir` для rpmbuild, `.rpm` в `RPMS/`). Эти пути пока не
+проверены.
 
 ### Установщик для Windows
 
@@ -179,9 +197,9 @@ tools\build_windows_installer.bat
 ```
 
 Он сам находит Visual Studio 2022 (vswhere) и кит Qt `msvc2022_64`, собирает Release
-через Ninja в `build\windows-installer`, устанавливает его в чистый префикс,
+через Ninja в `build\Windows_MSVC-x64-Release-Installer`, устанавливает его в чистый префикс,
 раскладывает Qt через windeployqt, кладёт рядом с EXE DLL рантайма MSVC и пишет
-`tools\OpenVegasEffects_Setup.exe`. `CMAKE_PREFIX_PATH` выбирает другой кит Qt,
+`build\Windows_MSVC-x64-Release-Installer\OpenVegasEffects_Setup.exe`. `CMAKE_PREFIX_PATH` выбирает другой кит Qt,
 `OPENVEGAS_VLC_RUNTIME_DIR` — другой рантайм libVLC; дерево сборки, настроенное
 другим генератором, компилятором или китом Qt, создаётся заново.
 
@@ -190,10 +208,10 @@ tools\build_windows_installer.bat
 
 ```bat
 tools\msvc_build.cmd buildall windows-msvc-release
-cmake --install build\Windows_MSVC-x64-Release --prefix build\installer-stage
-"C:\Qt\6.9.3\msvc2022_64\bin\windeployqt.exe" --release --no-compiler-runtime build\installer-stage\bin\OpenVegasEffects.exe
-copy "%VCToolsRedistDir%x64\Microsoft.VC143.CRT\*.dll" build\installer-stage\bin\
-"C:\Program Files (x86)\NSIS\makensis.exe" /DBUILD_DIR=build\installer-stage /DOUTPUT_FILE=build\OpenVegasEffects_Setup.exe tools\nsis_installer.nsi
+cmake --install build\Windows_MSVC-x64-Release --prefix build\Windows_MSVC-x64-Release-Installer\install
+"C:\Qt\6.9.3\msvc2022_64\bin\windeployqt.exe" --release --no-compiler-runtime build\Windows_MSVC-x64-Release-Installer\install\bin\OpenVegasEffects.exe
+copy "%VCToolsRedistDir%x64\Microsoft.VC143.CRT\*.dll" build\Windows_MSVC-x64-Release-Installer\install\bin\
+"C:\Program Files (x86)\NSIS\makensis.exe" /DBUILD_DIR=build\Windows_MSVC-x64-Release-Installer\install /DOUTPUT_FILE=build\Windows_MSVC-x64-Release-Installer\OpenVegasEffects_Setup.exe tools\nsis_installer.nsi
 ```
 
 NSIS требует подготовленный `bin` с приложением и `platforms\qwindows.dll`.
@@ -271,7 +289,7 @@ Ninja. Запускающий скрипт также включает UTF-8 (`c
 строки `/showIncludes` могут не совпасть с префиксом CMake, Ninja потеряет зависимости
 от заголовков и после изменения классов смешает несовместимые объектные файлы. Если
 каталог уже собирался с неверной кодовой страницей, после настройки выполните
-`cmake --build build/Windows_MSVC-x64 --target clean` и полную пересборку.
+`cmake --build build/Windows_MSVC-x64-Debug --target clean` и полную пересборку.
 
 - **VS Code** — [`.vscode/`](.vscode/): `launch.json` (отладчик `cppvsdbg`, читает PDB
   MSVC; конфигурации Debug / RelWithDebInfo / подключения), `tasks.json` (настройка /
@@ -279,7 +297,7 @@ Ninja. Запускающий скрипт также включает UTF-8 (`c
   отладчике). Расширения перечислены в `extensions.json`. F5 собирает и запускает.
 - **Zed** — [`.zed/debug.json`](.zed/debug.json) (адаптер CodeLLDB, PDB рядом с exe) и
   [`.zed/tasks.json`](.zed/tasks.json) с теми же пресетами. `clangd` индексирует
-  `build/Windows_MSVC-x64/compile_commands.json`.
+  `build/Windows_MSVC-x64-Debug/compile_commands.json`.
 
 Запуск вне IDE — добавьте `bin` Qt в PATH:
 

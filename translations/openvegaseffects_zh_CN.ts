@@ -4,132 +4,132 @@
 <context>
     <name>AVIExportPreset</name>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="149"/>
+        <location filename="../src/render/ExportPreset.cpp" line="160"/>
         <source>Audio Video Interleave (.avi)</source>
         <translation>Audio Video Interleave (.avi)</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="570"/>
+        <location filename="../src/render/ExportPreset.cpp" line="591"/>
         <source>(DV PAL) The dimensions and frame rate must be 720 x 576 @ 25 fps.</source>
         <translation>（DV PAL）尺寸和帧速率必须为720 x 576 @ 25 fps。</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="575"/>
+        <location filename="../src/render/ExportPreset.cpp" line="596"/>
         <source>(DV NTSC) The dimensions and frame rate must be 720 x 480 @ 29.97 fps.</source>
         <translation>（DV NTSC）尺寸和帧速率必须为720 x 480 @ 29.97 fps。</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="87"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="98"/>
         <source>Uncompressed</source>
         <translation>未压缩</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="88"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="99"/>
         <source>GoPro CineForm</source>
         <translation>GoPro CineForm</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="89"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="100"/>
         <source>DV NTSC</source>
         <translation>DV NTSC</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="90"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="101"/>
         <source>DV PAL</source>
         <translation>DV PAL</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="127"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="138"/>
         <source>Video</source>
         <translation>视频</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="127"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="138"/>
         <source>Audio</source>
         <translation>音频</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="128"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="139"/>
         <source>Width</source>
         <translation>宽度</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="128"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="139"/>
         <source>Height</source>
         <translation>高度</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="129"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="140"/>
         <source>Scale Mode</source>
         <translation>比例模式</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="129"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="140"/>
         <source>Frame Rate</source>
         <translation>帧速率</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="130"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="141"/>
         <source>Codec</source>
         <translation>编解码器</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="130"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="141"/>
         <source>Format</source>
         <translation>格式</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="131"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="142"/>
         <source>Channels</source>
         <translation>声道</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="131"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="142"/>
         <source>Sample Rate</source>
         <translation>采样率</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="132"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="143"/>
         <source>PCM</source>
         <translation>PCM</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="132"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="143"/>
         <source>Stereo</source>
         <translation>立体声</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="133"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="144"/>
         <source>Ignore Aspect Ratio</source>
         <translation>忽略纵横比</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="134"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="145"/>
         <source>Keep Aspect Ratio</source>
         <translation>保持长宽比例</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="135"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="146"/>
         <source>Keep Aspect Ratio By Expanding</source>
         <translation>通过扩展保持纵横比</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="136"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="147"/>
         <source>10-bit YUV 4:2:2</source>
         <translation>10位 YUV 4:2:2</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="136"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="147"/>
         <source>12-bit RGB/RGBA</source>
         <translation>12位 RGB/RGBA</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="137"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="148"/>
         <source>RGB</source>
         <translation>RGB</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="137"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="148"/>
         <source>RGBA</source>
         <translation>RGBA</translation>
     </message>
@@ -137,407 +137,407 @@
 <context>
     <name>AVTemplate</name>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="47"/>
+        <location filename="../src/app/AVTemplates.cpp" line="53"/>
         <source>1080p Full HD @ 23.976 fps</source>
         <translation>1080P Full HD @ 23.976 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="48"/>
+        <location filename="../src/app/AVTemplates.cpp" line="54"/>
         <source>1080p Full HD @ 24 fps</source>
         <translation>1080P Full HD @ 24 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="49"/>
+        <location filename="../src/app/AVTemplates.cpp" line="55"/>
         <source>1080p Full HD @ 25 fps</source>
         <translation>1080P Full HD @ 25 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="50"/>
+        <location filename="../src/app/AVTemplates.cpp" line="56"/>
         <source>1080p Full HD @ 29.97 fps</source>
         <translation>1080P Full HD @ 29.97 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="51"/>
+        <location filename="../src/app/AVTemplates.cpp" line="57"/>
         <source>1080p Full HD @ 30 fps</source>
         <translation>1080P Full HD @ 30 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="52"/>
+        <location filename="../src/app/AVTemplates.cpp" line="58"/>
         <source>1080p Full HD @ 50 fps</source>
         <translation>1080P Full HD @ 50 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="53"/>
+        <location filename="../src/app/AVTemplates.cpp" line="59"/>
         <source>1080p Full HD @ 59.94 fps</source>
         <translation>1080P Full HD @ 59.94 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="54"/>
+        <location filename="../src/app/AVTemplates.cpp" line="60"/>
         <source>1080p Full HD @ 60 fps</source>
         <translation>1080P Full HD @ 60 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="55"/>
+        <location filename="../src/app/AVTemplates.cpp" line="61"/>
         <source>720p HD @ 23.976 fps</source>
         <translation>720p HD @ 23.976 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="56"/>
+        <location filename="../src/app/AVTemplates.cpp" line="62"/>
         <source>720p HD @ 25 fps</source>
         <translation>720p HD @ 25 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="57"/>
+        <location filename="../src/app/AVTemplates.cpp" line="63"/>
         <source>720p HD @ 29.97 fps</source>
         <translation>720p HD @ 29.97 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="58"/>
+        <location filename="../src/app/AVTemplates.cpp" line="64"/>
         <source>720p HD @ 30 fps</source>
         <translation>720p HD @ 30 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="59"/>
+        <location filename="../src/app/AVTemplates.cpp" line="65"/>
         <source>4K UHD @ 23.976 fps</source>
         <translation>4K UHD @ 23.976 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="60"/>
+        <location filename="../src/app/AVTemplates.cpp" line="66"/>
         <source>4K UHD @ 24 fps</source>
         <translation>4K UHD @ 24 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="61"/>
+        <location filename="../src/app/AVTemplates.cpp" line="67"/>
         <source>4K UHD @ 25 fps</source>
         <translation>4K UHD @ 25 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="62"/>
+        <location filename="../src/app/AVTemplates.cpp" line="68"/>
         <source>4K UHD @ 29.97 fps</source>
         <translation>4K UHD @ 29.97 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="63"/>
+        <location filename="../src/app/AVTemplates.cpp" line="69"/>
         <source>4K UHD @ 30 fps</source>
         <translation>4K UHD @ 30 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="64"/>
+        <location filename="../src/app/AVTemplates.cpp" line="70"/>
         <source>4K UHD @ 50 fps</source>
         <translation>4K UHD @ 50 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="65"/>
+        <location filename="../src/app/AVTemplates.cpp" line="71"/>
         <source>4K UHD @ 59.94 fps</source>
         <translation>4K UHD @ 59.94 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="66"/>
+        <location filename="../src/app/AVTemplates.cpp" line="72"/>
         <source>4K UHD @ 60 fps</source>
         <translation>4K UHD @ 60 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="67"/>
+        <location filename="../src/app/AVTemplates.cpp" line="73"/>
         <source>4K UHD @ 100 fps</source>
         <translation>4K UHD @ 100 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="68"/>
+        <location filename="../src/app/AVTemplates.cpp" line="74"/>
         <source>4K UHD @ 119.88 fps</source>
         <translation>4K UHD @ 119.88 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="69"/>
+        <location filename="../src/app/AVTemplates.cpp" line="75"/>
         <source>4K UHD @ 120 fps</source>
         <translation>4K UHD @ 120 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="70"/>
+        <location filename="../src/app/AVTemplates.cpp" line="76"/>
         <source>8K UHD @ 23.976 fps</source>
         <translation>8K UHD @ 23.976 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="71"/>
+        <location filename="../src/app/AVTemplates.cpp" line="77"/>
         <source>8K UHD @ 24 fps</source>
         <translation>8K UHD @ 24 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="72"/>
+        <location filename="../src/app/AVTemplates.cpp" line="78"/>
         <source>8K UHD @ 25 fps</source>
         <translation>8K UHD @ 25 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="73"/>
+        <location filename="../src/app/AVTemplates.cpp" line="79"/>
         <source>8K UHD @ 29.97 fps</source>
         <translation>8K UHD @ 29.97 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="74"/>
+        <location filename="../src/app/AVTemplates.cpp" line="80"/>
         <source>8K UHD @ 30 fps</source>
         <translation>8K UHD @ 30 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="75"/>
+        <location filename="../src/app/AVTemplates.cpp" line="81"/>
         <source>8K UHD @ 50 fps</source>
         <translation>8K UHD @ 50 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="76"/>
+        <location filename="../src/app/AVTemplates.cpp" line="82"/>
         <source>8K UHD @ 59.94 fps</source>
         <translation>8K UHD @ 59.94 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="77"/>
+        <location filename="../src/app/AVTemplates.cpp" line="83"/>
         <source>8K UHD @ 60 fps</source>
         <translation>8K UHD @ 60 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="78"/>
+        <location filename="../src/app/AVTemplates.cpp" line="84"/>
         <source>8K UHD @ 100 fps</source>
         <translation>8K UHD @ 100 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="79"/>
+        <location filename="../src/app/AVTemplates.cpp" line="85"/>
         <source>8K UHD @ 119.88 fps</source>
         <translation>8K UHD @ 119.88 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="80"/>
+        <location filename="../src/app/AVTemplates.cpp" line="86"/>
         <source>8K UHD @ 120 fps</source>
         <translation>8K UHD @ 120 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="81"/>
+        <location filename="../src/app/AVTemplates.cpp" line="87"/>
         <source>4K DCI 2160p @ 24 fps</source>
         <translation>4K DCI 2160p @ 24 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="82"/>
+        <location filename="../src/app/AVTemplates.cpp" line="88"/>
         <source>4K DCI 2160p @ 25 fps</source>
         <translation>4K DCI 2160p @ 25 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="83"/>
+        <location filename="../src/app/AVTemplates.cpp" line="89"/>
         <source>4K DCI 2160p @ 29.97 fps</source>
         <translation>4K DCI 2160p @ 29.97 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="84"/>
+        <location filename="../src/app/AVTemplates.cpp" line="90"/>
         <source>4K DCI 2160p @ 30 fps</source>
         <translation>4K DCI 2160p @ 30 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="85"/>
+        <location filename="../src/app/AVTemplates.cpp" line="91"/>
         <source>2K DCI @ 24 fps</source>
         <translation>2K DCI @ 24 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="86"/>
+        <location filename="../src/app/AVTemplates.cpp" line="92"/>
         <source>2K DCI @ 25 fps</source>
         <translation>2K DCI @ 25 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="87"/>
+        <location filename="../src/app/AVTemplates.cpp" line="93"/>
         <source>2K DCI @ 29.97 fps</source>
         <translation>2K DCI @ 29.97 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="88"/>
+        <location filename="../src/app/AVTemplates.cpp" line="94"/>
         <source>2K DCI @ 30 fps</source>
         <translation>2K DCI @ 30 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="89"/>
+        <location filename="../src/app/AVTemplates.cpp" line="95"/>
         <source>2K 16:9 QWXGA @ 24 fps</source>
         <translation>2K 16:9 QWXGA @ 24 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="90"/>
+        <location filename="../src/app/AVTemplates.cpp" line="96"/>
         <source>2K 16:9 QWXGA @ 25 fps</source>
         <translation>2K 16:9 QWXGA @ 25 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="91"/>
+        <location filename="../src/app/AVTemplates.cpp" line="97"/>
         <source>2K 16:9 QWXGA @ 29.97 fps</source>
         <translation>2K 16:9 QWXGA @ 29.97 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="92"/>
+        <location filename="../src/app/AVTemplates.cpp" line="98"/>
         <source>2K 16:9 QWXGA @ 30 fps</source>
         <translation>2K 16:9 QWXGA @ 30 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="93"/>
+        <location filename="../src/app/AVTemplates.cpp" line="99"/>
         <source>1440p QHD @ 24 fps</source>
         <translation>1440P QHD @ 24 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="94"/>
+        <location filename="../src/app/AVTemplates.cpp" line="100"/>
         <source>1440p QHD @ 25 fps</source>
         <translation>1440P QHD @ 25 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="95"/>
+        <location filename="../src/app/AVTemplates.cpp" line="101"/>
         <source>1440p QHD @ 30 fps</source>
         <translation>1440P QHD @ 30 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="96"/>
+        <location filename="../src/app/AVTemplates.cpp" line="102"/>
         <source>1440p QHD @ 48 fps</source>
         <translation>1440P QHD @ 48 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="97"/>
+        <location filename="../src/app/AVTemplates.cpp" line="103"/>
         <source>1440p QHD @ 60 fps</source>
         <translation>1440P QHD @ 60 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="98"/>
+        <location filename="../src/app/AVTemplates.cpp" line="104"/>
         <source>1440p GoPro @ 24 fps</source>
         <translation>1440P GoPro @ 24 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="99"/>
+        <location filename="../src/app/AVTemplates.cpp" line="105"/>
         <source>1440p GoPro @ 25 fps</source>
         <translation>1440P GoPro @ 25 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="100"/>
+        <location filename="../src/app/AVTemplates.cpp" line="106"/>
         <source>1440p GoPro @ 30 fps</source>
         <translation>1440P GoPro @ 30 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="101"/>
+        <location filename="../src/app/AVTemplates.cpp" line="107"/>
         <source>1440p GoPro @ 48 fps</source>
         <translation>1440P GoPro @ 48 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="102"/>
+        <location filename="../src/app/AVTemplates.cpp" line="108"/>
         <source>1440p GoPro @ 60 fps</source>
         <translation>1440P GoPro @ 60 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="103"/>
+        <location filename="../src/app/AVTemplates.cpp" line="109"/>
         <source>2.7K GoPro @ 24 fps</source>
         <translation>2.7K GoPro @ 24 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="104"/>
+        <location filename="../src/app/AVTemplates.cpp" line="110"/>
         <source>2.7K GoPro @ 25 fps</source>
         <translation>2.7K GoPro @ 25 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="105"/>
+        <location filename="../src/app/AVTemplates.cpp" line="111"/>
         <source>2.7K GoPro @ 30 fps</source>
         <translation>2.7K GoPro @ 30 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="106"/>
+        <location filename="../src/app/AVTemplates.cpp" line="112"/>
         <source>2.7K GoPro @ 48 fps</source>
         <translation>2.7K GoPro @ 48 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="107"/>
+        <location filename="../src/app/AVTemplates.cpp" line="113"/>
         <source>2.7K GoPro @ 60 fps</source>
         <translation>2.7K GoPro @ 60 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="108"/>
+        <location filename="../src/app/AVTemplates.cpp" line="114"/>
         <source>2.5K BMCC @ 23.976 fps</source>
         <translation>2.5K BMCC @ 23.976 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="109"/>
+        <location filename="../src/app/AVTemplates.cpp" line="115"/>
         <source>2.5K BMCC @ 24 fps</source>
         <translation>2.5K BMCC @ 24 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="110"/>
+        <location filename="../src/app/AVTemplates.cpp" line="116"/>
         <source>2.5K BMCC @ 25 fps</source>
         <translation>2.5K BMCC @ 25 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="111"/>
+        <location filename="../src/app/AVTemplates.cpp" line="117"/>
         <source>2.5K BMCC @ 29.97 fps</source>
         <translation>2.5K BMCC @ 29.97 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="112"/>
+        <location filename="../src/app/AVTemplates.cpp" line="118"/>
         <source>2.5K BMCC @ 30 fps</source>
         <translation>2.5K BMCC @ 30 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="113"/>
+        <location filename="../src/app/AVTemplates.cpp" line="119"/>
         <source>5K RED EPIC @ 24 fps</source>
         <translation>5K RED EPIC @ 24 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="114"/>
+        <location filename="../src/app/AVTemplates.cpp" line="120"/>
         <source>5K RED EPIC @ 25 fps</source>
         <translation>5K RED EPIC @ 25 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="115"/>
+        <location filename="../src/app/AVTemplates.cpp" line="121"/>
         <source>5K RED EPIC @ 30 fps</source>
         <translation>5K RED EPIC @ 30 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="116"/>
+        <location filename="../src/app/AVTemplates.cpp" line="122"/>
         <source>5K RED EPIC @ 48 fps</source>
         <translation>5K RED EPIC @ 48 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="117"/>
+        <location filename="../src/app/AVTemplates.cpp" line="123"/>
         <source>5K RED EPIC @ 60 fps</source>
         <translation>5K RED EPIC @ 60 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="118"/>
+        <location filename="../src/app/AVTemplates.cpp" line="124"/>
         <source>5K RED EPIC @ 100 fps</source>
         <translation>5K RED EPIC @ 100 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="119"/>
+        <location filename="../src/app/AVTemplates.cpp" line="125"/>
         <source>6K RED DRAGON @ 24 fps</source>
         <translation>6K RED DRAGON @ 24 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="120"/>
+        <location filename="../src/app/AVTemplates.cpp" line="126"/>
         <source>6K RED DRAGON @ 25 fps</source>
         <translation>6K RED DRAGON @ 25 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="121"/>
+        <location filename="../src/app/AVTemplates.cpp" line="127"/>
         <source>6K RED DRAGON @ 30 fps</source>
         <translation>6K RED DRAGON @ 30 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="122"/>
+        <location filename="../src/app/AVTemplates.cpp" line="128"/>
         <source>6K RED DRAGON @ 48 fps</source>
         <translation>6K RED DRAGON @ 48 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="123"/>
+        <location filename="../src/app/AVTemplates.cpp" line="129"/>
         <source>6K RED DRAGON @ 60 fps</source>
         <translation>6K RED DRAGON @ 60 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="124"/>
+        <location filename="../src/app/AVTemplates.cpp" line="130"/>
         <source>6K RED DRAGON @ 100 fps</source>
         <translation>6K RED DRAGON @ 100 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="125"/>
+        <location filename="../src/app/AVTemplates.cpp" line="131"/>
         <source>Instagram Square @ 30 fps</source>
         <translation>Instagram 方形尺寸 @ 30 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="126"/>
+        <location filename="../src/app/AVTemplates.cpp" line="132"/>
         <source>Vertical 1080p @ 25 fps</source>
         <translation>垂直 1080p @ 25 fps</translation>
     </message>
     <message>
-        <location filename="../src/app/AVTemplates.cpp" line="127"/>
+        <location filename="../src/app/AVTemplates.cpp" line="133"/>
         <source>Vertical 1080p @ 30 fps</source>
         <translation>垂直 1080p @ 30 fps</translation>
     </message>
@@ -545,111 +545,111 @@
 <context>
     <name>AnimationSettingsDialog</name>
     <message>
-        <location filename="../src/ui/ModelAnimationDialog.cpp" line="45"/>
+        <location filename="../src/ui/ModelAnimationDialog.cpp" line="51"/>
         <source>Name:</source>
         <translation>名称:</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelAnimationDialog.cpp" line="52"/>
+        <location filename="../src/ui/ModelAnimationDialog.cpp" line="58"/>
         <source>Relink</source>
         <translation>重新链接</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelAnimationDialog.cpp" line="55"/>
+        <location filename="../src/ui/ModelAnimationDialog.cpp" line="61"/>
         <source>Path:</source>
         <translation>路径：</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelAnimationDialog.cpp" line="59"/>
+        <location filename="../src/ui/ModelAnimationDialog.cpp" line="65"/>
         <source>Animation</source>
         <translation>动画</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelAnimationDialog.cpp" line="63"/>
+        <location filename="../src/ui/ModelAnimationDialog.cpp" line="71"/>
         <source>From File</source>
         <translation>从文件中</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelAnimationDialog.cpp" line="65"/>
+        <location filename="../src/ui/ModelAnimationDialog.cpp" line="73"/>
         <source>23.976</source>
         <translation>23.976</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelAnimationDialog.cpp" line="66"/>
+        <location filename="../src/ui/ModelAnimationDialog.cpp" line="74"/>
         <source>24</source>
         <translation>24</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelAnimationDialog.cpp" line="67"/>
+        <location filename="../src/ui/ModelAnimationDialog.cpp" line="75"/>
         <source>25 (PAL)</source>
         <translation>25 (PAL)</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelAnimationDialog.cpp" line="68"/>
+        <location filename="../src/ui/ModelAnimationDialog.cpp" line="76"/>
         <source>29.97 (NTSC)</source>
         <translation>29.97 (NTSC)</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelAnimationDialog.cpp" line="69"/>
+        <location filename="../src/ui/ModelAnimationDialog.cpp" line="77"/>
         <source>30</source>
         <translation>30</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelAnimationDialog.cpp" line="70"/>
+        <location filename="../src/ui/ModelAnimationDialog.cpp" line="78"/>
         <source>50</source>
         <translation>50</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelAnimationDialog.cpp" line="71"/>
+        <location filename="../src/ui/ModelAnimationDialog.cpp" line="79"/>
         <source>59.94</source>
         <translation>59.94</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelAnimationDialog.cpp" line="72"/>
+        <location filename="../src/ui/ModelAnimationDialog.cpp" line="80"/>
         <source>60</source>
         <translation>60</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelAnimationDialog.cpp" line="85"/>
+        <location filename="../src/ui/ModelAnimationDialog.cpp" line="93"/>
         <source>Frame Rate:</source>
         <translation>帧速率：</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelAnimationDialog.cpp" line="89"/>
+        <location filename="../src/ui/ModelAnimationDialog.cpp" line="97"/>
         <source>Duration:</source>
         <translation>持续时间：</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelAnimationDialog.cpp" line="98"/>
+        <location filename="../src/ui/ModelAnimationDialog.cpp" line="106"/>
         <source>OK</source>
         <translation>确定</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelAnimationDialog.cpp" line="99"/>
+        <location filename="../src/ui/ModelAnimationDialog.cpp" line="107"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelAnimationDialog.cpp" line="106"/>
+        <location filename="../src/ui/ModelAnimationDialog.cpp" line="114"/>
         <source>Relink Animation</source>
         <translation>重新链接动画</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelAnimationDialog.cpp" line="133"/>
+        <location filename="../src/ui/ModelAnimationDialog.cpp" line="145"/>
         <source>The animation file could not be found.</source>
         <translation>找不到动画文件。</translation>
     </message>
     <message>
-        <location filename="../src/media/MediaManager.cpp" line="117"/>
-        <location filename="../src/ui/MainWindow.cpp" line="2814"/>
-        <location filename="../src/ui/MainWindow.cpp" line="4907"/>
-        <location filename="../src/ui/ModelAnimationDialog.cpp" line="142"/>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="1077"/>
+        <location filename="../src/media/MediaManager.cpp" line="108"/>
+        <location filename="../src/ui/MainWindow.cpp" line="2836"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5100"/>
+        <location filename="../src/ui/ModelAnimationDialog.cpp" line="154"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="1111"/>
         <source>The animation could not be imported.</source>
         <translation>无法导入动画。</translation>
     </message>
     <message>
-        <location filename="../src/ui/ModelAnimationDialog.cpp" line="146"/>
+        <location filename="../src/ui/ModelAnimationDialog.cpp" line="158"/>
         <source>Invalid Animation</source>
         <translation>无效动画</translation>
     </message>
@@ -657,189 +657,189 @@
 <context>
     <name>AssetLayerGroupFactory</name>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="430"/>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="958"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="449"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="992"/>
         <source>Material</source>
         <translation>素材</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="678"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="712"/>
         <source>Illuminated</source>
         <translation>受光照</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="681"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="715"/>
         <source>Casts Shadows</source>
         <translation>投射阴影</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="679"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="713"/>
         <source>Receives Shadows</source>
         <translation>接收阴影</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="682"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="716"/>
         <source>Cast Shadows If Visibility Is Off</source>
         <translation>如果可见性关闭，则投射阴影</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="686"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="720"/>
         <source>Self Shadow Bias</source>
         <translation>自身阴影偏差</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="694"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="728"/>
         <source>Receives Reflections</source>
         <translation>接收反射</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="696"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="730"/>
         <source>Casts Reflections</source>
         <translation>投射反射</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="698"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="732"/>
         <source>Cast Reflections If Visibility Is Off</source>
         <translation>如果可见性关闭，则投射反射</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="702"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="736"/>
         <source>Environment Map</source>
         <translation>环境地图</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="703"/>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="720"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="737"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="754"/>
         <source>None</source>
         <translation>无</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="704"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="738"/>
         <source>Use Composite Shot</source>
         <translation>使用复合镜头</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="706"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="740"/>
         <source>Use Layer</source>
         <translation>使用图层</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="728"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="762"/>
         <source>Layer</source>
         <translation>图层</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="736"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="770"/>
         <source>Receives Ambient Occlusion</source>
         <translation>接收环境光遮挡</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="738"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="772"/>
         <source>Casts Ambient Occlusion</source>
         <translation>投放环境光遮挡</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="762"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="796"/>
         <source>Samples</source>
         <translation>样本</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="763"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="797"/>
         <source>Sample Radius</source>
         <translation>样本半径</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="765"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="799"/>
         <source>Intensity</source>
         <translation>强度</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="767"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="801"/>
         <source>Depth Scale</source>
         <translation>深度比例</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="769"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="803"/>
         <source>Bias</source>
         <translation>偏差</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="770"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="804"/>
         <source>Blur Radius</source>
         <translation>模糊半径</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="771"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="805"/>
         <source>Depth Falloff</source>
         <translation>深度衰减</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="775"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="809"/>
         <source>Include Semi Transparent Triangles</source>
         <translation>包括半透明三角形</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="778"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="812"/>
         <source>Ambient Occlusion</source>
         <translation>环境光遮挡</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="783"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="817"/>
         <source>Billboarded Lights</source>
         <translation>广告牌光照</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="785"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="819"/>
         <source>Billboarded Shadows</source>
         <translation>广告牌阴影</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="789"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="823"/>
         <source>Ambient</source>
         <translation>环境</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="791"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="825"/>
         <source>Diffuse</source>
         <translation>漫射</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="793"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="827"/>
         <source>Specular</source>
         <translation>镜面</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="795"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="829"/>
         <source>Shininess</source>
         <translation>亮度</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="797"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="831"/>
         <source>Emissive</source>
         <translation>发射</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="799"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="833"/>
         <source>Specular Reflectivity</source>
         <translation>镜面反射率</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="803"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="837"/>
         <source>Diffuse Reflectivity</source>
         <translation>漫反射率</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="842"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="876"/>
         <source>Alignment</source>
         <translation>对齐</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="854"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="888"/>
         <source>Alignment Axis</source>
         <translation>对齐轴</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="873"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="907"/>
         <source>Alignment Layer</source>
         <translation>对齐层</translation>
     </message>
@@ -847,27 +847,27 @@
 <context>
     <name>AutoSaveRecoveryDialog</name>
     <message>
-        <location filename="../src/ui/RecoveredProjectsDialog.cpp" line="37"/>
+        <location filename="../src/ui/RecoveredProjectsDialog.cpp" line="38"/>
         <source>Project</source>
         <translation>项目</translation>
     </message>
     <message>
-        <location filename="../src/ui/RecoveredProjectsDialog.cpp" line="44"/>
+        <location filename="../src/ui/RecoveredProjectsDialog.cpp" line="45"/>
         <source>Open Project</source>
         <translation>打开项目</translation>
     </message>
     <message>
-        <location filename="../src/ui/RecoveredProjectsDialog.cpp" line="46"/>
+        <location filename="../src/ui/RecoveredProjectsDialog.cpp" line="47"/>
         <source>Save Project</source>
         <translation>保存项目</translation>
     </message>
     <message>
-        <location filename="../src/ui/RecoveredProjectsDialog.cpp" line="48"/>
+        <location filename="../src/ui/RecoveredProjectsDialog.cpp" line="49"/>
         <source>Delete Project</source>
         <translation>删除项目</translation>
     </message>
     <message>
-        <location filename="../src/ui/RecoveredProjectsDialog.cpp" line="50"/>
+        <location filename="../src/ui/RecoveredProjectsDialog.cpp" line="51"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
@@ -875,32 +875,32 @@
 <context>
     <name>AutoSaveSettingsWidget</name>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1268"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1337"/>
         <source>Enable Project Auto Saving</source>
         <translation>启用项目自动保存</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1278"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1347"/>
         <source> minute(s)</source>
         <translation> 分钟</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1279"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1348"/>
         <source>Auto Save Frequency:</source>
         <translation>自动保存频率：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1286"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1355"/>
         <source>Select Folder...</source>
         <translation>选择文件夹...</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1290"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1359"/>
         <source>Auto Save Project Path:</source>
         <translation>自动保存项目路径：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1293"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1362"/>
         <source>Choose auto save projects path</source>
         <translation>选择自动保存项目路径</translation>
     </message>
@@ -921,72 +921,72 @@
 <context>
     <name>BlendMode</name>
     <message>
-        <location filename="../src/composition/Layer.h" line="91"/>
+        <location filename="../src/composition/Layer.h" line="96"/>
         <source>None</source>
         <translation>无</translation>
     </message>
     <message>
-        <location filename="../src/composition/Layer.h" line="91"/>
+        <location filename="../src/composition/Layer.h" line="96"/>
         <source>Normal</source>
         <translation>正常</translation>
     </message>
     <message>
-        <location filename="../src/composition/Layer.h" line="92"/>
+        <location filename="../src/composition/Layer.h" line="97"/>
         <source>Add</source>
         <translation>添加</translation>
     </message>
     <message>
-        <location filename="../src/composition/Layer.h" line="92"/>
+        <location filename="../src/composition/Layer.h" line="97"/>
         <source>Screen</source>
         <translation>屏幕</translation>
     </message>
     <message>
-        <location filename="../src/composition/Layer.h" line="93"/>
+        <location filename="../src/composition/Layer.h" line="98"/>
         <source>Multiply</source>
         <translation>乘</translation>
     </message>
     <message>
-        <location filename="../src/composition/Layer.h" line="93"/>
+        <location filename="../src/composition/Layer.h" line="98"/>
         <source>Overlay</source>
         <translation>重叠</translation>
     </message>
     <message>
-        <location filename="../src/composition/Layer.h" line="94"/>
+        <location filename="../src/composition/Layer.h" line="99"/>
         <source>Lighten</source>
         <translation>变亮</translation>
     </message>
     <message>
-        <location filename="../src/composition/Layer.h" line="94"/>
+        <location filename="../src/composition/Layer.h" line="99"/>
         <source>Darken</source>
         <translation>变暗</translation>
     </message>
     <message>
-        <location filename="../src/composition/Layer.h" line="95"/>
+        <location filename="../src/composition/Layer.h" line="100"/>
         <source>Color Dodge</source>
         <translation>颜色减淡</translation>
     </message>
     <message>
-        <location filename="../src/composition/Layer.h" line="95"/>
+        <location filename="../src/composition/Layer.h" line="100"/>
         <source>Color Burn</source>
         <translation>颜色加深</translation>
     </message>
     <message>
-        <location filename="../src/composition/Layer.h" line="96"/>
+        <location filename="../src/composition/Layer.h" line="101"/>
         <source>Hard Light</source>
         <translation>硬光</translation>
     </message>
     <message>
-        <location filename="../src/composition/Layer.h" line="96"/>
+        <location filename="../src/composition/Layer.h" line="101"/>
         <source>Soft Light</source>
         <translation>柔光</translation>
     </message>
     <message>
-        <location filename="../src/composition/Layer.h" line="97"/>
+        <location filename="../src/composition/Layer.h" line="102"/>
         <source>Difference</source>
         <translation>区别</translation>
     </message>
     <message>
-        <location filename="../src/composition/Layer.h" line="97"/>
+        <location filename="../src/composition/Layer.h" line="102"/>
         <source>Exclusion</source>
         <translation>排除</translation>
     </message>
@@ -994,27 +994,27 @@
 <context>
     <name>CameraLayerGroupFactory</name>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="419"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="438"/>
         <source>Lens</source>
         <translation>镜头</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="646"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="680"/>
         <source>Zoom</source>
         <translation>缩放</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="648"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="682"/>
         <source>Focus Distance</source>
         <translation>焦距</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="650"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="684"/>
         <source>Aperture</source>
         <translation>光圈</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="652"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="686"/>
         <source>Blur</source>
         <translation>模糊</translation>
     </message>
@@ -1036,7 +1036,7 @@
     <name>Composition</name>
     <message>
         <location filename="../src/app/AppMain.cpp" line="384"/>
-        <location filename="../src/ui/MainWindow.cpp" line="5030"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5223"/>
         <source>Untitled</source>
         <translation>无标题</translation>
     </message>
@@ -1044,7 +1044,7 @@
 <context>
     <name>CompositionFactory</name>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="641"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="675"/>
         <source>Depth of Field</source>
         <translation>景深</translation>
     </message>
@@ -1052,28 +1052,28 @@
 <context>
     <name>CompositionModel</name>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="824"/>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="866"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="858"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="900"/>
         <source>None</source>
         <translation>无</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="826"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="860"/>
         <source>Along Motion Path</source>
         <translation>沿运动路径</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="828"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="862"/>
         <source>Towards Active Camera</source>
         <translation>朝向活动相机</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="831"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="865"/>
         <source>Towards Target Position</source>
         <translation>朝向目标位置</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="834"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="868"/>
         <source>Towards Layer</source>
         <translation>朝向图层</translation>
     </message>
@@ -1081,291 +1081,291 @@
 <context>
     <name>CompositionSettingsDialog</name>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="33"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="39"/>
         <source>23.976</source>
         <translation>23.976</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="34"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="40"/>
         <source>24</source>
         <translation>24</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="35"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="41"/>
         <source>25 (PAL)</source>
         <translation>25 (PAL)</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="36"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="42"/>
         <source>29.97 (NTSC)</source>
         <translation>29.97 (NTSC)</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="37"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="43"/>
         <source>30</source>
         <translation>30</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="38"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="44"/>
         <source>50</source>
         <translation>50</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="39"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="45"/>
         <source>59.94</source>
         <translation>59.94</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="40"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="46"/>
         <source>60</source>
         <translation>60</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="46"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="52"/>
         <source>Square Pixels (1.0)</source>
         <translation>正方形像素（1.0）</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="47"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="53"/>
         <source>DV NTSC (0.91)</source>
         <translation>DV NTSC (0.91)</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="48"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="54"/>
         <source>DV NTSC Wide (1.21)</source>
         <translation>DV NTSC 宽屏 (1.21)</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="49"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="55"/>
         <source>DV PAL (1.09)</source>
         <translation>DV PAL (1.09)</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="50"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="56"/>
         <source>DV PAL Wide (1.46)</source>
         <translation>DV PAL 宽屏 (1.46)</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="51"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="57"/>
         <source>HD Anamorphic 1080 (1.33)</source>
         <translation>HD Anamorphic 1080 (1.33)</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="52"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="58"/>
         <source>DVCPro HD (1.5)</source>
         <translation>DVCPro HD (1.5)</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="53"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="59"/>
         <source>Anamorphic 2:1 (2.0)</source>
         <translation>变形 2:1 (2.0)</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="54"/>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="388"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="60"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="405"/>
         <source>Custom</source>
         <translation>自定义</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="108"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="118"/>
         <source>Composite Shot Properties</source>
         <translation>组合镜头属性</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="119"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="129"/>
         <source>Templates for common video formats.</source>
         <translation>常见视频格式的模板。</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="124"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="134"/>
         <source>Save settings as a template</source>
         <translation>将设置另存为模板</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="128"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="138"/>
         <source>Delete template</source>
         <translation>删除模板</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="132"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="142"/>
         <source>Template:</source>
         <translation>模板：</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="135"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="145"/>
         <source>&lt;MyComp&gt;</source>
         <translation>&lt;我的合成&gt;</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="136"/>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="441"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="146"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="462"/>
         <source>Name:</source>
         <translation>名称:</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="142"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="152"/>
         <source>Duration:</source>
         <translation>持续时间：</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="153"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="163"/>
         <source>Video</source>
         <translation>视频</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="164"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="174"/>
         <source>Match Timeline</source>
         <translation>对比时间轴</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="169"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="179"/>
         <source>Width:</source>
         <translation>宽度：</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="170"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="180"/>
         <source>Height:</source>
         <translation>高度：</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="176"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="186"/>
         <source>Frame Rate:</source>
         <translation>帧速率：</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="181"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="191"/>
         <source>Aspect Ratio:</source>
         <translation>纵横比：</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="183"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="193"/>
         <source>Audio</source>
         <translation>音频</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="189"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="199"/>
         <source>Sample Rate:</source>
         <translation>采样率：</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="192"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="202"/>
         <source>Standard</source>
         <translation>标准</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="199"/>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="240"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="209"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="251"/>
         <source>Fog</source>
         <translation>薄雾</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="205"/>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="261"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="215"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="272"/>
         <source>Enable:</source>
         <translation>启用：</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="215"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="225"/>
         <source>Near Clip Distance:</source>
         <translation>近裁剪距离：</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="217"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="227"/>
         <source>Far Clip Distance:</source>
         <translation>远裁剪距离：</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="219"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="229"/>
         <source>Density:</source>
         <translation>密度：</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="222"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="232"/>
         <source>Linear</source>
         <translation>线性</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="223"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="233"/>
         <source>Exponential</source>
         <translation>指数</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="224"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="234"/>
         <source>Exponential²</source>
         <translation>指数²</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="226"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="236"/>
         <source>Fall Off:</source>
         <translation>减弱：</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="246"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="257"/>
         <source>Color:</source>
         <translation>颜色：</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="255"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="266"/>
         <source>Motion Blur</source>
         <translation>运动模糊</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="268"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="279"/>
         <source>Shutter Angle:</source>
         <translation>快门角度：</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="275"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="286"/>
         <source>Shutter Phase:</source>
         <translation>快门阶段：</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="280"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="291"/>
         <source>Max Samples:</source>
         <translation>最大样本：</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="284"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="295"/>
         <source>Use Adaptive:</source>
         <translation>使用适配器：</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="292"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="303"/>
         <source>Advanced</source>
         <translation>高级</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="298"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="309"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="301"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="312"/>
         <source>OK</source>
         <translation>确定</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="440"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="461"/>
         <source>New Template</source>
         <translation>新模板</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="442"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="463"/>
         <source>My Template</source>
         <translation>我的模板</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="455"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="476"/>
         <source>The template file could not be created.</source>
         <translation>无法创建模板文件。</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="467"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="489"/>
         <source>Delete Template</source>
         <translation>删除模板</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="468"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="490"/>
         <source>This will remove the current template.
 
  Are you sure you want to continue?</source>
@@ -1374,7 +1374,7 @@
 您确定要继续吗？</translation>
     </message>
     <message>
-        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="474"/>
+        <location filename="../src/ui/CompositionSettingsDialog.cpp" line="496"/>
         <source>The template file could not be deleted.</source>
         <translation>无法删除模板文件。</translation>
     </message>
@@ -1413,15 +1413,15 @@ Do you want to continue?</source>
 您想继续吗？</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="427"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="465"/>
         <location filename="../src/ui/LayerPanel.cpp" line="160"/>
-        <location filename="../src/ui/TimelineEditing.cpp" line="160"/>
+        <location filename="../src/ui/TimelineEditing.cpp" line="180"/>
         <source>Set Layer Dimension(s)</source>
         <translation>设置图层尺寸</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3646"/>
-        <location filename="../src/ui/MainWindow.cpp" line="3654"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3803"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3811"/>
         <source>Remove Layer(s)</source>
         <translation>删除图层</translation>
     </message>
@@ -1429,77 +1429,77 @@ Do you want to continue?</source>
 <context>
     <name>DataUtilities</name>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="349"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="489"/>
         <source>Set Image Pixel Aspect Ratio</source>
         <translation>设置图像像素宽高比</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="350"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="490"/>
         <source>Set Media Pixel Aspect Ratio</source>
         <translation>设置媒体像素宽高比</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="352"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="492"/>
         <source>Set Media Frame Rate</source>
         <translation>设置媒体帧率</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="354"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="494"/>
         <source>Set Image Alpha</source>
         <translation>设置图像Alpha</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="355"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="495"/>
         <source>Set Media Alpha</source>
         <translation>设置媒体Alpha</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="357"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="497"/>
         <source>Set Media Color Levels</source>
         <translation>设置媒体颜色级别</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="359"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="499"/>
         <source>Set Media Color Space</source>
         <translation>设置媒体色彩空间</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="361"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="501"/>
         <source>Set Media Hardware Acceleration</source>
         <translation>设置媒体硬件加速</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="600"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="634"/>
         <source>Set Light Layer Type</source>
         <translation>设置光层类型</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="645"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="679"/>
         <source>Set Camera Layer Depth of Field</source>
         <translation>设置相机层景深</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="845"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="879"/>
         <source>Set Layer Alignment</source>
         <translation>设置图层对齐</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="860"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="894"/>
         <source>Set Layer Alignment Axis</source>
         <translation>设置图层对齐轴</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="879"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="913"/>
         <source>Set Layer Alignment Layer</source>
         <translation>设置图层对齐图层</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="961"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="995"/>
         <source>Set 3D Model Material Override</source>
         <translation>设置3D模型材质替代</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="1095"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="1129"/>
         <source>3D Model Animation Instance</source>
         <translation>3D模型动画实例</translation>
     </message>
@@ -1596,7 +1596,7 @@ Do you want to continue?</source>
         <translation>您确定要删除这些预设吗？您无法撤消此操作。</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1190"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1205"/>
         <source>Create Preset...</source>
         <translation>创建预设...</translation>
     </message>
@@ -1605,7 +1605,7 @@ Do you want to continue?</source>
     <name>ExportPanelWidget</name>
     <message>
         <location filename="../src/ui/ExportPanel.cpp" line="60"/>
-        <location filename="../src/ui/ExportQueueView.cpp" line="107"/>
+        <location filename="../src/ui/ExportQueueView.cpp" line="116"/>
         <source>Queue</source>
         <translation>队列</translation>
     </message>
@@ -1615,52 +1615,52 @@ Do you want to continue?</source>
         <translation>预设</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportQueueView.cpp" line="113"/>
+        <location filename="../src/ui/ExportQueueView.cpp" line="122"/>
         <source>Start of stop the export queue</source>
         <translation>开始停止导出队列</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportQueueView.cpp" line="132"/>
+        <location filename="../src/ui/ExportQueueView.cpp" line="141"/>
         <source>A list of export tasks. Right click here for additional options</source>
         <translation>导出任务列表。右键单击此处以获取其他选项</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="642"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="680"/>
         <source>Default Preset:</source>
         <translation>默认预设：</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="646"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="684"/>
         <source>The preset to use for new export tasks</source>
         <translation>用于新导出任务的预设</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="653"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="691"/>
         <source>Search in Presets</source>
         <translation>搜索预设</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="654"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="692"/>
         <source>Search for a preset by name</source>
         <translation>按名称搜索预设</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="659"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="697"/>
         <source>New Preset</source>
         <translation>新预设</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="660"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="698"/>
         <source>Create a new preset</source>
         <translation>创建一个新的预设</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="665"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="703"/>
         <source>Delete the selected preset(s)</source>
         <translation>删除选定的预设</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="671"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="709"/>
         <source>A list of installed Export Presets. Right click here for additional options</source>
         <translation>已安装的导出预设的列表。右键单击此处以获取其他选项</translation>
     </message>
@@ -1668,215 +1668,215 @@ Do you want to continue?</source>
 <context>
     <name>ExportPreset</name>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="171"/>
-        <location filename="../src/render/ExportPreset.cpp" line="421"/>
+        <location filename="../src/render/ExportPreset.cpp" line="184"/>
+        <location filename="../src/render/ExportPreset.cpp" line="438"/>
         <source>Match Source</source>
         <translation>匹配源</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="415"/>
+        <location filename="../src/render/ExportPreset.cpp" line="432"/>
         <source>YouTube 1080p HD</source>
         <translation>YouTube 1080p HD</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="416"/>
-        <location filename="../src/render/ExportPreset.cpp" line="419"/>
+        <location filename="../src/render/ExportPreset.cpp" line="433"/>
+        <location filename="../src/render/ExportPreset.cpp" line="436"/>
         <source>H.264 compressed for 24/25/30fps upload to YouTube</source>
         <translation>H.264压缩后以24/25 / 30fps上载到YouTube</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="418"/>
+        <location filename="../src/render/ExportPreset.cpp" line="435"/>
         <source>YouTube 2160p UHD</source>
         <translation>YouTube 2160p超高清</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="422"/>
+        <location filename="../src/render/ExportPreset.cpp" line="439"/>
         <source>H.264 matching timeline dimensions compressed for upload to YouTube</source>
         <translation>压缩 H.264 匹配时间轴维度以上传到 YouTube</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="424"/>
+        <location filename="../src/render/ExportPreset.cpp" line="441"/>
         <source>Vimeo 1080p HD</source>
         <translation>Vimeo 1080p高清</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="425"/>
+        <location filename="../src/render/ExportPreset.cpp" line="442"/>
         <source>H.264 compressed for 24/25/30fps upload to Vimeo</source>
         <translation>将H.264压缩为24/25 / 30fps上传到Vimeo</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="427"/>
+        <location filename="../src/render/ExportPreset.cpp" line="444"/>
         <source>Facebook 720p HD</source>
         <translation>Facebook 720p高清</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="428"/>
+        <location filename="../src/render/ExportPreset.cpp" line="445"/>
         <source>H.264 compressed for 24/25/30fps upload to Facebook</source>
         <translation>H.264以24/25 / 30fps压缩后上传到Facebook</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="430"/>
+        <location filename="../src/render/ExportPreset.cpp" line="447"/>
         <source>Instagram Square</source>
         <translation>Instagram 方形尺寸</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="431"/>
+        <location filename="../src/render/ExportPreset.cpp" line="448"/>
         <source>H.264 compressed for upload to Instagram</source>
         <translation>H.264压缩后上传到Instagram</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="433"/>
+        <location filename="../src/render/ExportPreset.cpp" line="450"/>
         <source>Vertical Video (TikTok, Reels, etc)</source>
         <translation>垂直视频（TikTok、Reels 等）</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="434"/>
+        <location filename="../src/render/ExportPreset.cpp" line="451"/>
         <source>H.264 compressed for 24/25/30fps upload to TikTok, Instagram, YouTube, etc.</source>
         <translation>H.264 压缩为 24/25/30fps 上传到 TikTok、Instagram、YouTube 等。</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="436"/>
+        <location filename="../src/render/ExportPreset.cpp" line="453"/>
         <source>Apple Legacy iPads &amp; iPhones</source>
         <translation>Apple 旧版 iPad 和 iPhone</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="437"/>
+        <location filename="../src/render/ExportPreset.cpp" line="454"/>
         <source>H.264 compressed for Apple iPad 2, iPhone 4S, Apple TV 3 (and above)</source>
         <translation>适用于Apple iPad 2，iPhone 4S，Apple TV 3（及更高版本）的H.264压缩文件</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="454"/>
+        <location filename="../src/render/ExportPreset.cpp" line="471"/>
         <source>Apple ProRes 422</source>
         <translation>苹果ProRes 422</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="455"/>
+        <location filename="../src/render/ExportPreset.cpp" line="472"/>
         <source>High-quality compressed 4:2:2 source 10-bit pixel depth</source>
         <translation>高质量压缩4：2：2源10位像素深度</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="457"/>
+        <location filename="../src/render/ExportPreset.cpp" line="474"/>
         <source>Apple ProRes 422 (HQ)</source>
         <translation>苹果ProRes 422（HQ）</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="458"/>
+        <location filename="../src/render/ExportPreset.cpp" line="475"/>
         <source>High-quality visually lossless 4:2:2 source 10-bit pixel depth</source>
         <translation>高质量的视觉无损4：2：2源10位像素深度</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="460"/>
+        <location filename="../src/render/ExportPreset.cpp" line="477"/>
         <source>Apple ProRes 4444 (Alpha)</source>
         <translation>苹果ProRes 4444（Alpha）</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="461"/>
+        <location filename="../src/render/ExportPreset.cpp" line="478"/>
         <source>Highest-quality visually lossless 4:4:4 source 10-bit pixel depth + Alpha</source>
         <translation>高质量的视觉无损4：4：4源10位像素深度+ Alpha</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="463"/>
+        <location filename="../src/render/ExportPreset.cpp" line="480"/>
         <source>Apple Photo-JPEG</source>
         <translation>苹果照片-JPEG</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="464"/>
+        <location filename="../src/render/ExportPreset.cpp" line="481"/>
         <source>Photo-JPEG compressed movie</source>
         <translation>Photo-JPEG压缩电影</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="465"/>
+        <location filename="../src/render/ExportPreset.cpp" line="482"/>
         <source>GoPro CineForm YUV 10-bit (MOV)</source>
         <translation>GoPro CineForm YUV 10位（MOV）</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="466"/>
+        <location filename="../src/render/ExportPreset.cpp" line="483"/>
         <source>High-quality compressed codec</source>
         <translation>高质量压缩编解码器</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="467"/>
+        <location filename="../src/render/ExportPreset.cpp" line="484"/>
         <source>GoPro CineForm RGB 12-bit with Alpha (MOV)</source>
         <translation>GoPro CineForm RGB 12位 带Alpha (MOV)</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="468"/>
+        <location filename="../src/render/ExportPreset.cpp" line="485"/>
         <source>Highest-quality visually lossless 4:4:4 source 12-bit pixel depth + Alpha</source>
         <translation>高质量的视觉无损4：4：4源12位像素深度+ Alpha</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="473"/>
+        <location filename="../src/render/ExportPreset.cpp" line="490"/>
         <source>Uncompressed AVI with Alpha</source>
         <translation>使用Alpha的未压缩AVI</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="474"/>
+        <location filename="../src/render/ExportPreset.cpp" line="491"/>
         <source>Lossless uncompressed 4:4:4 8-bit pixel depth + Alpha</source>
         <translation>无损未压缩4：4：4 8位像素深度+ Alpha</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="494"/>
+        <location filename="../src/render/ExportPreset.cpp" line="511"/>
         <source>PNG Sequence</source>
         <translation>PNG序列</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="495"/>
+        <location filename="../src/render/ExportPreset.cpp" line="512"/>
         <source>Lossless PNG 4:4:4 source 8-bit pixel depth</source>
         <translation>无损PNG 4：4：4源8位像素深度</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="497"/>
+        <location filename="../src/render/ExportPreset.cpp" line="514"/>
         <source>PNG Sequence with Alpha</source>
         <translation>带Alpha的PNG序列</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="498"/>
+        <location filename="../src/render/ExportPreset.cpp" line="515"/>
         <source>Lossless PNG 4:4:4 source 8-bit pixel depth + Alpha</source>
         <translation>无损PNG 4：4：4源8位像素深度+ Alpha</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="500"/>
+        <location filename="../src/render/ExportPreset.cpp" line="517"/>
         <source>OpenEXR Sequence 32-bit with Alpha</source>
         <translation>具有Alpha的OpenEXR序列32位</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="501"/>
+        <location filename="../src/render/ExportPreset.cpp" line="518"/>
         <source>Lossless compressed 4:4:4 32-bit pixel depth + Alpha</source>
         <translation>无损压缩4：4：4 32位像素深度+ Alpha</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="515"/>
+        <location filename="../src/render/ExportPreset.cpp" line="532"/>
         <source>PCM Audio Only (WAV)</source>
         <translation>仅限PCM音频（WAV）</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="516"/>
+        <location filename="../src/render/ExportPreset.cpp" line="533"/>
         <source>High-quality PCM Stereo Audio</source>
         <translation>高品质PCM立体声音频</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="518"/>
+        <location filename="../src/render/ExportPreset.cpp" line="535"/>
         <source>AAC Audio Only (MP4)</source>
         <translation>仅AAC音频（MP4）</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="519"/>
+        <location filename="../src/render/ExportPreset.cpp" line="536"/>
         <source>High-quality AAC Stereo Audio</source>
         <translation>高品质AAC立体声音频</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="521"/>
+        <location filename="../src/render/ExportPreset.cpp" line="538"/>
         <source>Uncompressed Audio Only (MOV)</source>
         <translation>仅未压缩的音频（MOV）</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="522"/>
+        <location filename="../src/render/ExportPreset.cpp" line="539"/>
         <source>Uncompressed Audio</source>
         <translation>未压缩的音频</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="299"/>
-        <location filename="../src/ui/ExportPresets.cpp" line="784"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="325"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="826"/>
         <source>New Preset</source>
         <translation>新预设</translation>
     </message>
@@ -1884,70 +1884,70 @@ Do you want to continue?</source>
 <context>
     <name>ExportPresetDialog</name>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="314"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="340"/>
         <source>Edit Preset</source>
         <translation>编辑预设</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="320"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="346"/>
         <source>The name for this preset</source>
         <translation>该预设的名称</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="321"/>
-        <location filename="../src/ui/ExportPresets.cpp" line="674"/>
-        <location filename="../src/ui/ExportPresets.cpp" line="823"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="347"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="712"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="867"/>
         <source>Name</source>
         <translation>名称</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="331"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="357"/>
         <source>Format:</source>
         <translation>格式:</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="334"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="360"/>
         <source>Click here to enter a comment for this preset</source>
         <translation>用户对此预设的评论单击此处为该预设输入评论</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="335"/>
-        <location filename="../src/ui/ExportPresets.cpp" line="682"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="361"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="720"/>
         <source>The user comment for this preset</source>
         <translation>用户对此预设的评论</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="336"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="362"/>
         <source>Comment:</source>
         <translation>评论：</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="339"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="365"/>
         <source>Properties</source>
         <translation>属性</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="343"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="369"/>
         <source>Search in Properties</source>
         <translation>搜索属性</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="344"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="370"/>
         <source>Search for a property by name</source>
         <translation>按名称搜索属性</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="349"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="375"/>
         <source>The properties for this preset</source>
         <translation>该预设的属性</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="363"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="389"/>
         <source>OK</source>
         <translation>确定</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="367"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="393"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
@@ -1955,24 +1955,24 @@ Do you want to continue?</source>
 <context>
     <name>ExportPresetPropertiesItemModel</name>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="173"/>
-        <location filename="../src/render/ExportPreset.cpp" line="176"/>
-        <location filename="../src/render/ExportPreset.cpp" line="185"/>
+        <location filename="../src/render/ExportPreset.cpp" line="186"/>
+        <location filename="../src/render/ExportPreset.cpp" line="189"/>
+        <location filename="../src/render/ExportPreset.cpp" line="198"/>
         <source>From Source</source>
         <translation>从来源</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="351"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="377"/>
         <source>Property</source>
         <translation>属性</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="352"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="378"/>
         <source>Value</source>
         <translation>值</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="454"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="490"/>
         <source>Use Source</source>
         <translation>使用来源</translation>
     </message>
@@ -1980,12 +1980,12 @@ Do you want to continue?</source>
 <context>
     <name>ExportPresetTreeView</name>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="364"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="390"/>
         <source>Save a Copy</source>
         <translation>保存副本</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="846"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="891"/>
         <source>Are you sure you want to delete the selected preset(s)?
 
 This cannot be undone.</source>
@@ -1997,64 +1997,64 @@ This cannot be undone.</source>
 <context>
     <name>ExportTaskActions</name>
     <message>
-        <location filename="../src/ui/ExportQueueView.cpp" line="55"/>
+        <location filename="../src/ui/ExportQueueView.cpp" line="60"/>
         <source>Start Exporting</source>
         <translation>开始导出</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportQueueView.cpp" line="56"/>
+        <location filename="../src/ui/ExportQueueView.cpp" line="61"/>
         <source>Reveal Output</source>
         <translation>显示输出</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportQueueView.cpp" line="57"/>
+        <location filename="../src/ui/ExportQueueView.cpp" line="62"/>
         <source>Duplicate Task(s)</source>
         <translation>重复的任务</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportQueueView.cpp" line="58"/>
+        <location filename="../src/ui/ExportQueueView.cpp" line="63"/>
         <source>Remove Task(s)</source>
         <translation>删除任务</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportQueueView.cpp" line="59"/>
+        <location filename="../src/ui/ExportQueueView.cpp" line="64"/>
         <source>Remove Finished Task(s)</source>
         <translation>删除完成的任务</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportQueueView.cpp" line="60"/>
+        <location filename="../src/ui/ExportQueueView.cpp" line="65"/>
         <source>Select All</source>
         <translation>全选</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="664"/>
-        <location filename="../src/ui/ExportPresets.cpp" line="877"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="702"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="923"/>
         <source>Delete Preset(s)</source>
         <translation>删除预设</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="822"/>
-        <location filename="../src/ui/ExportPresets.cpp" line="872"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="866"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="918"/>
         <source>Rename Preset...</source>
         <translation>重命名预设...</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="869"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="915"/>
         <source>Create Preset</source>
         <translation>创建预设</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="871"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="917"/>
         <source>Edit Preset...</source>
         <translation>编辑预设...</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="875"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="921"/>
         <source>Duplicate Preset(s)</source>
         <translation>预设复制</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="881"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="927"/>
         <source>Make Default</source>
         <translation>使默认</translation>
     </message>
@@ -2062,97 +2062,97 @@ This cannot be undone.</source>
 <context>
     <name>ImageSequenceExportPreset</name>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="155"/>
+        <location filename="../src/render/ExportPreset.cpp" line="166"/>
         <source>Image Sequence (.png, .jpg, .bmp, .exr)</source>
         <translation> 图像序列 (.png, .jpg, .bmp, .exr)</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="539"/>
+        <location filename="../src/render/ExportPreset.cpp" line="560"/>
         <source>Video export must be enabled.</source>
         <translation>必须启用视频导出。</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="93"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="104"/>
         <source>PNG</source>
         <translation>PNG</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="94"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="105"/>
         <source>JPG</source>
         <translation>JPG</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="95"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="106"/>
         <source>BMP</source>
         <translation>BMP</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="96"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="107"/>
         <source>OpenEXR</source>
         <translation>OpenEXR</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="97"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="108"/>
         <source>RGB</source>
         <translation>RGB</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="98"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="109"/>
         <source>RGBA</source>
         <translation>RGBA</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="141"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="152"/>
         <source>Video</source>
         <translation>视频</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="142"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="153"/>
         <source>Width</source>
         <translation>宽度</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="142"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="153"/>
         <source>Height</source>
         <translation>高度</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="143"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="154"/>
         <source>Scale Mode</source>
         <translation>比例模式</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="144"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="155"/>
         <source>Format</source>
         <translation>格式</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="144"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="155"/>
         <source>Quality</source>
         <translation>质量</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="145"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="156"/>
         <source>Channels</source>
         <translation>声道</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="145"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="156"/>
         <source>Prefix</source>
         <translation>Prefix</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="146"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="157"/>
         <source>Ignore Aspect Ratio</source>
         <translation>忽略纵横比</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="147"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="158"/>
         <source>Keep Aspect Ratio</source>
         <translation>保持长宽比例</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="148"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="159"/>
         <source>Keep Aspect Ratio By Expanding</source>
         <translation>通过扩展保持纵横比</translation>
     </message>
@@ -2168,42 +2168,42 @@ This cannot be undone.</source>
 <context>
     <name>LayerKind</name>
     <message>
-        <location filename="../src/composition/Layer.h" line="768"/>
+        <location filename="../src/composition/Layer.h" line="773"/>
         <source>Media</source>
         <translation>媒体</translation>
     </message>
     <message>
-        <location filename="../src/composition/Layer.h" line="769"/>
+        <location filename="../src/composition/Layer.h" line="774"/>
         <source>Text</source>
         <translation>文字</translation>
     </message>
     <message>
-        <location filename="../src/composition/Layer.h" line="770"/>
+        <location filename="../src/composition/Layer.h" line="775"/>
         <source>Point</source>
         <translation>点</translation>
     </message>
     <message>
-        <location filename="../src/composition/Layer.h" line="771"/>
+        <location filename="../src/composition/Layer.h" line="776"/>
         <source>Grade</source>
         <translation>等级</translation>
     </message>
     <message>
-        <location filename="../src/composition/Layer.h" line="772"/>
+        <location filename="../src/composition/Layer.h" line="777"/>
         <source>Light</source>
         <translation>轻度</translation>
     </message>
     <message>
-        <location filename="../src/composition/Layer.h" line="773"/>
+        <location filename="../src/composition/Layer.h" line="778"/>
         <source>Camera</source>
         <translation>相机</translation>
     </message>
     <message>
-        <location filename="../src/composition/Layer.h" line="774"/>
+        <location filename="../src/composition/Layer.h" line="779"/>
         <source>Plane</source>
         <translation>平面</translation>
     </message>
     <message>
-        <location filename="../src/composition/Layer.h" line="777"/>
+        <location filename="../src/composition/Layer.h" line="782"/>
         <source>Model</source>
         <translation>模型</translation>
     </message>
@@ -2211,103 +2211,103 @@ This cannot be undone.</source>
 <context>
     <name>LightLayerGroupFactory</name>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="423"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="442"/>
         <source>Light</source>
         <translation>灯光</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="593"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="627"/>
         <source>Type</source>
         <translation>类型</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="594"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="628"/>
         <source>Ambient</source>
         <translation>环境光</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="595"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="629"/>
         <source>Point</source>
         <translation>点</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="596"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="630"/>
         <source>Spot</source>
         <translation>聚光灯</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="597"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="631"/>
         <source>Directional</source>
         <translation>定向</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="601"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="635"/>
         <source>Color</source>
         <translation>颜色</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="602"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="636"/>
         <source>Intensity</source>
         <translation>强度</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="604"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="638"/>
         <source>Cast Shadows</source>
         <translation>投射阴影</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="607"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="641"/>
         <source>Falloff</source>
         <translation>衰减</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="608"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="642"/>
         <source>None</source>
         <translation>无</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="609"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="643"/>
         <source>Linear</source>
         <translation>线性</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="610"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="644"/>
         <source>Curve</source>
         <translation>曲线</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="613"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="647"/>
         <source>Reach</source>
         <translation>照射距离</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="614"/>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="637"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="648"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="671"/>
         <source>px</source>
         <translation>px</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="615"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="649"/>
         <source>Cone Angle</source>
         <translation>锥角</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="617"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="651"/>
         <source>Feather</source>
         <translation>羽化</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="619"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="653"/>
         <source>Shadow Opacity</source>
         <translation>阴影不透明度</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="621"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="655"/>
         <source>Shadow Diffusion</source>
         <translation>阴影扩散</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="623"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="657"/>
         <source>Shadow Color</source>
         <translation>阴影颜色</translation>
     </message>
@@ -2315,173 +2315,173 @@ This cannot be undone.</source>
 <context>
     <name>MOVExportPreset</name>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="151"/>
+        <location filename="../src/render/ExportPreset.cpp" line="162"/>
         <source>QuickTime (.mov)</source>
         <translation>QuickTime (.mov)</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="78"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="89"/>
         <source>Apple ProRes 422 (Proxy)</source>
         <translation>Apple ProRes 422 (Proxy)</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="79"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="90"/>
         <source>Apple ProRes 422 (LT)</source>
         <translation>Apple ProRes 422 (LT)</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="80"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="91"/>
         <source>Apple ProRes 422</source>
         <translation>苹果ProRes 422</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="81"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="92"/>
         <source>Apple ProRes 422 (HQ)</source>
         <translation>苹果ProRes 422（HQ）</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="82"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="93"/>
         <source>Apple ProRes 4444</source>
         <translation>苹果ProRes 4444</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="83"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="94"/>
         <source>Apple ProRes 4444 XQ</source>
         <translation>苹果ProRes 4444 XQ</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="84"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="95"/>
         <source>AVC / H.264</source>
         <translation>AVC / H.264</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="85"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="96"/>
         <source>Photo-JPEG</source>
         <translation>照片-JPEG</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="86"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="97"/>
         <source>GoPro CineForm</source>
         <translation>GoPro CineForm</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="91"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="102"/>
         <source>10-bit YUV 4:2:2</source>
         <translation>10位 YUV 4:2:2</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="92"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="103"/>
         <source>12-bit RGB/RGBA</source>
         <translation>12位 RGB/RGBA</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="99"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="110"/>
         <source>Uncompressed PCM</source>
         <translation>未压缩的PCM</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="100"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="111"/>
         <source>AAC</source>
         <translation>AAC</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="116"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="127"/>
         <source>Video</source>
         <translation>视频</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="116"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="127"/>
         <source>Audio</source>
         <translation>音频</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="117"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="128"/>
         <source>Width</source>
         <translation>宽度</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="117"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="128"/>
         <source>Height</source>
         <translation>高度</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="118"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="129"/>
         <source>Scale Mode</source>
         <translation>比例模式</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="118"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="129"/>
         <source>Frame Rate</source>
         <translation>帧速率</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="119"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="130"/>
         <source>Codec</source>
         <translation>编解码器</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="119"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="130"/>
         <source>Bitrate</source>
         <translation>比特率</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="120"/>
-        <location filename="../src/ui/ExportPresets.cpp" line="543"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="131"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="579"/>
         <source>Key Frame Interval</source>
         <translation>关键帧间隔</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="120"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="131"/>
         <source>Quality</source>
         <translation>质量</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="121"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="132"/>
         <source>Format</source>
         <translation>格式</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="121"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="132"/>
         <source>Channels</source>
         <translation>声道</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="122"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="133"/>
         <source>Sample Rate</source>
         <translation>采样率</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="122"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="133"/>
         <source>Stereo</source>
         <translation>立体声</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="123"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="134"/>
         <source>Ignore Aspect Ratio</source>
         <translation>忽略纵横比</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="124"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="135"/>
         <source>Keep Aspect Ratio</source>
         <translation>保持长宽比例</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="125"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="136"/>
         <source>Keep Aspect Ratio By Expanding</source>
         <translation>通过扩展保持纵横比</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="126"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="137"/>
         <source>RGB</source>
         <translation>RGB</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="126"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="137"/>
         <source>RGBA</source>
         <translation>RGBA</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="544"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="580"/>
         <source>Frames</source>
         <translation>帧</translation>
     </message>
@@ -2489,143 +2489,143 @@ This cannot be undone.</source>
 <context>
     <name>MP4ExportPreset</name>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="147"/>
+        <location filename="../src/render/ExportPreset.cpp" line="158"/>
         <source>MPEG-4 (.mp4)</source>
         <translation>MPEG-4 (.mp4)</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="550"/>
+        <location filename="../src/render/ExportPreset.cpp" line="571"/>
         <source>(H264) The width and height (%1 x %2) must be multiples of 2.</source>
         <translation>(H264) 宽度和高度 (%1 x %2) 必须是 2 的倍数。</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="70"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="81"/>
         <source>Ignore Aspect Ratio</source>
         <translation>忽略纵横比</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="71"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="82"/>
         <source>Keep Aspect Ratio</source>
         <translation>保持长宽比例</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="72"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="83"/>
         <source>Keep Aspect Ratio By Expanding</source>
         <translation>通过扩展保持纵横比</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="73"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="84"/>
         <source>Baseline</source>
         <translation>基线</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="74"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="85"/>
         <source>Main</source>
         <translation>主</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="75"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="86"/>
         <source>High</source>
         <translation>高</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="76"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="87"/>
         <source>Constant Bitrate</source>
         <translation>恒定比特率</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="77"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="88"/>
         <source>Variable Bitrate, 1 pass</source>
         <translation>可变比特率，1次通过</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="107"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="118"/>
         <source>Video</source>
         <translation>视频</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="107"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="118"/>
         <source>Audio</source>
         <translation>音频</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="108"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="119"/>
         <source>Width</source>
         <translation>宽度</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="108"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="119"/>
         <source>Height</source>
         <translation>高度</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="109"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="120"/>
         <source>Scale Mode</source>
         <translation>比例模式</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="109"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="120"/>
         <source>Frame Rate</source>
         <translation>帧速率</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="110"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="121"/>
         <source>Codec</source>
         <translation>编解码器</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="110"/>
-        <location filename="../src/ui/ExportPresets.cpp" line="528"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="121"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="564"/>
         <source>Profile</source>
         <translation>性质</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="111"/>
-        <location filename="../src/ui/ExportPresets.cpp" line="534"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="122"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="570"/>
         <source>Encoding</source>
         <translation>编码</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="111"/>
-        <location filename="../src/ui/ExportPresets.cpp" line="536"/>
-        <location filename="../src/ui/ExportPresets.cpp" line="609"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="122"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="572"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="645"/>
         <source>Bitrate</source>
         <translation>比特率</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="112"/>
-        <location filename="../src/ui/ExportPresets.cpp" line="536"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="123"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="572"/>
         <source>Target Bitrate</source>
         <translation>目标比特率</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="112"/>
-        <location filename="../src/ui/ExportPresets.cpp" line="539"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="123"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="575"/>
         <source>Max. Bitrate</source>
         <translation>最大比特率</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="113"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="124"/>
         <source>Sample Rate</source>
         <translation>采样率</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="113"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="124"/>
         <source>Channels</source>
         <translation>声道</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="114"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="125"/>
         <source>H.264</source>
         <translation>H.264</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="114"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="125"/>
         <source>AAC</source>
         <translation>AAC</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="115"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="126"/>
         <source>Stereo</source>
         <translation>立体声</translation>
     </message>
@@ -3072,7 +3072,7 @@ This cannot be undone.</source>
 <context>
     <name>Model3DAnimationAssetTreeWidget</name>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="1101"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="1135"/>
         <source>Show Properties</source>
         <translation>显示属性</translation>
     </message>
@@ -3080,143 +3080,143 @@ This cannot be undone.</source>
 <context>
     <name>Model3DFactory</name>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="465"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="484"/>
         <source>Override Materials</source>
         <translation>覆盖材料</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="467"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="486"/>
         <source>Animations</source>
         <translation>动画</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="936"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="970"/>
         <source>Diffuse Map Source</source>
         <translation>漫反射源</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="938"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="972"/>
         <source>Specular Map Source</source>
         <translation>高光贴图源</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="939"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="973"/>
         <source>Specular Map Layer</source>
         <translation>高光贴图图层</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="940"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="974"/>
         <source>Normal Map Source</source>
         <translation>普通地图来源</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="941"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="975"/>
         <source>Normal Map Layer</source>
         <translation>普通地图图层</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="942"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="976"/>
         <source>Bump Map Source</source>
         <translation>凹凸地图来源</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="943"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="977"/>
         <source>Bump Map Layer</source>
         <translation>凹凸地图图层</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="944"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="978"/>
         <source>Emissive Map Source</source>
         <translation>发射映射源</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="945"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="979"/>
         <source>Emissive Map Layer</source>
         <translation>发射映射层</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="946"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="980"/>
         <source>Occlusion Map Source</source>
         <translation>遮挡映射来源</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="947"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="981"/>
         <source>Occlusion Map Layer</source>
         <translation>遮挡映射层</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="948"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="982"/>
         <source>Metallic Map Source</source>
         <translation>金属映射源</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="949"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="983"/>
         <source>Metallic Map Layer</source>
         <translation>金属映射层</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="950"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="984"/>
         <source>Roughness Map Source</source>
         <translation>粗糙度映射来源</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="951"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="985"/>
         <source>Roughness Map Layer</source>
         <translation>粗糙度映射层</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="952"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="986"/>
         <source>Specular-Glossiness Map Source</source>
         <translation>镜面-光泽度贴图来源</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="953"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="987"/>
         <source>Specular-Glossiness Map Layer</source>
         <translation>镜面-光泽度贴图图层</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="981"/>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="998"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="1015"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="1032"/>
         <source>None</source>
         <translation>无</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="982"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="1016"/>
         <source>From File</source>
         <translation>从文件中</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="983"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="1017"/>
         <source>Use Layer</source>
         <translation>使用图层</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="1013"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="1047"/>
         <source>Bump Map Scale</source>
         <translation>凹凸地图比例</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="1163"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="1197"/>
         <source>Strength</source>
         <translation>强度</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="1173"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="1207"/>
         <source>Loop</source>
         <translation>循环</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="1180"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="1214"/>
         <source>Custom Playback</source>
         <translation>自定义播放</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="1189"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="1223"/>
         <source>Playback</source>
         <translation>播放</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="937"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="971"/>
         <source>Diffuse Map Layer</source>
         <translation>漫反射图层</translation>
     </message>
@@ -3267,150 +3267,150 @@ Do you want to add a camera?</source>
 <context>
     <name>ProjectSettingsDialog</name>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="37"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="43"/>
         <source>23.976</source>
         <translation>23.976</translation>
     </message>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="37"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="43"/>
         <source>24</source>
         <translation>24</translation>
     </message>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="38"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="44"/>
         <source>25 (PAL)</source>
         <translation>25 (PAL)</translation>
     </message>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="39"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="45"/>
         <source>29.97 (NTSC)</source>
         <translation>29.97 (NTSC)</translation>
     </message>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="40"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="46"/>
         <source>30</source>
         <translation>30</translation>
     </message>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="40"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="46"/>
         <source>50</source>
         <translation>50</translation>
     </message>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="41"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="47"/>
         <source>59.94</source>
         <translation>59.94</translation>
     </message>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="41"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="47"/>
         <source>60</source>
         <translation>60</translation>
     </message>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="50"/>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="84"/>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="88"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="57"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="93"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="97"/>
         <source> pixels</source>
         <translation> 像素</translation>
     </message>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="70"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="79"/>
         <source>New Project Settings</source>
         <translation>新项目设置</translation>
     </message>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="70"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="79"/>
         <source>Project Settings</source>
         <translation>项目设置</translation>
     </message>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="79"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="88"/>
         <source>Video</source>
         <translation>视频</translation>
     </message>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="89"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="98"/>
         <source>Preserve aspect ratio</source>
         <translation>保留长宽比</translation>
     </message>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="91"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="100"/>
         <source>Width:</source>
         <translation>宽度：</translation>
     </message>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="92"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="101"/>
         <source>Height:</source>
         <translation>高度：</translation>
     </message>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="99"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="108"/>
         <source>Frame Rate:</source>
         <translation>帧速率：</translation>
     </message>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="104"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="113"/>
         <source>Duration:</source>
         <translation>持续时间：</translation>
     </message>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="106"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="115"/>
         <source>Audio</source>
         <translation>音频</translation>
     </message>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="112"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="121"/>
         <source>Sample Rate:</source>
         <translation>采样率：</translation>
     </message>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="115"/>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="147"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="124"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="156"/>
         <source>Restore Defaults</source>
         <translation>恢复默认值</translation>
     </message>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="118"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="127"/>
         <source>Editor</source>
         <translation>编辑</translation>
     </message>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="128"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="137"/>
         <source>Color Bit Depth:</source>
         <translation>色位深度：</translation>
     </message>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="133"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="142"/>
         <source>Antialiasing Mode:</source>
         <translation>抗锯齿模式：</translation>
     </message>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="135"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="144"/>
         <source>Reflection Map Size:</source>
         <translation>反射贴图大小：</translation>
     </message>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="137"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="146"/>
         <source>Shadow Map Size:</source>
         <translation>阴影贴图大小：</translation>
     </message>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="139"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="148"/>
         <source>Maximum 3D Model Map Size:</source>
         <translation>最大3D模型图尺寸：</translation>
     </message>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="150"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="159"/>
         <source>Rendering</source>
         <translation>渲染</translation>
     </message>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="153"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="162"/>
         <source>OK</source>
         <translation>确定</translation>
     </message>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="154"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="163"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
@@ -3418,90 +3418,90 @@ Do you want to add a camera?</source>
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="280"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="297"/>
         <source>Track %1</source>
         <translation>跟踪 %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="349"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="366"/>
         <source>Enable track</source>
         <translation>启用跟踪</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="350"/>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="351"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="367"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="368"/>
         <source>Set tracking point</source>
         <translation>设置跟踪点</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="352"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="369"/>
         <source>Set sample radius</source>
         <translation>设置样本半径</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="353"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="370"/>
         <source>Set search radius</source>
         <translation>设置搜索半径</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="1048"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="1082"/>
         <source>Insert 3D Model Animation Instance</source>
         <translation>插入3D模型动画实例</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="1104"/>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="1117"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="1138"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="1151"/>
         <source>Remove 3D Model Animation Instance</source>
         <translation>删除3D模型动画实例</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="1115"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="1149"/>
         <source>Set Property</source>
         <translation>设置属性</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="1127"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="1161"/>
         <source>Edit 3D Model Animation Asset</source>
         <translation>删除蒙版点编辑3D模型动画配置</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="512"/>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="394"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="556"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="413"/>
         <source>Enable mask</source>
         <translation>启用蒙版</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="516"/>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="395"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="560"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="414"/>
         <source>Mask shape</source>
         <translation>蒙版形状</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="520"/>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="396"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="564"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="415"/>
         <source>Mask opacity</source>
         <translation>蒙版不透明度</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="524"/>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="397"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="568"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="416"/>
         <source>Mask feather</source>
         <translation>蒙版羽化</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="528"/>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="398"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="572"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="417"/>
         <source>Mask expansion</source>
         <translation>蒙版扩展</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="532"/>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="399"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="576"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="418"/>
         <source>Invert mask</source>
         <translation>反转蒙版</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="947"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1005"/>
         <source> px</source>
         <translation> 像素</translation>
     </message>
@@ -3511,14 +3511,14 @@ Do you want to add a camera?</source>
         <translation>设定文字格式</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineEditing.cpp" line="42"/>
+        <location filename="../src/ui/TimelineEditing.cpp" line="48"/>
         <source>Composition properties</source>
         <translation>合成属性</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="451"/>
-        <location filename="../src/ui/TimelineEditing.cpp" line="557"/>
-        <location filename="../src/ui/TimelineEditing.cpp" line="569"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="492"/>
+        <location filename="../src/ui/TimelineEditing.cpp" line="599"/>
+        <location filename="../src/ui/TimelineEditing.cpp" line="611"/>
         <source>Mask %1</source>
         <translation>蒙版 %1</translation>
     </message>
@@ -3560,12 +3560,12 @@ Do you want to add a camera?</source>
         <translation>音频电平表</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3531"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3688"/>
         <source>Insert Layer</source>
         <translation>插入图层</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="5792"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5985"/>
         <source>Save Preset</source>
         <translation>保存预配置</translation>
     </message>
@@ -3585,8 +3585,8 @@ Do you want to add a camera?</source>
         <translation>缩放</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineWidget.cpp" line="2790"/>
-        <location filename="../src/ui/TimelineWidget.cpp" line="2802"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="2930"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="2942"/>
         <source>Toggle Property Animation</source>
         <translation>切换属性动画</translation>
     </message>
@@ -3631,32 +3631,32 @@ Do you want to add a camera?</source>
         <translation>退出</translation>
     </message>
     <message>
-        <location filename="../src/project/EffectPresets.cpp" line="56"/>
+        <location filename="../src/project/EffectPresets.cpp" line="66"/>
         <source>Unable to open preset file.</source>
         <translation>无法打开预设文件。</translation>
     </message>
     <message>
-        <location filename="../src/project/EffectPresets.cpp" line="58"/>
+        <location filename="../src/project/EffectPresets.cpp" line="68"/>
         <source>Unable to write preset file.</source>
         <translation>无法写入预设文件。</translation>
     </message>
     <message>
-        <location filename="../src/project/EffectPresets.cpp" line="60"/>
+        <location filename="../src/project/EffectPresets.cpp" line="70"/>
         <source>Unable to read content from preset file.</source>
         <translation>无法读取预设文件中的内容。</translation>
     </message>
     <message>
-        <location filename="../src/project/EffectPresets.cpp" line="62"/>
+        <location filename="../src/project/EffectPresets.cpp" line="72"/>
         <source>Unable to retrieve the choosen path, the preset will not be saved.</source>
         <translation>无法检索选择的路径，预设将不会保存。</translation>
     </message>
     <message>
-        <location filename="../src/project/EffectPresets.cpp" line="65"/>
+        <location filename="../src/project/EffectPresets.cpp" line="75"/>
         <source>This preset cannot be used. It may have been saved using a newer version of %1.</source>
         <translation>无法使用此预设。可能是使用%1的较新版本保存的。</translation>
     </message>
     <message>
-        <location filename="../src/project/EffectPresets.cpp" line="70"/>
+        <location filename="../src/project/EffectPresets.cpp" line="80"/>
         <source>Error during preset creation.</source>
         <translation>预设创建期间出错。</translation>
     </message>
@@ -3669,60 +3669,60 @@ Do you want to add a camera?</source>
 <context>
     <name>Transform</name>
     <message>
-        <location filename="../src/composition/Layer.h" line="195"/>
+        <location filename="../src/composition/Layer.h" line="200"/>
         <source>Opacity</source>
         <translation>不透明度</translation>
     </message>
     <message>
-        <location filename="../src/composition/Layer.h" line="196"/>
+        <location filename="../src/composition/Layer.h" line="201"/>
         <source>Anchor Point</source>
         <translation>锚点</translation>
     </message>
     <message>
-        <location filename="../src/composition/Layer.h" line="197"/>
-        <location filename="../src/ui/MainWindow.cpp" line="2110"/>
-        <location filename="../src/ui/MainWindow.cpp" line="2236"/>
+        <location filename="../src/composition/Layer.h" line="202"/>
+        <location filename="../src/ui/MainWindow.cpp" line="2130"/>
+        <location filename="../src/ui/MainWindow.cpp" line="2256"/>
         <source>Position</source>
         <translation>位置</translation>
     </message>
     <message>
-        <location filename="../src/composition/Layer.h" line="198"/>
+        <location filename="../src/composition/Layer.h" line="203"/>
         <source>Scale</source>
         <translation>缩放</translation>
     </message>
     <message>
-        <location filename="../src/composition/Layer.h" line="199"/>
+        <location filename="../src/composition/Layer.h" line="204"/>
         <source>Orientation</source>
         <translation>方向</translation>
     </message>
     <message>
-        <location filename="../src/composition/Layer.h" line="200"/>
+        <location filename="../src/composition/Layer.h" line="205"/>
         <source>Rotation (X)</source>
         <translation>旋转（X）</translation>
     </message>
     <message>
-        <location filename="../src/composition/Layer.h" line="201"/>
+        <location filename="../src/composition/Layer.h" line="206"/>
         <source>Rotation (Y)</source>
         <translation>旋转（Y）</translation>
     </message>
     <message>
-        <location filename="../src/composition/Layer.h" line="204"/>
+        <location filename="../src/composition/Layer.h" line="209"/>
         <source>Rotation (Z)</source>
         <translation>旋转（Z）</translation>
     </message>
     <message>
-        <location filename="../src/composition/Layer.h" line="205"/>
+        <location filename="../src/composition/Layer.h" line="210"/>
         <source>Rotation</source>
         <translation>旋转</translation>
     </message>
     <message>
-        <location filename="../src/composition/Layer.h" line="207"/>
+        <location filename="../src/composition/Layer.h" line="212"/>
         <source>Level</source>
         <translation>电平</translation>
     </message>
     <message>
-        <location filename="../src/composition/Layer.h" line="208"/>
-        <location filename="../src/ui/MainWindow.cpp" line="2235"/>
+        <location filename="../src/composition/Layer.h" line="213"/>
+        <location filename="../src/ui/MainWindow.cpp" line="2255"/>
         <source>Target</source>
         <translation>目标</translation>
     </message>
@@ -3730,42 +3730,42 @@ Do you want to add a camera?</source>
 <context>
     <name>WAVExportPreset</name>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="153"/>
+        <location filename="../src/render/ExportPreset.cpp" line="164"/>
         <source>Waveform Audio File Format (.WAV)</source>
         <translation>波形音频文件格式（WAV）</translation>
     </message>
     <message>
-        <location filename="../src/render/ExportPreset.cpp" line="535"/>
+        <location filename="../src/render/ExportPreset.cpp" line="556"/>
         <source>Audio export must be enabled.</source>
         <translation>必须启用音频导出。</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="138"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="149"/>
         <source>Audio</source>
         <translation>音频</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="138"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="149"/>
         <source>Codec</source>
         <translation>编解码器</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="139"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="150"/>
         <source>Sample Rate</source>
         <translation>采样率</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="139"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="150"/>
         <source>Channels</source>
         <translation>声道</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="140"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="151"/>
         <source>PCM</source>
         <translation>PCM</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="140"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="151"/>
         <source>Stereo</source>
         <translation>立体声</translation>
     </message>
@@ -3773,7 +3773,7 @@ Do you want to add a camera?</source>
 <context>
     <name>WindowHeaderWidget</name>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1092"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1107"/>
         <source>Recover Projects...</source>
         <translation>恢复项目...</translation>
     </message>
@@ -3781,24 +3781,24 @@ Do you want to add a camera?</source>
 <context>
     <name>biff::ui::BiffFileFilter</name>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4406"/>
-        <location filename="../src/ui/RecoveredProjectsDialog.cpp" line="108"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4563"/>
+        <location filename="../src/ui/RecoveredProjectsDialog.cpp" line="113"/>
         <source>VEGAS Effects Projects (*.vegfx)</source>
         <translation>VEGAS Effects 项目 (*.vegfx)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4795"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4988"/>
         <source>Composite Shots (*.vegfxcs *.vegfx);;VEGAS Effects Composite Shots (*.vegfxcs);;VEGAS Effects Projects (*.vegfx)</source>
         <translation>组合镜头 (*.vegfxcs *.vegfx);;VEGAS Effects 组合镜头 (*.vegfxcs);;VEGAS Effects项目(*.vegfx)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4869"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5062"/>
         <source>VEGAS Effects Composite Shots (*.vegfxcs)</source>
         <translation>VEGAS Effects 组合镜头 (*.vegfxcs)</translation>
     </message>
     <message>
         <location filename="../src/ui/EffectsPanel.cpp" line="512"/>
-        <location filename="../src/ui/MainWindow.cpp" line="5794"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5987"/>
         <source>Presets</source>
         <translation>预设</translation>
     </message>
@@ -3806,29 +3806,29 @@ Do you want to add a camera?</source>
 <context>
     <name>biff::ui::MainAppWindow</name>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4019"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4176"/>
         <source>The recovered project cannot be opened.</source>
         <translation>恢复的项目无法打开。</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="5245"/>
-        <location filename="../src/ui/RecoveredProjectsDialog.cpp" line="83"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5438"/>
+        <location filename="../src/ui/RecoveredProjectsDialog.cpp" line="85"/>
         <source>Recovered Untitled Project</source>
         <translation>恢复的无标题项目</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="5246"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5439"/>
         <source> - Recovered</source>
         <translation> -恢复</translation>
     </message>
     <message>
-        <location filename="../src/ui/RecoveredProjectsDialog.cpp" line="107"/>
-        <location filename="../src/ui/RecoveredProjectsDialog.cpp" line="113"/>
+        <location filename="../src/ui/RecoveredProjectsDialog.cpp" line="112"/>
+        <location filename="../src/ui/RecoveredProjectsDialog.cpp" line="118"/>
         <source>Save Recovered Project</source>
         <translation>保存恢复的项目</translation>
     </message>
     <message>
-        <location filename="../src/ui/RecoveredProjectsDialog.cpp" line="114"/>
+        <location filename="../src/ui/RecoveredProjectsDialog.cpp" line="119"/>
         <source>The recovered project cannot be saved to the chosen location.</source>
         <translation>恢复的项目无法保存到所选位置。</translation>
     </message>
@@ -3884,27 +3884,27 @@ Do you want to add a camera?</source>
 <context>
     <name>biff::ui::common::AsyncTask</name>
     <message>
-        <location filename="../src/ui/ExportQueue.cpp" line="69"/>
+        <location filename="../src/ui/ExportQueue.cpp" line="77"/>
         <source>Started</source>
         <translation>已开始</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportQueue.cpp" line="71"/>
+        <location filename="../src/ui/ExportQueue.cpp" line="79"/>
         <source>Finished</source>
         <translation>已结束</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportQueue.cpp" line="73"/>
+        <location filename="../src/ui/ExportQueue.cpp" line="81"/>
         <source>Error</source>
         <translation>错误</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportQueue.cpp" line="75"/>
+        <location filename="../src/ui/ExportQueue.cpp" line="83"/>
         <source>Cancelled</source>
         <translation>已取消</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportQueue.cpp" line="77"/>
+        <location filename="../src/ui/ExportQueue.cpp" line="85"/>
         <source>Ready</source>
         <translation>就绪</translation>
     </message>
@@ -3912,8 +3912,8 @@ Do you want to add a camera?</source>
 <context>
     <name>biff::ui::common::AutoSaveRecoveryDialog</name>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1097"/>
-        <location filename="../src/ui/RecoveredProjectsDialog.cpp" line="29"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1112"/>
+        <location filename="../src/ui/RecoveredProjectsDialog.cpp" line="30"/>
         <source>Recovered Projects</source>
         <translation>恢复的项目</translation>
     </message>
@@ -3921,172 +3921,172 @@ Do you want to add a camera?</source>
 <context>
     <name>biff::ui::common::Model3DMaterialDataDelegate</name>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="229"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="243"/>
         <source>Phong</source>
         <translation>Phong（冯氏）</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="229"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="243"/>
         <source>Cook-Torrance</source>
         <translation>库克 - 托兰斯</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="229"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="243"/>
         <source>Metallic-Roughness</source>
         <translation>金属粗糙度</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="229"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="243"/>
         <source>Specular-Glossiness</source>
         <translation>镜面光泽度</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="231"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="245"/>
         <source>Illumination Model</source>
         <translation>照明模型</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="238"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="252"/>
         <source>Diffuse Color</source>
         <translation>漫反射色</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="241"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="255"/>
         <source>Specular Color</source>
         <translation>镜面颜色</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="244"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="258"/>
         <source>Ambient Color</source>
         <translation>环境颜色</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="246"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="260"/>
         <source>Emissive Color</source>
         <translation>发光颜色</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="249"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="263"/>
         <source>Shininess</source>
         <translation>亮度</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="252"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="266"/>
         <source>Roughness</source>
         <translation>粗糙度</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="254"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="268"/>
         <source>Specular Reflectance</source>
         <translation>镜面反射</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="259"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="273"/>
         <source>Fresnel</source>
         <translation>菲涅尔</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="271"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="285"/>
         <source>Metallic Strength</source>
         <translation>金属强度</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="273"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="287"/>
         <source>Roughness Strength</source>
         <translation>粗糙度强度</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="275"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="289"/>
         <source>Clear Coat Strength</source>
         <translation>透明涂层强度</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="277"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="291"/>
         <source>Clear Coat Roughness Strength</source>
         <translation>透明涂层粗糙度强度</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="280"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="294"/>
         <source>SG Glossiness Strength</source>
         <translation>SG光泽度强度</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="283"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="297"/>
         <source>Opacity</source>
         <translation>不透明度</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="287"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="301"/>
         <source>Guess</source>
         <translation>猜测</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="287"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="301"/>
         <source>Opaque</source>
         <translation>不透明</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="287"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="301"/>
         <source>Blend</source>
         <translation>混合</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="287"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="301"/>
         <source>Mask</source>
         <translation>蒙板</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="289"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="303"/>
         <source>Alpha Mode</source>
         <translation>Alpha模式</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="293"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="307"/>
         <source>Alpha Cut Off</source>
         <translation>Alpha剪切</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="295"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="309"/>
         <source>Occlusion Strength</source>
         <translation>遮挡强度</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="297"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="311"/>
         <source>Max Bump Depth</source>
         <translation>最大凹凸深度</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="299"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="313"/>
         <source>Diffuse Reflectivity</source>
         <translation>漫反射率</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="301"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="315"/>
         <source>Specular Reflectivity</source>
         <translation>镜面反射率</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="305"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="319"/>
         <source>Spherical</source>
         <translation>球面</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="305"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="319"/>
         <source>Planar</source>
         <translation>平面</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="307"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="321"/>
         <source>Reflection Mode</source>
         <translation>反射模式</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="313"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="327"/>
         <source>Index of Refraction</source>
         <translation>折射率</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="315"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="329"/>
         <source>Refraction Amount</source>
         <translation>屈光量</translation>
     </message>
@@ -4094,23 +4094,23 @@ Do you want to add a camera?</source>
 <context>
     <name>biff::ui::exporter::ExportPanelWidget</name>
     <message>
-        <location filename="../src/ui/ExportQueueView.cpp" line="215"/>
-        <location filename="../src/ui/ExportQueueView.cpp" line="246"/>
+        <location filename="../src/ui/ExportQueueView.cpp" line="228"/>
+        <location filename="../src/ui/ExportQueueView.cpp" line="262"/>
         <source>Suspend Exporting</source>
         <translation>暂停导出</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportQueueView.cpp" line="216"/>
+        <location filename="../src/ui/ExportQueueView.cpp" line="229"/>
         <source>Start Exporting</source>
         <translation>开始导出</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="2492"/>
+        <location filename="../src/ui/MainWindow.cpp" line="2512"/>
         <source>Starting...</source>
         <translation>正在开始...</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="2493"/>
+        <location filename="../src/ui/MainWindow.cpp" line="2513"/>
         <source>Inactive</source>
         <translation>停用</translation>
     </message>
@@ -4118,62 +4118,62 @@ Do you want to add a camera?</source>
 <context>
     <name>biff::ui::exporter::ExportPresetItemModel</name>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="674"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="712"/>
         <source>Format</source>
         <translation>格式</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="675"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="713"/>
         <source>Resolution</source>
         <translation>分辨率</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="675"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="713"/>
         <source>Framerate</source>
         <translation>帧率</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="676"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="714"/>
         <source>Comment</source>
         <translation>注释</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="678"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="716"/>
         <source>The name of this preset</source>
         <translation>该预设的名称</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="679"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="717"/>
         <source>The output file format (e.g. MP4) of this preset</source>
         <translation>此预设的输出文件格式（例如MP4）</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="680"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="718"/>
         <source>The resolution to use when exporting with this preset</source>
         <translation>使用此预设导出时要使用的分辨率</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="681"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="719"/>
         <source>The framerate to use when exporting with this preset</source>
         <translation>使用此预设导出时要使用的帧率</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="716"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="754"/>
         <source>Built-In Presets</source>
         <translation>内置预设</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="717"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="755"/>
         <source>These presets are supplied with %1 and cannot be altered.</source>
         <translation>这些预设与%1一起提供，无法更改。</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="719"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="757"/>
         <source>User Presets</source>
         <translation>用户预设</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="720"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="758"/>
         <source>These presets may be edited or deleted</source>
         <translation>这些预设可以被编辑或删除</translation>
     </message>
@@ -4181,42 +4181,42 @@ Do you want to add a camera?</source>
 <context>
     <name>biff::ui::exporter::ExportPresetManager</name>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="188"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="202"/>
         <source>Some export presets could not be loaded.</source>
         <translation>无法加载某些导出预设。</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="212"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="229"/>
         <source>The preset &apos;%1&apos; could not be set as the default.</source>
         <translation>无法将预设的&apos;%1&apos;设置为默认值。</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="228"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="248"/>
         <source>The preset could not be added.</source>
         <translation>无法添加预设。</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="229"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="249"/>
         <source>The export preset directory &apos;%1&apos; does not exist or could not be created.</source>
         <translation>导出预设目录&apos;%1&apos;不存在或无法创建。</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="238"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="258"/>
         <source>The export preset &apos;%1&apos; could not be renamed because a preset or other file with the name &apos;%2&apos; already exists.</source>
         <translation>无法重命名导出的预设&apos;%1&apos;，因为已经存在名称为&apos;%2&apos;的预设或其他文件。</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="246"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="266"/>
         <source>The export preset &apos;%1&apos; could not be saved.</source>
         <translation>无法保存导出预设&apos;%1&apos;。</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="267"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="289"/>
         <source>One or more export presets could not be removed.</source>
         <translation>无法删除一个或多个导出预设。</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportPresets.cpp" line="292"/>
+        <location filename="../src/ui/ExportPresets.cpp" line="316"/>
         <source>One or more export presets could not be duplicated.</source>
         <translation>一个或多个导出预设无法重复。</translation>
     </message>
@@ -4224,12 +4224,12 @@ Do you want to add a camera?</source>
 <context>
     <name>biff::ui::exporter::ExportTask</name>
     <message>
-        <location filename="../src/ui/ExportQueue.cpp" line="245"/>
+        <location filename="../src/ui/ExportQueue.cpp" line="265"/>
         <source>The export project snapshot could not be loaded.</source>
         <translation>无法加载导出项目快照。</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4253"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4410"/>
         <source>The project snapshot could not be created.</source>
         <translation>无法创建项目快照。</translation>
     </message>
@@ -4237,67 +4237,67 @@ Do you want to add a camera?</source>
 <context>
     <name>biff::ui::exporter::ExportTaskItemModel</name>
     <message>
-        <location filename="../src/ui/ExportQueueView.cpp" line="42"/>
+        <location filename="../src/ui/ExportQueueView.cpp" line="47"/>
         <source>Name</source>
         <translation>名称</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportQueueView.cpp" line="43"/>
+        <location filename="../src/ui/ExportQueueView.cpp" line="48"/>
         <source>Preset</source>
         <translation>预配置</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportQueueView.cpp" line="44"/>
+        <location filename="../src/ui/ExportQueueView.cpp" line="49"/>
         <source>Output</source>
         <translation>输出</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportQueueView.cpp" line="45"/>
+        <location filename="../src/ui/ExportQueueView.cpp" line="50"/>
         <source>Progress</source>
         <translation>进度</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportQueueView.cpp" line="46"/>
+        <location filename="../src/ui/ExportQueueView.cpp" line="51"/>
         <source>Duration</source>
         <translation>持续时间</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportQueueView.cpp" line="47"/>
+        <location filename="../src/ui/ExportQueueView.cpp" line="52"/>
         <source>Elapsed</source>
         <translation>已用</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportQueueView.cpp" line="48"/>
+        <location filename="../src/ui/ExportQueueView.cpp" line="53"/>
         <source>&lt;No Preset&gt;</source>
         <translation>&lt;无预设&gt;</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportQueueView.cpp" line="49"/>
+        <location filename="../src/ui/ExportQueueView.cpp" line="54"/>
         <source>The name of the timeline</source>
         <translation>时间轴的名称</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportQueueView.cpp" line="50"/>
+        <location filename="../src/ui/ExportQueueView.cpp" line="55"/>
         <source>The name of the preset assigned to this task</source>
         <translation>分配给此任务的预设的名称</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportQueueView.cpp" line="51"/>
+        <location filename="../src/ui/ExportQueueView.cpp" line="56"/>
         <source>The path to the file or directory to create for the export</source>
         <translation>要为导出创建的文件或目录的路径</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportQueueView.cpp" line="52"/>
+        <location filename="../src/ui/ExportQueueView.cpp" line="57"/>
         <source>The state and progress of the task</source>
         <translation>任务的状态和进度</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportQueueView.cpp" line="53"/>
+        <location filename="../src/ui/ExportQueueView.cpp" line="58"/>
         <source>The length of the timeline to be exported</source>
         <translation>要导出的时间线的长度</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportQueueView.cpp" line="54"/>
+        <location filename="../src/ui/ExportQueueView.cpp" line="59"/>
         <source>The time taken to export the task so far</source>
         <translation>到目前为止导出任务所花费的时间</translation>
     </message>
@@ -4305,7 +4305,7 @@ Do you want to add a camera?</source>
 <context>
     <name>biff::ui::exporter::ExportTaskTreeView</name>
     <message>
-        <location filename="../src/ui/ExportQueueView.cpp" line="120"/>
+        <location filename="../src/ui/ExportQueueView.cpp" line="129"/>
         <source>To queue an export, click the &apos;Export Content Area&apos; or &apos;Export In-to-Out Area&apos; buttons on the timeline(s) to be exported.
 
 You can queue exports from multiple projects by opening each one in turn and adding timelines to the queue.</source>
@@ -4314,17 +4314,17 @@ You can queue exports from multiple projects by opening each one in turn and add
 您可以依次打开每个项目并将时间表添加到队列中，从而对多个项目的导出进行排队。</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportQueueView.cpp" line="228"/>
+        <location filename="../src/ui/ExportQueueView.cpp" line="244"/>
         <source>Are you sure you want to cancel and remove the selected task(s)?</source>
         <translation>您确定要取消和删除所选任务吗？</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportQueueView.cpp" line="231"/>
+        <location filename="../src/ui/ExportQueueView.cpp" line="247"/>
         <source>This cannot be undone.</source>
         <translation>这不能被撤消。</translation>
     </message>
     <message>
-        <location filename="../src/ui/ExportQueueView.cpp" line="268"/>
+        <location filename="../src/ui/ExportQueueView.cpp" line="284"/>
         <source>The exported file or directory does not exist.</source>
         <translation>导出的文件或目录不存在。</translation>
     </message>
@@ -4332,7 +4332,7 @@ You can queue exports from multiple projects by opening each one in turn and add
 <context>
     <name>biff::ui::media::AnimationSettingsDialog</name>
     <message>
-        <location filename="../src/ui/ModelAnimationDialog.cpp" line="36"/>
+        <location filename="../src/ui/ModelAnimationDialog.cpp" line="42"/>
         <source>3D Model Animation Properties</source>
         <translation>3D模型动画属性</translation>
     </message>
@@ -4340,25 +4340,25 @@ You can queue exports from multiple projects by opening each one in turn and add
 <context>
     <name>biff::ui::media::MediaActions</name>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="192"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="315"/>
         <source>Media...</source>
         <translation>媒体...</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="675"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="969"/>
         <source>Properties</source>
         <translation>属性</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="195"/>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="1067"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="318"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="1101"/>
         <source>3D Model Animation...</source>
         <translation>3D模型动画...</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="2797"/>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="1070"/>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="1075"/>
+        <location filename="../src/ui/MainWindow.cpp" line="2819"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="1104"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="1109"/>
         <source>Import 3D Model Animation</source>
         <translation>导入3D模型动画</translation>
     </message>
@@ -4366,7 +4366,7 @@ You can queue exports from multiple projects by opening each one in turn and add
 <context>
     <name>biff::ui::media::MediaSettingsDialog</name>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="376"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="516"/>
         <location filename="../src/ui/MediaSettingsDialog.cpp" line="109"/>
         <source>Media Properties</source>
         <translation>媒体属性</translation>
@@ -4424,27 +4424,27 @@ You can queue exports from multiple projects by opening each one in turn and add
 <context>
     <name>biff::ui::viewer::ViewerActions</name>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="29"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="35"/>
         <source>8-bit Integer</source>
         <translation>8位整数</translation>
     </message>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="30"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="36"/>
         <source>16-bit Float</source>
         <translation>16位浮点数</translation>
     </message>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="31"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="37"/>
         <source>16-bit Float - Linear Color</source>
         <translation>16位浮点数 - 线性颜色</translation>
     </message>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="32"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="38"/>
         <source>32-bit Float</source>
         <translation>32位浮点数</translation>
     </message>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="33"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="39"/>
         <source>32-bit Float - Linear Color</source>
         <translation>32位浮点数 - 线性颜色</translation>
     </message>
@@ -4510,30 +4510,458 @@ You can queue exports from multiple projects by opening each one in turn and add
 <context>
     <name>openvegas::media::ProxyGenerator</name>
     <message>
-        <location filename="../src/media/ProxyMedia.cpp" line="167"/>
-        <location filename="../src/media/ProxyMedia.cpp" line="202"/>
+        <location filename="../src/media/ProxyMedia.cpp" line="189"/>
+        <location filename="../src/media/ProxyMedia.cpp" line="224"/>
         <source>Could not launch the transcoder process.</source>
         <translation>无法启动转码器进程。</translation>
     </message>
     <message>
-        <location filename="../src/media/ProxyMedia.cpp" line="173"/>
+        <location filename="../src/media/ProxyMedia.cpp" line="195"/>
         <source>Could not create the proxy directory.</source>
         <translation>无法创建代理目录。</translation>
     </message>
     <message>
-        <location filename="../src/media/ProxyMedia.cpp" line="190"/>
+        <location filename="../src/media/ProxyMedia.cpp" line="212"/>
         <source>Media transcoding failed. (Error code: %1)</source>
         <translation>媒体转码失败。(错误代码：%1)</translation>
     </message>
     <message>
-        <location filename="../src/media/ProxyMedia.cpp" line="94"/>
+        <location filename="../src/media/ProxyMedia.cpp" line="111"/>
         <source>The generated proxy file is empty.</source>
         <translation>生成的代理文件为空。</translation>
     </message>
     <message>
-        <location filename="../src/media/ProxyMedia.cpp" line="98"/>
+        <location filename="../src/media/ProxyMedia.cpp" line="115"/>
         <source>The proxy destination must differ from the temporary file.</source>
         <translation>代理目标文件必须与临时文件不同。</translation>
+    </message>
+</context>
+<context>
+    <name>openvegas::project::PsdImport</name>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="60"/>
+        <source>Pass Through</source>
+        <translation>穿透</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="61"/>
+        <source>Dissolve</source>
+        <translation>溶解</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="62"/>
+        <source>Linear Burn</source>
+        <translation>线性加深</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="63"/>
+        <source>Darker Color</source>
+        <translation>深色</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="64"/>
+        <source>Lighter Color</source>
+        <translation>浅色</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="65"/>
+        <source>Vivid Light</source>
+        <translation>亮光</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="66"/>
+        <source>Linear Light</source>
+        <translation>线性光</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="67"/>
+        <source>Pin Light</source>
+        <translation>点光</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="68"/>
+        <source>Hard Mix</source>
+        <translation>实色混合</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="69"/>
+        <source>Subtract</source>
+        <translation>减去</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="70"/>
+        <source>Divide</source>
+        <translation>划分</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="71"/>
+        <source>Hue</source>
+        <translation>色相</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="72"/>
+        <source>Saturation</source>
+        <translation>饱和度</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="73"/>
+        <source>Color</source>
+        <translation>颜色</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="74"/>
+        <source>Luminosity</source>
+        <translation>明度</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="98"/>
+        <source>The &quot;%1&quot; effect plug-in is not installed; %2 is left out.</source>
+        <translation>未安装效果插件“%1”，因此省略了 %2。</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="233"/>
+        <source>Temperature</source>
+        <translation>色温</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="234"/>
+        <source>Tint</source>
+        <translation>色调</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="235"/>
+        <source>Clarity</source>
+        <translation>清晰度</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="237"/>
+        <source>Texture</source>
+        <translation>纹理</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="238"/>
+        <source>Parametric Curve</source>
+        <translation>参数曲线</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="239"/>
+        <source>Point Curve</source>
+        <translation>点曲线</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="242"/>
+        <source>HSL</source>
+        <translation>HSL</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="243"/>
+        <source>Split Toning</source>
+        <translation>分离色调</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="244"/>
+        <source>Color Grading</source>
+        <translation>颜色分级</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="245"/>
+        <source>Grain</source>
+        <translation>颗粒</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="246"/>
+        <source>Vignette</source>
+        <translation>晕影</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="250"/>
+        <source>Calibration</source>
+        <translation>校准</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="337"/>
+        <source>%1: the blend mode of its %2 is not kept.</source>
+        <translation>%1：%2 的混合模式未保留。</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="344"/>
+        <location filename="../src/project/PsdImport.cpp" line="345"/>
+        <source>Color Overlay</source>
+        <translation>颜色叠加</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="371"/>
+        <location filename="../src/project/PsdImport.cpp" line="372"/>
+        <source>Gradient Overlay</source>
+        <translation>渐变叠加</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="382"/>
+        <source>%1: Pattern Overlay is not converted.</source>
+        <translation>%1：图案叠加未转换。</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="384"/>
+        <source>%1: Inner Shadow is not converted.</source>
+        <translation>%1：内阴影未转换。</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="386"/>
+        <source>%1: Satin is not converted.</source>
+        <translation>%1：光泽未转换。</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="388"/>
+        <source>%1: Bevel &amp; Emboss is not converted.</source>
+        <translation>%1：斜面和浮雕未转换。</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="390"/>
+        <source>Inner Glow</source>
+        <translation>内发光</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="403"/>
+        <source>%1: a gradient or pattern stroke is drawn in its colour.</source>
+        <translation>%1：渐变或图案描边以其颜色绘制。</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="407"/>
+        <source>Stroke</source>
+        <translation>描边</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="414"/>
+        <source>Outer Glow</source>
+        <translation>外发光</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="424"/>
+        <source>Drop Shadow</source>
+        <translation>投影</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="452"/>
+        <source>%1: the blending options of the smart filter &quot;%2&quot; are not kept.</source>
+        <translation>%1：智能滤镜“%2”的混合选项未保留。</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="458"/>
+        <location filename="../src/project/PsdImport.cpp" line="1462"/>
+        <source>Camera Raw</source>
+        <translation>Camera Raw</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="469"/>
+        <source>Camera Raw Dehaze</source>
+        <translation>Camera Raw 去除薄雾</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="484"/>
+        <source>%1: Camera Raw&apos;s %2 is not converted.</source>
+        <translation>%1：Camera Raw 的 %2 未转换。</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="492"/>
+        <source>Gaussian Blur</source>
+        <translation>高斯模糊</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="500"/>
+        <source>%1: the smart filter &quot;%2&quot; has no equivalent; the layer keeps its filtered pixels.</source>
+        <translation>%1：智能滤镜“%2”没有对应项，图层保留滤镜处理后的像素。</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="538"/>
+        <source>Exposure</source>
+        <translation>曝光度</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="553"/>
+        <location filename="../src/project/PsdImport.cpp" line="1258"/>
+        <source>Brightness/Contrast</source>
+        <translation>亮度/对比度</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="559"/>
+        <source>%1: Hue/Saturation&apos;s Colorize is not converted.</source>
+        <translation>%1：色相/饱和度的“着色”未转换。</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="586"/>
+        <source>Levels</source>
+        <translation>色阶</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="590"/>
+        <source>Vibrance</source>
+        <translation>自然饱和度</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="595"/>
+        <source>Invert</source>
+        <translation>反相</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="597"/>
+        <source>Posterize</source>
+        <translation>色调分离</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="603"/>
+        <source>Threshold</source>
+        <translation>阈值</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="607"/>
+        <location filename="../src/project/PsdImport.cpp" line="1281"/>
+        <location filename="../src/project/PsdImport.cpp" line="1287"/>
+        <source>Curves</source>
+        <translation>曲线</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="608"/>
+        <source>Color Balance</source>
+        <translation>色彩平衡</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="609"/>
+        <source>Selective Color</source>
+        <translation>可选颜色</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="610"/>
+        <source>Channel Mixer</source>
+        <translation>通道混合器</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="611"/>
+        <source>Gradient Map</source>
+        <translation>渐变映射</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="612"/>
+        <source>Photo Filter</source>
+        <translation>照片滤镜</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="613"/>
+        <location filename="../src/project/PsdImport.cpp" line="1268"/>
+        <source>Black &amp; White</source>
+        <translation>黑白</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="614"/>
+        <source>Color Lookup</source>
+        <translation>颜色查找</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="617"/>
+        <location filename="../src/project/PsdImport.cpp" line="1286"/>
+        <source>%1: the adjustment &quot;%2&quot; is not converted.</source>
+        <translation>%1：调整“%2”未转换。</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="1093"/>
+        <location filename="../src/project/PsdImport.cpp" line="1108"/>
+        <source>Photoshop Mask</source>
+        <translation>Photoshop 蒙版</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="1193"/>
+        <source>The group &quot;%1&quot;: its blend mode &quot;%2&quot; is not kept.</source>
+        <translation>组“%1”：其混合模式“%2”未保留。</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="1245"/>
+        <source>%1: the blend mode &quot;%2&quot; is shown as &quot;%3&quot;.</source>
+        <translation>%1：混合模式“%2”显示为“%3”。</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="1272"/>
+        <source>%1: the tint of Black &amp; White is not converted.</source>
+        <translation>%1：黑白的色调未转换。</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="1313"/>
+        <source>%1: a clipped adjustment applies to everything below it.</source>
+        <translation>%1：剪贴的调整会作用于其下方的全部内容。</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="1414"/>
+        <source>%1: its source document is not split into layers: split, it would differ from Photoshop&apos;s picture of it by %2 levels.</source>
+        <translation>%1：其源文档未拆分为图层：拆分后会与 Photoshop 的图像相差 %2 级。</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="1552"/>
+        <source>%1 - Vignette</source>
+        <translation>%1 - 晕影</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="1444"/>
+        <source>Camera Raw Vignette</source>
+        <translation>Camera Raw 晕影</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="1470"/>
+        <source>%1: Camera Raw is carried over as a look-up table fitted to Photoshop&apos;s result and its vignette as a Grade layer above it; its grain and local contrast are averaged into the table.</source>
+        <translation>%1：Camera Raw 以按 Photoshop 结果拟合的查找表转入，其晕影作为其上方的调色图层；颗粒和局部对比度平均到表中。</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="1473"/>
+        <source>%1: Camera Raw is carried over as a look-up table fitted to Photoshop&apos;s result; its grain, vignette and local contrast are averaged into it.</source>
+        <translation>%1：Camera Raw 以按 Photoshop 结果拟合的查找表转入；其颗粒、晕影和局部对比度平均到表中。</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="1508"/>
+        <source>its source is not embedded in the document</source>
+        <translation>其源文件未嵌入文档</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="1510"/>
+        <source>its source (%1) cannot be read here</source>
+        <translation>此处无法读取其源文件（%1）</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="1513"/>
+        <source>it is warped or in perspective</source>
+        <translation>它经过变形或透视处理</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="1515"/>
+        <source>not every filter could be converted</source>
+        <translation>并非所有滤镜都能转换</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="1517"/>
+        <source>%1: its smart filters stay applied to its pixels (%2).</source>
+        <translation>%1：智能滤镜保持应用于像素（%2）。</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="1518"/>
+        <source>%1: its source document is not split into layers (%2).</source>
+        <translation>%1：其源文档未拆分为图层（%2）。</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="1527"/>
+        <source>%1: it is clipped to a layer that cannot be found; it is shown unclipped.</source>
+        <translation>%1：其剪贴的图层找不到，因此按未剪贴显示。</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="1533"/>
+        <source>%1: its pixels could not be read.</source>
+        <translation>%1：无法读取其像素。</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="1543"/>
+        <source>%1: its fill opacity applies to its effects too.</source>
+        <translation>%1：其填充不透明度也会作用于效果。</translation>
+    </message>
+    <message>
+        <location filename="../src/project/PsdImport.cpp" line="562"/>
+        <location filename="../src/project/PsdImport.cpp" line="615"/>
+        <source>Hue/Saturation</source>
+        <translation>色相/饱和度</translation>
     </message>
 </context>
 <context>
@@ -4592,7 +5020,7 @@ You can queue exports from multiple projects by opening each one in turn and add
 <context>
     <name>openvegas::render::RenderManager</name>
     <message>
-        <location filename="../src/render/RenderManager.cpp" line="3243"/>
+        <location filename="../src/render/RenderManager.cpp" line="3302"/>
         <source>Video decoding did not deliver the requested cache frame.</source>
         <translation>视频解码器未提供所请求的缓存帧。</translation>
     </message>
@@ -4684,7 +5112,7 @@ You can queue exports from multiple projects by opening each one in turn and add
 <context>
     <name>openvegas::ui::ColorSwatchButton</name>
     <message>
-        <location filename="../src/ui/TextPanel.cpp" line="61"/>
+        <location filename="../src/ui/TextPanel.cpp" line="67"/>
         <source>Pick a color</source>
         <translation>选择颜色</translation>
     </message>
@@ -4742,7 +5170,7 @@ You can queue exports from multiple projects by opening each one in turn and add
     </message>
     <message>
         <location filename="../ui/panels/Controls.ui" line="40"/>
-        <location filename="../src/ui/EffectInspector.cpp" line="269"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="299"/>
         <source>No layer selected</source>
         <translation>未选择图层</translation>
     </message>
@@ -4767,317 +5195,322 @@ You can queue exports from multiple projects by opening each one in turn and add
         <translation>展开所有部分</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="224"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="251"/>
         <source>Enable effect</source>
         <translation>启用效果</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="273"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="303"/>
         <source>Layer</source>
         <translation>层级</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="294"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="325"/>
         <source>Select a layer in the Timeline</source>
         <translation>请在时间线上选择图层</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="439"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="480"/>
         <source>Masks</source>
         <translation>蒙版</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="545"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="595"/>
         <source>Behaviors</source>
         <translation>行为</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="317"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="350"/>
         <source>Tracks</source>
         <translation>轨道</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="326"/>
-        <location filename="../src/ui/EffectInspector.cpp" line="340"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="359"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="373"/>
         <source>Enable track</source>
         <translation>启用跟踪</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="333"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="366"/>
         <source>Tracking point X</source>
         <translation>跟踪点 X</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="334"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="367"/>
         <source>Tracking point Y</source>
         <translation>跟踪点 Y</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="336"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="369"/>
         <source>Analyze forward</source>
         <translation>向前分析</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="344"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="378"/>
         <source>Set tracking point</source>
         <translation>设置跟踪点</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="367"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="403"/>
         <source>Layer Properties</source>
         <translation>图层属性</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="375"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="411"/>
         <source>Visible</source>
         <translation>可见</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="377"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="413"/>
         <source>Layer visibility</source>
         <translation>图层可见性</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="384"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="420"/>
         <source>Dimension</source>
         <translation>维度</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="432"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="470"/>
         <source>Layer dimension</source>
         <translation>图层维度</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="398"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="434"/>
         <source>Blend</source>
         <translation>混合</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="401"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="437"/>
         <source>Layer blend mode</source>
         <translation>图层混合模式</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="441"/>
-        <location filename="../src/ui/EffectInspector.cpp" line="449"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="482"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="490"/>
         <source>Add mask</source>
         <translation>添加蒙版</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="457"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="498"/>
         <source>Rectangle</source>
         <translation>矩形</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="457"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="498"/>
         <source>Rounded Rectangle</source>
         <translation>圆角矩形</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="457"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="498"/>
         <source>Ellipse</source>
         <translation>椭圆</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="458"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="499"/>
         <source>Polygon</source>
         <translation>多边形</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="458"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="499"/>
         <source>Star</source>
         <translation>星辰</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="458"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="499"/>
         <source>Freehand</source>
         <translation>自由绘制</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="470"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="511"/>
         <source>Enable mask</source>
         <translation>启用蒙版</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="494"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="518"/>
+        <source>Image</source>
+        <translation>图像</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/EffectInspector.cpp" line="538"/>
         <source>Invert</source>
         <translation>反转</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="500"/>
-        <location filename="../src/ui/EffectInspector.cpp" line="536"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="544"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="580"/>
         <source>Remove mask</source>
         <translation>移除蒙版</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="545"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="595"/>
         <source>Effects</source>
         <translation>特效</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="548"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="598"/>
         <source>Add effect</source>
         <translation>添加效果</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="548"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="598"/>
         <source>Add behavior</source>
         <translation>添加行为</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="568"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="618"/>
         <source>Add %1</source>
         <translation>添加 %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="575"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="625"/>
         <source>No compatible effects installed</source>
         <translation>未安装兼容的效果</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="597"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="647"/>
         <source>Preset</source>
         <translation>预配置</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="597"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="647"/>
         <source>Reset to defaults</source>
         <translation>重置为默认值</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="602"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="652"/>
         <source>Save preset…</source>
         <translation>保存预设…</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="602"/>
-        <location filename="../src/ui/EffectInspector.cpp" line="618"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="652"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="668"/>
         <source>Remove effect</source>
         <translation>移除效果</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="610"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="660"/>
         <source>Save preset</source>
         <translation>保存预设</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="610"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="660"/>
         <source>Name</source>
         <translation>名称</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="618"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="668"/>
         <source>Apply preset</source>
         <translation>应用预设</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="637"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="687"/>
         <source>Edge</source>
         <translation>位置</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="640"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="690"/>
         <source>Start of clip</source>
         <translation>剪辑开头</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="641"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="691"/>
         <source>End of clip</source>
         <translation>剪辑结尾</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="647"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="697"/>
         <source>Move transition</source>
         <translation>移动转场</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="654"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="704"/>
         <source>Duration</source>
         <translation>时长</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="660"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="710"/>
         <source> s</source>
         <translation> 秒</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="665"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="715"/>
         <source>Change transition duration</source>
         <translation>更改转场时长</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="677"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="727"/>
         <source>Color Wheels</source>
         <translation>色彩轮</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="684"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="734"/>
         <source>Master</source>
         <translation>主机</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="684"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="734"/>
         <source>Highlights</source>
         <translation>高光</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="685"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="735"/>
         <source>Midtones</source>
         <translation>中色调</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="685"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="735"/>
         <source>Shadows</source>
         <translation>阴影</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="692"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="742"/>
         <source>Edit color wheel</source>
         <translation>编辑色轮</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="728"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="780"/>
         <source>None</source>
         <translation>无</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="791"/>
-        <location filename="../src/ui/EffectInspector.cpp" line="861"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="845"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="918"/>
         <source>Add or remove a keyframe at the playhead</source>
         <translation>在播放头处添加或移除关键帧</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="815"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="872"/>
         <source>World Transform</source>
         <translation>世界变革</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="815"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="872"/>
         <source>Transform</source>
         <translation>变换</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="854"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="911"/>
         <source>Link scale axes</source>
         <translation>链接缩放轴</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="1040"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="1114"/>
         <source>Edit effect parameter</source>
         <translation>编辑效果参数</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="1057"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="1134"/>
         <source>Toggle effect keyframe</source>
         <translation>添加或删除效果关键帧</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="1075"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="1154"/>
         <source>Edit transform</source>
         <translation>编辑变换</translation>
     </message>
     <message>
-        <location filename="../src/ui/EffectInspector.cpp" line="1092"/>
+        <location filename="../src/ui/EffectInspector.cpp" line="1173"/>
         <source>Toggle transform keyframe</source>
         <translation>添加或删除变换关键帧</translation>
     </message>
@@ -5146,7 +5579,13 @@ You can queue exports from multiple projects by opening each one in turn and add
         <translation>导出</translation>
     </message>
     <message>
+        <location filename="../src/ui/ExportPanel.cpp" line="209"/>
+        <source>Exporting frame... %1</source>
+        <translation>正在导出帧... %1</translation>
+    </message>
+    <message>
         <location filename="../ui/ExportPanel.ui" line="25"/>
+        <location filename="../src/ui/ExportPanel.cpp" line="198"/>
         <source>Export directory</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>导出目录</translation>
@@ -5220,27 +5659,27 @@ You can queue exports from multiple projects by opening each one in turn and add
 <context>
     <name>openvegas::ui::ImportCompositionDialog</name>
     <message>
-        <location filename="../src/ui/ImportCompositionDialog.cpp" line="21"/>
+        <location filename="../src/ui/ImportCompositionDialog.cpp" line="25"/>
         <source>Import Composite Shot</source>
         <translation>导入合成镜头</translation>
     </message>
     <message>
-        <location filename="../src/ui/ImportCompositionDialog.cpp" line="27"/>
+        <location filename="../src/ui/ImportCompositionDialog.cpp" line="31"/>
         <source>Project Name:</source>
         <translation>项目名：</translation>
     </message>
     <message>
-        <location filename="../src/ui/ImportCompositionDialog.cpp" line="39"/>
+        <location filename="../src/ui/ImportCompositionDialog.cpp" line="43"/>
         <source>Select Composite Shots</source>
         <translation>选择组合镜头</translation>
     </message>
     <message>
-        <location filename="../src/ui/ImportCompositionDialog.cpp" line="64"/>
+        <location filename="../src/ui/ImportCompositionDialog.cpp" line="68"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../src/ui/ImportCompositionDialog.cpp" line="67"/>
+        <location filename="../src/ui/ImportCompositionDialog.cpp" line="71"/>
         <source>Import</source>
         <translation>导入</translation>
     </message>
@@ -5565,12 +6004,12 @@ You can queue exports from multiple projects by opening each one in turn and add
         <translation>右边分布</translation>
     </message>
     <message>
-        <location filename="../src/ui/LayoutPanel.cpp" line="385"/>
+        <location filename="../src/ui/LayoutPanel.cpp" line="407"/>
         <source>Select at least two objects.</source>
         <translation>请至少选择两个对象。</translation>
     </message>
     <message>
-        <location filename="../src/ui/LayoutPanel.cpp" line="391"/>
+        <location filename="../src/ui/LayoutPanel.cpp" line="413"/>
         <source>Select at least three objects.</source>
         <translation>请至少选择三个对象。</translation>
     </message>
@@ -5613,7 +6052,7 @@ You can queue exports from multiple projects by opening each one in turn and add
     </message>
     <message>
         <location filename="../ui/panels/Library.ui" line="34"/>
-        <location filename="../src/ui/LibraryPanel.cpp" line="67"/>
+        <location filename="../src/ui/LibraryPanel.cpp" line="73"/>
         <source>Loading Library...</source>
         <translation>正在加载媒体库...</translation>
     </message>
@@ -5628,22 +6067,22 @@ You can queue exports from multiple projects by opening each one in turn and add
         <translation>重新加载库</translation>
     </message>
     <message>
-        <location filename="../src/ui/LibraryPanel.cpp" line="77"/>
+        <location filename="../src/ui/LibraryPanel.cpp" line="83"/>
         <source>Folder not found: %1</source>
         <translation>找不到文件夹：%1</translation>
     </message>
     <message>
-        <location filename="../src/ui/LibraryPanel.cpp" line="91"/>
+        <location filename="../src/ui/LibraryPanel.cpp" line="97"/>
         <source>Media</source>
         <translation>媒体</translation>
     </message>
     <message>
-        <location filename="../src/ui/LibraryPanel.cpp" line="92"/>
+        <location filename="../src/ui/LibraryPanel.cpp" line="98"/>
         <source>Templates</source>
         <translation>模板</translation>
     </message>
     <message>
-        <location filename="../src/ui/LibraryPanel.cpp" line="93"/>
+        <location filename="../src/ui/LibraryPanel.cpp" line="99"/>
         <source>%1 library item(s)</source>
         <translation>库项目数：%1</translation>
     </message>
@@ -5651,13 +6090,13 @@ You can queue exports from multiple projects by opening each one in turn and add
 <context>
     <name>openvegas::ui::MainWindow</name>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="839"/>
-        <location filename="../src/ui/MainWindow.cpp" line="898"/>
+        <location filename="../src/ui/MainWindow.cpp" line="854"/>
+        <location filename="../src/ui/MainWindow.cpp" line="913"/>
         <source>New Project</source>
         <translation>新建项目</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="989"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1004"/>
         <source>Ready</source>
         <translation>就绪</translation>
     </message>
@@ -5937,296 +6376,297 @@ You can queue exports from multiple projects by opening each one in turn and add
         <translation>浏览效果库(&amp;B)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1356"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1371"/>
         <source>&amp;Window</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>窗口(&amp;W)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1362"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1377"/>
         <source>1-View Layout</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>单视图布局</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1367"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1382"/>
         <source>Row (2-View) Layout</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>并排（双视图）布局</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1371"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1386"/>
         <source>2+1 Layout</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>2+1 布局</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1375"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1390"/>
         <source>Four-View Layout</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>四视图布局</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1379"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1394"/>
         <source>Four-In-A-Row Layout</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>四视图并排</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1403"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1418"/>
         <source>Zoom to Fit</source>
         <translation>缩放到合适大小</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1406"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1421"/>
         <source>Zoom In</source>
         <translation>放大</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1409"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1424"/>
         <source>Zoom Out</source>
         <translation>缩小</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1413"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1428"/>
         <source>Checkerboard Background</source>
         <translation>查看版背景</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="906"/>
-        <location filename="../src/ui/MainWindow.cpp" line="1431"/>
+        <location filename="../src/ui/MainWindow.cpp" line="921"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1446"/>
         <source>Trimmer</source>
         <translation>剪辑器</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="280"/>
+        <location filename="../src/ui/MainWindow.cpp" line="293"/>
         <source>All Supported Files (%1 %2)</source>
         <translation>所有支持的文件 (%1 %2)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="283"/>
+        <location filename="../src/ui/MainWindow.cpp" line="296"/>
         <source>Media Files (%1)</source>
         <translation>媒体文件 (%1)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="289"/>
+        <location filename="../src/ui/MainWindow.cpp" line="304"/>
         <source>All Files (*)</source>
         <translation>所有文件 (*)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="593"/>
-        <location filename="../src/ui/MainWindow.cpp" line="600"/>
-        <location filename="../src/ui/MainWindow.cpp" line="629"/>
-        <location filename="../src/ui/MainWindow.cpp" line="651"/>
-        <location filename="../src/ui/MainWindow.cpp" line="667"/>
-        <location filename="../src/ui/MainWindow.cpp" line="674"/>
-        <location filename="../src/ui/MainWindow.cpp" line="683"/>
+        <location filename="../src/ui/MainWindow.cpp" line="608"/>
+        <location filename="../src/ui/MainWindow.cpp" line="615"/>
+        <location filename="../src/ui/MainWindow.cpp" line="644"/>
+        <location filename="../src/ui/MainWindow.cpp" line="666"/>
+        <location filename="../src/ui/MainWindow.cpp" line="682"/>
+        <location filename="../src/ui/MainWindow.cpp" line="689"/>
+        <location filename="../src/ui/MainWindow.cpp" line="698"/>
         <source>My Workspace</source>
         <translation>我的工作区</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="611"/>
+        <location filename="../src/ui/MainWindow.cpp" line="626"/>
         <source>Save Workspace...</source>
         <translation>保存工作区...</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="613"/>
+        <location filename="../src/ui/MainWindow.cpp" line="628"/>
         <source>Delete Workspace...</source>
         <translation>删除工作区...</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="615"/>
+        <location filename="../src/ui/MainWindow.cpp" line="630"/>
         <source>Reset Workspace</source>
         <translation>重置工作区</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="623"/>
+        <location filename="../src/ui/MainWindow.cpp" line="638"/>
         <source>Save Workspace</source>
         <translation>保存工作区</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="624"/>
+        <location filename="../src/ui/MainWindow.cpp" line="639"/>
         <source>Workspace name:</source>
         <translation>工作区名称：</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="633"/>
+        <location filename="../src/ui/MainWindow.cpp" line="648"/>
         <source>You cannot replace the default workspaces. Please choose another name.</source>
         <translation>您不能替换默认工作空间。请选择其他名称。</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="645"/>
+        <location filename="../src/ui/MainWindow.cpp" line="660"/>
         <source>Workspace saved: %1</source>
         <translation>已保存工作区：%1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="653"/>
+        <location filename="../src/ui/MainWindow.cpp" line="668"/>
         <source>My Workspace cannot be deleted; choose a saved workspace first</source>
         <translation>无法删除“我的工作区”；请先选择已保存的工作区</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="657"/>
+        <location filename="../src/ui/MainWindow.cpp" line="672"/>
         <source>Delete Workspace</source>
         <translation>删除工作区</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="658"/>
+        <location filename="../src/ui/MainWindow.cpp" line="673"/>
         <source>Are you sure you want to permanently remove this workspace?</source>
         <translation>确定要永久删除此工作区吗？</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="669"/>
+        <location filename="../src/ui/MainWindow.cpp" line="684"/>
         <source>Workspace deleted: %1</source>
         <translation>已删除工作区：%1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="698"/>
+        <location filename="../src/ui/MainWindow.cpp" line="713"/>
         <source>Workspace: %1</source>
         <translation>工作区：%1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1085"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1100"/>
         <source>No recent projects</source>
         <translation>没有最近的项目</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1116"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1131"/>
         <source>Undo %1</source>
         <translation>撤销 %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1119"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1134"/>
         <source>Redo %1</source>
         <translation>重做 %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1195"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1210"/>
         <source>Favorites</source>
         <translation>收藏夹</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1197"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1212"/>
         <source>Recents</source>
         <translation>最近的</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1211"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1226"/>
         <source>None</source>
         <translation>无</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1266"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1281"/>
         <source>Render timings enabled</source>
         <translation>已启用渲染耗时显示</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1266"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1281"/>
         <source>Render timings disabled</source>
         <translation>已禁用渲染耗时显示</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1272"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1287"/>
         <source>Hardware decoding indicator enabled</source>
         <translation>已启用硬件解码指示器</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1273"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1288"/>
         <source>Hardware decoding indicator disabled</source>
         <translation>已禁用硬件解码指示器</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1288"/>
-        <location filename="../src/ui/MainWindow.cpp" line="1292"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1303"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1307"/>
         <source>Export Font List</source>
         <translation>导出字体列表</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1288"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1303"/>
         <source>Text files (*.txt)</source>
         <translation>文本文件 (*.txt)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1297"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1312"/>
         <source>Exported font list to %1</source>
         <translation>已将字体列表导出到 %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1399"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1414"/>
         <source>Workspaces</source>
         <translation>工作区</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1434"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1449"/>
         <source>Export Panel</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>导出面板</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1449"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1464"/>
         <source>Toggle Learn Sidebar</source>
         <translation>切换学习侧边栏</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1457"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1472"/>
         <source>Open in Trimmer</source>
         <translation>在微调器中打开</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1491"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1506"/>
         <source>Loop playback: on</source>
         <translation>循环播放：开</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1491"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1506"/>
         <source>Loop playback: off</source>
         <translation>循环播放：关</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1441"/>
-        <location filename="../src/ui/MainWindow.cpp" line="1732"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1456"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1748"/>
         <source>Start</source>
         <translation>开始</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="2822"/>
-        <location filename="../src/ui/MainWindow.cpp" line="3086"/>
-        <location filename="../src/ui/MainWindow.cpp" line="3129"/>
+        <location filename="../src/ui/MainWindow.cpp" line="2844"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3108"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3180"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3233"/>
         <source>Import</source>
         <translation>导入</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="2837"/>
+        <location filename="../src/ui/MainWindow.cpp" line="2859"/>
         <source>Orbit works on a 3D layer</source>
         <translation>环绕工具适用于3D图层</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3031"/>
-        <location filename="../src/ui/MainWindow.cpp" line="3036"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3053"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3058"/>
         <source>Import 3D Model</source>
         <translation>导入3D模型</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3037"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3059"/>
         <source>The 3D model could not be imported.</source>
         <translation>无法导入3D模型。</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3052"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3074"/>
         <source>Import 3D model &apos;%1&apos;</source>
         <translation>导入3D模型“%1”</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3061"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3083"/>
         <source>Imported %1</source>
         <translation>已导入 %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3130"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3181"/>
         <source>The 3D model could not be imported: %1</source>
         <translation>无法导入3D模型：%1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3163"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3224"/>
         <source>Imported %1 media file(s) and %2 3D model(s)</source>
         <translation>已导入 %1 个媒体文件和 %2 个3D模型</translation>
     </message>
@@ -6277,120 +6717,125 @@ You can queue exports from multiple projects by opening each one in turn and add
         <translation>关于(&amp;A)...</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1797"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1813"/>
         <source>Unknown command: %1</source>
         <translation>未知命令：%1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="677"/>
+        <location filename="../src/ui/MainWindow.cpp" line="692"/>
         <source>Workspace reset</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>工作区已重置</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="734"/>
+        <location filename="../src/ui/MainWindow.cpp" line="298"/>
+        <source>Photoshop Documents (%1)</source>
+        <translation>Photoshop 文档 (%1)</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/MainWindow.cpp" line="749"/>
         <source>The Viewer is open in the 360 Viewer.</source>
         <translation>查看器已在 360°查看器中打开。</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="737"/>
+        <location filename="../src/ui/MainWindow.cpp" line="752"/>
         <source>Show the Viewer Here</source>
         <translation>在此显示查看器</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1031"/>
-        <location filename="../src/ui/MainWindow.cpp" line="1056"/>
-        <location filename="../src/ui/MainWindow.cpp" line="1067"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1046"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1071"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1082"/>
         <source>Record Voiceover</source>
         <translation>录制旁白</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1034"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1049"/>
         <source>WAV audio (*.wav)</source>
         <translation>WAV音频 (*.wav)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1095"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1110"/>
         <source>No recoverable auto-saves were found.</source>
         <translation>未找到可恢复的自动保存。</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1144"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1159"/>
         <source>Rename</source>
         <translation>重命名</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1152"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1167"/>
         <source>Rename Layer</source>
         <translation>重命名图层</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1152"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1167"/>
         <source>Name:</source>
         <translation>名称：</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1162"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1177"/>
         <source>Close Active Panel</source>
         <translation>关闭当前面板</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1927"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1943"/>
         <source>Value Graph shown</source>
         <translation>已显示数值图</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1927"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1943"/>
         <source>Value Graph hidden</source>
         <translation>已隐藏数值图</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="2287"/>
+        <location filename="../src/ui/MainWindow.cpp" line="2307"/>
         <source>Text Properties</source>
         <translation>文字属性</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="2289"/>
-        <location filename="../src/ui/MainWindow.cpp" line="3371"/>
+        <location filename="../src/ui/MainWindow.cpp" line="2309"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3528"/>
         <source>Convert to Paragraph Text</source>
         <translation>转换为段落文字</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="2289"/>
-        <location filename="../src/ui/MainWindow.cpp" line="3371"/>
+        <location filename="../src/ui/MainWindow.cpp" line="2309"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3528"/>
         <source>Convert to Point Text</source>
         <translation>转换为点文字</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="2510"/>
+        <location filename="../src/ui/MainWindow.cpp" line="2530"/>
         <source>Playback cache: %1 / %2 frames (256 MiB budget)</source>
         <translation>播放缓存：%1 / %2 帧（上限256 MiB）</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="2513"/>
+        <location filename="../src/ui/MainWindow.cpp" line="2533"/>
         <source>Playback cache ready: %1 frames</source>
         <translation>播放缓存已就绪：%1 帧</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="2646"/>
+        <location filename="../src/ui/MainWindow.cpp" line="2668"/>
         <source>Selected effect: %1 (%2)</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>已选效果：%1 (%2)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="2657"/>
-        <location filename="../src/ui/MainWindow.cpp" line="5751"/>
-        <location filename="../src/ui/MainWindow.cpp" line="5779"/>
+        <location filename="../src/ui/MainWindow.cpp" line="2679"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5944"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5972"/>
         <source>Select a clip on the timeline first</source>
         <translation>请先在时间线上选择剪辑</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="2667"/>
+        <location filename="../src/ui/MainWindow.cpp" line="2689"/>
         <source>Add %1?</source>
         <translation>添加 %1？</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="2668"/>
+        <location filename="../src/ui/MainWindow.cpp" line="2690"/>
         <source>%1
 
 It can still be added to the clip and saved with the project, and it will come back when this build can run it. Add it now?</source>
@@ -6399,30 +6844,30 @@ It can still be added to the clip and saved with the project, and it will come b
 仍可将其添加到片段并随项目保存。当此版本支持运行它时即可生效。现在添加吗？</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="2673"/>
+        <location filename="../src/ui/MainWindow.cpp" line="2695"/>
         <source>%1 was not added</source>
         <translation>未添加 %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="2684"/>
-        <location filename="../src/ui/MainWindow.cpp" line="5757"/>
+        <location filename="../src/ui/MainWindow.cpp" line="2706"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5950"/>
         <source>The layer is locked</source>
         <translation>图层已锁定</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="2702"/>
-        <location filename="../src/ui/MainWindow.cpp" line="5770"/>
+        <location filename="../src/ui/MainWindow.cpp" line="2724"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5963"/>
         <source>Applied %1</source>
         <translation>已应用 %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="2783"/>
+        <location filename="../src/ui/MainWindow.cpp" line="2805"/>
         <source>Render requested</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>已请求渲染</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3087"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3109"/>
         <source>It looks like some of the files to import are from image sequences.
 
 Do you want to import sequences as videos, or import individual images?</source>
@@ -6431,230 +6876,279 @@ Do you want to import sequences as videos, or import individual images?</source>
 您想将序列作为视频导入，还是导入单个图像？</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3090"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3112"/>
         <source>Import Sequence Videos</source>
         <translation>导入序列视频</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3091"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3113"/>
         <source>Import Images</source>
         <translation>导入图像</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3164"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3125"/>
+        <source>Import Photoshop Document</source>
+        <translation>导入 Photoshop 文档</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/MainWindow.cpp" line="3126"/>
+        <source>How should &quot;%1&quot; be imported?</source>
+        <translation>如何导入“%1”？</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/MainWindow.cpp" line="3128"/>
+        <source>As one composite shot, its layers come in as a shot of their own, placed as one layer. As separate layers, they go straight onto the shot in front. As one image, the document is flattened.</source>
+        <translation>作为一个合成镜头导入时，其图层成为独立的镜头并作为一个图层放置；作为单独图层导入时，图层直接放入当前镜头；作为一张图像导入时，文档会被合并。</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/MainWindow.cpp" line="3131"/>
+        <source>As One Composite Shot</source>
+        <translation>作为一个合成镜头</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/MainWindow.cpp" line="3132"/>
+        <source>As Separate Layers</source>
+        <translation>作为单独图层</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/MainWindow.cpp" line="3133"/>
+        <source>As One Image</source>
+        <translation>作为一张图像</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/MainWindow.cpp" line="3137"/>
+        <source>Import the other Photoshop documents the same way</source>
+        <translation>以相同方式导入其他 Photoshop 文档</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/MainWindow.cpp" line="3225"/>
         <source>Imported %1 media file(s)</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>已导入 %1 个媒体文件</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3208"/>
-        <location filename="../src/ui/MainWindow.cpp" line="3240"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3234"/>
+        <source>Some parts of the Photoshop document could not be carried over:
+
+%1</source>
+        <translation>Photoshop 文档的部分内容无法转换：
+
+%1</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/MainWindow.cpp" line="3298"/>
+        <source>Document Frame</source>
+        <translation>文档边框</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/MainWindow.cpp" line="3365"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3397"/>
         <source>Add text layer &apos;%1&apos;</source>
         <translation>添加文本图层“%1”</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3209"/>
-        <location filename="../src/ui/MainWindow.cpp" line="3241"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3366"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3398"/>
         <source>Added text layer &apos;%1&apos;</source>
         <translation>已添加文本图层“%1”</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3361"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3518"/>
         <source>Edit Text</source>
         <translation>编辑文字</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3472"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3629"/>
         <source>Layer %1</source>
         <translation>图层 %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3473"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3630"/>
         <source>New %1 %2</source>
         <translation>新建 %1 %2</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3496"/>
-        <location filename="../src/ui/MainWindow.cpp" line="3513"/>
-        <location filename="../src/ui/MainWindow.cpp" line="4930"/>
-        <location filename="../src/ui/MainWindow.cpp" line="4962"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3653"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3670"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5123"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5155"/>
         <source>Add layer &apos;%1&apos;</source>
         <translation>添加图层“%1”</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3515"/>
-        <location filename="../src/ui/MainWindow.cpp" line="4932"/>
-        <location filename="../src/ui/MainWindow.cpp" line="4964"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3672"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5125"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5157"/>
         <source>Added layer &apos;%1&apos;</source>
         <translation>已添加图层“%1”</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3549"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3706"/>
         <source>Select one or more layers first</source>
         <translation>请先选择一个或多个图层</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3554"/>
-        <location filename="../src/ui/MainWindow.cpp" line="4691"/>
-        <location filename="../src/ui/MainWindow.cpp" line="4692"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3711"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4884"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4885"/>
         <source>Composite Shot %1</source>
         <translation>组合镜头%1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3613"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3770"/>
         <source>Created %1 from %2 layer(s)</source>
         <translation>已从 %2 个图层创建 %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3621"/>
-        <location filename="../src/ui/MainWindow.cpp" line="3672"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3778"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3829"/>
         <source>Select a layer on the timeline first</source>
         <translation>请先在时间线上选择图层</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3627"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3784"/>
         <source>Unlock the layer before deleting it</source>
         <translation>请先解锁图层再删除</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3638"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3795"/>
         <source>Deleted selected clip</source>
         <translation>已删除所选片段</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3648"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3805"/>
         <source>Delete layer &apos;%1&apos;</source>
         <translation>删除图层“%1”</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3665"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3822"/>
         <source>Deleted layer &apos;%1&apos;</source>
         <translation>已删除图层“%1”</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3686"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3843"/>
         <source>Duplicated selected clip</source>
         <translation>已复制所选片段</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3691"/>
-        <location filename="../src/ui/MainWindow.cpp" line="3746"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3848"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3903"/>
         <source>%1 copy</source>
         <translation>%1 副本</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3692"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3849"/>
         <source>Duplicate layer &apos;%1&apos;</source>
         <translation>复制图层“%1”</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3696"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3853"/>
         <source>Duplicated layer &apos;%1&apos;</source>
         <translation>已复制图层“%1”</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3703"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3860"/>
         <source>Select a layer or clip first</source>
         <translation>请先选择图层或片段</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3711"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3868"/>
         <source>Copied selected clip</source>
         <translation>已复制所选片段</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3716"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3873"/>
         <source>Copied layer &apos;%1&apos;</source>
         <translation>已复制图层“%1”</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3739"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3896"/>
         <source>Pasted clip at playhead</source>
         <translation>已在播放头位置粘贴片段</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3747"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3904"/>
         <source>Paste layer &apos;%1&apos;</source>
         <translation>粘贴图层“%1”</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3751"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3908"/>
         <source>Pasted layer &apos;%1&apos;</source>
         <translation>已粘贴图层“%1”</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3754"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3911"/>
         <source>Clipboard is empty</source>
         <translation>剪贴板为空</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3784"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3941"/>
         <source>No compatible attributes in the clipboard</source>
         <translation>剪贴板中没有兼容的属性</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3793"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3950"/>
         <source>Pasted attributes</source>
         <translation>已粘贴属性</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3814"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3971"/>
         <source>Removed attributes</source>
         <translation>已移除属性</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3830"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3987"/>
         <source>Removed effects</source>
         <translation>已移除效果</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3838"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3995"/>
         <source>Place the playhead inside the selected clip</source>
         <translation>请将播放头移到所选片段内</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3854"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4011"/>
         <source>Sliced selected clip</source>
         <translation>已分割所选片段</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3863"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4020"/>
         <source>Select a clip to ripple delete</source>
         <translation>请选择要波纹删除的片段</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3877"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4034"/>
         <source>Ripple deleted selected clip</source>
         <translation>已波纹删除所选片段</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3887"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4044"/>
         <source>Select a media asset first</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>请先选择媒体资源</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3907"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4064"/>
         <source>Plugins looked for again</source>
         <translation>已重新查找插件</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4003"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4160"/>
         <source>Auto-saved %1</source>
         <translation>已自动保存 %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4004"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4161"/>
         <source>Auto-save failed: %1</source>
         <translation>自动保存失败：%1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4097"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4254"/>
         <source>Composite Shot Settings</source>
         <translation>组合镜头设置</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4098"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4255"/>
         <source>The composite shot settings differ to this clip you are adding (%1 x %2).
 
 Do you want to change the composite shot&apos;s settings to match the clip?</source>
@@ -6663,79 +7157,79 @@ Do you want to change the composite shot&apos;s settings to match the clip?</sou
 是否更改组合镜头设置以匹配该剪辑?</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4105"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4262"/>
         <source>Composite shot resized to %1 x %2</source>
         <translation>组合镜头尺寸已改为 %1 x %2</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4119"/>
-        <location filename="../src/ui/MainWindow.cpp" line="4890"/>
-        <location filename="../src/ui/MainWindow.cpp" line="5091"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4276"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5083"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5284"/>
         <source>Could not open %1</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>无法打开 %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4162"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4319"/>
         <source>Insert clip from %1</source>
         <translation>从 %1 插入剪辑</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4163"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4320"/>
         <source>Overlay clip from %1</source>
         <translation>叠加来自 %1 的片段</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4165"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4322"/>
         <source>Inserted clip from %1</source>
         <translation>已从 %1 插入剪辑</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4166"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4323"/>
         <source>Overlaid clip from %1</source>
         <translation>已叠加来自 %1 的片段</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4177"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4334"/>
         <source>No frame available to export</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>没有可导出的帧</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4186"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4343"/>
         <source>EXR export failed: %1</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>EXR 导出失败：%1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4191"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4348"/>
         <source>Export failed: %1</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>导出失败：%1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4194"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4351"/>
         <source>Exported frame to %1</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>已将帧导出到 %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4196"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4353"/>
         <source>Export frame to %1</source>
         <translation>将帧导出到 %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4251"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4408"/>
         <source>Added %1 to the export queue</source>
         <translation>已将 %1 添加到导出队列</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4278"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4435"/>
         <source>Exporting frame %1 of %2</source>
         <translation>正在导出第 %1 帧，共 %2 帧</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4285"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4442"/>
         <source>Export contents to %1</source>
         <translation>将内容导出到 %1</translation>
     </message>
@@ -6762,54 +7256,54 @@ Do you want to change the composite shot&apos;s settings to match the clip?</sou
         <translation>无法写入处理后的音频：%1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4281"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4438"/>
         <source>Encoding video...</source>
         <translation>正在编码视频…</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4301"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4458"/>
         <source>Cannot create the snapshot folder: %1</source>
         <translation>无法创建快照文件夹：%1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4321"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4478"/>
         <source>Snapshot folder is full: %1</source>
         <translation>快照文件夹已满：%1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4332"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4489"/>
         <source>Applied %1 preset &apos;%2&apos;</source>
         <translation>已应用 %1 预设“%2”</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4334"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4491"/>
         <source>Apply %1: %2</source>
         <translation>应用 %1：%2</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4461"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4618"/>
         <source>Saved %1</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>已保存 %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4724"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4917"/>
         <source>%1 is the project&apos;s only composite shot and cannot be deleted</source>
         <translation>%1 是项目唯一的组合镜头，无法删除</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="5138"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5331"/>
         <source>Opened %1</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>已打开 %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="5150"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5343"/>
         <source>Missing Media</source>
         <translation>媒体文件缺失</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="5151"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5344"/>
         <source>These project files could not be found:
 %1
 
@@ -6820,81 +7314,81 @@ In the Media panel, right-click each missing file and choose Relink Media... to 
 请在“媒体”面板中右键单击每个缺失的文件，选择“重新链接媒体…”并指定位置。缺失文件中的音频无法播放。</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/ui/MainWindow.cpp" line="5201"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5394"/>
         <source>%n plugin(s) used by this project are missing</source>
         <translation>
             <numerusform>此项目使用的 %n 个插件缺失</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4018"/>
-        <location filename="../src/ui/MainWindow.cpp" line="5080"/>
-        <location filename="../src/ui/MainWindow.cpp" line="5108"/>
-        <location filename="../src/ui/MainWindow.cpp" line="5202"/>
-        <location filename="../src/ui/MainWindow.cpp" line="5214"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4175"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5273"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5301"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5395"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5407"/>
         <source>Open Project</source>
         <translation>打开项目</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="5203"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5396"/>
         <source>These plugins could not be found:</source>
         <translation>找不到以下插件：</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="5205"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5398"/>
         <source>Effects that use them will have no result.</source>
         <translation>使用这些插件的效果将无法生效。</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="5261"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5454"/>
         <source>%1[*] - %2</source>
         <translation>%1[*] - %2</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="5478"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5671"/>
         <source>Mirror Horizontal</source>
         <translation>水平镜像</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="5478"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5671"/>
         <source>Mirror Vertical</source>
         <translation>垂直镜像</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="5491"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5684"/>
         <source>Rotate 90 Degrees Clockwise</source>
         <translation>顺时针旋转90度</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="5492"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5685"/>
         <source>Rotate 90 Degrees Counter Clockwise</source>
         <translation>逆时针旋转90度</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4419"/>
-        <location filename="../src/ui/MainWindow.cpp" line="4439"/>
-        <location filename="../src/ui/MainWindow.cpp" line="5253"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4576"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4596"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5446"/>
         <source>Save Project</source>
         <translation>保存项目</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4698"/>
-        <location filename="../src/ui/MainWindow.cpp" line="4709"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4891"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4902"/>
         <source>New Composite Shot</source>
         <translation>新组合镜头</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4713"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4906"/>
         <source>Created %1</source>
         <translation>已创建 %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4736"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4929"/>
         <source>Delete Composite Shot</source>
         <translation>删除组合镜头</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/ui/MainWindow.cpp" line="4737"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4930"/>
         <source>%1 is used by %n layer(s) in other composite shots. Deleting it removes those layers too.
 
 Continue?</source>
@@ -6905,217 +7399,227 @@ Continue?</source>
         </translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4760"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4953"/>
         <source>Remove Asset</source>
         <translation>移除配置</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4763"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4956"/>
         <source>Deleted %1</source>
         <translation>已删除 %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4779"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4972"/>
         <source>Set Primary Composite Shot</source>
         <translation>设定主要组合镜头</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4794"/>
-        <location filename="../src/ui/MainWindow.cpp" line="4809"/>
-        <location filename="../src/ui/MainWindow.cpp" line="4813"/>
-        <location filename="../src/ui/MainWindow.cpp" line="4831"/>
-        <location filename="../src/ui/MainWindow.cpp" line="4842"/>
+        <location filename="../src/ui/MainWindow.cpp" line="4987"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5002"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5006"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5024"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5035"/>
         <source>Import Composite Shot</source>
         <translation>导入合成镜头</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4814"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5007"/>
         <source>No composite shots can be imported from this file.</source>
         <translation>无法从该文件导入组合照片。</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/ui/MainWindow.cpp" line="4846"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5039"/>
         <source>Imported %n composite shot(s) from %1</source>
         <translation>
             <numerusform>已从 %1 导入 %n 个组合镜头</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4859"/>
-        <location filename="../src/ui/MainWindow.cpp" line="4867"/>
-        <location filename="../src/ui/MainWindow.cpp" line="4877"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5052"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5060"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5070"/>
         <source>Save Composite Shot</source>
         <translation>保存组合镜头</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4860"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5053"/>
         <source>This composite shot cannot be saved because it contains one or more embedded composite shots.</source>
         <translation>无法保存此组合镜头，因为它包含一个或多个嵌入式组合镜头。</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4878"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5071"/>
         <source>The composite shot could not be saved to %1</source>
         <translation>组合镜头无法保存到%1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4882"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5075"/>
         <source>Saved %1 to %2</source>
         <translation>已将 %1 保存到 %2</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4895"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5088"/>
         <source>Use Import to place a 3D model</source>
         <translation>请使用导入来放置 3D 模型</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4903"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5096"/>
         <source>Drop a 3D model animation onto a 3D model layer</source>
         <translation>请将 3D 模型动画拖放到 3D 模型图层上</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="4949"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5142"/>
         <source>%1 cannot be placed inside itself</source>
         <translation>%1 不能放入其自身之中</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="5215"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5408"/>
         <source>The project file no longer exists:
 %1</source>
         <translation>项目文件已不存在:
 %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="5254"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5447"/>
         <source>Save Project (%1)</source>
         <translation>保存项目 (%1)</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="5825"/>
+        <location filename="../src/ui/MainWindow.cpp" line="5695"/>
+        <source>Unsaved Changes</source>
+        <translation>未保存的更改</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/MainWindow.cpp" line="5696"/>
+        <source>The current project has unsaved changes. Discard them?</source>
+        <translation>当前项目有未保存的更改。要放弃这些更改吗？</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/MainWindow.cpp" line="6018"/>
         <source>Playing</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>正在播放</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="5839"/>
+        <location filename="../src/ui/MainWindow.cpp" line="6032"/>
         <source>Stopped</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>已停止</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="5851"/>
+        <location filename="../src/ui/MainWindow.cpp" line="6044"/>
         <source>Paused</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>已暂停</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="5966"/>
+        <location filename="../src/ui/MainWindow.cpp" line="6159"/>
         <source>Proxy ready: %1</source>
         <translation>代理已就绪: %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="5967"/>
+        <location filename="../src/ui/MainWindow.cpp" line="6160"/>
         <source>Proxy failed for %1: %2</source>
         <translation>无法为 %1 创建代理: %2</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="5984"/>
+        <location filename="../src/ui/MainWindow.cpp" line="6177"/>
         <source>The proxy is being prepared.</source>
         <translation>正在准备代理。</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="6018"/>
+        <location filename="../src/ui/MainWindow.cpp" line="6211"/>
         <source>Removed the pre-render of %1</source>
         <translation>已删除 %1 的预渲染</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="6157"/>
+        <location filename="../src/ui/MainWindow.cpp" line="6350"/>
         <source>In point: %1s</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>入点：%1 秒</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="6163"/>
+        <location filename="../src/ui/MainWindow.cpp" line="6356"/>
         <source>Out point: %1s</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>出点：%1 秒</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="6209"/>
+        <location filename="../src/ui/MainWindow.cpp" line="6402"/>
         <source>Shuttle: paused</source>
         <translation>穿梭：已暂停</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="6214"/>
+        <location filename="../src/ui/MainWindow.cpp" line="6407"/>
         <source>Shuttle: x%1</source>
         <translation>穿梭：x%1</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="255"/>
+        <location filename="../src/ui/MainWindow.cpp" line="259"/>
         <source>Untitled Project</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>未命名项目</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="719"/>
+        <location filename="../src/ui/MainWindow.cpp" line="734"/>
         <source>Viewer</source>
         <translation>查看器</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="913"/>
+        <location filename="../src/ui/MainWindow.cpp" line="928"/>
         <source>Export</source>
         <translation>导出</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1116"/>
-        <location filename="../src/ui/MainWindow.cpp" line="1762"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1131"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1778"/>
         <source>Undo</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>撤销</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="1119"/>
-        <location filename="../src/ui/MainWindow.cpp" line="1765"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1134"/>
+        <location filename="../src/ui/MainWindow.cpp" line="1781"/>
         <source>Redo</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>重做</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3262"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3419"/>
         <source>Motion tracking needs a video clip</source>
         <translation>运动跟踪需要视频剪辑</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3267"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3424"/>
         <source>Could not open the video for motion tracking</source>
         <translation>无法打开用于运动跟踪的视频</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3286"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3443"/>
         <source>Analyzing motion…</source>
         <translation>正在分析运动…</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3286"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3443"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3293"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3450"/>
         <source>Could not decode the first tracking frame</source>
         <translation>无法解码第一个跟踪帧</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3298"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3455"/>
         <source>Motion tracking cancelled</source>
         <translation>已取消运动跟踪</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3304"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3461"/>
         <source>Motion tracking stopped at frame %1</source>
         <translation>运动跟踪在第 %1 帧停止</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="3323"/>
+        <location filename="../src/ui/MainWindow.cpp" line="3480"/>
         <source>Motion track analyzed: %1 frames</source>
         <translation>运动跟踪分析完成：%1 帧</translation>
     </message>
@@ -7129,7 +7633,7 @@ Continue?</source>
     <name>openvegas::ui::MediaPanel</name>
     <message>
         <location filename="../ui/panels/Media.ui" line="5"/>
-        <location filename="../src/ui/MediaPanel.cpp" line="253"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="382"/>
         <source>Media</source>
         <translation>媒体</translation>
     </message>
@@ -7139,8 +7643,8 @@ Continue?</source>
         <translation>导入媒体</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="626"/>
-        <location filename="../src/ui/MediaPanel.cpp" line="627"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="918"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="919"/>
         <source>New Folder</source>
         <translation>新建文件夹</translation>
     </message>
@@ -7177,15 +7681,15 @@ Continue?</source>
     </message>
     <message>
         <location filename="../ui/panels/Media.ui" line="67"/>
-        <location filename="../src/ui/MediaPanel.cpp" line="252"/>
-        <location filename="../src/ui/MediaPanel.cpp" line="272"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="381"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="401"/>
         <source>Folder</source>
         <translation>文件夹</translation>
     </message>
     <message>
         <location filename="../ui/panels/Media.ui" line="71"/>
-        <location filename="../src/ui/MediaPanel.cpp" line="273"/>
-        <location filename="../src/ui/MediaPanel.cpp" line="523"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="402"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="798"/>
         <source>Composite Shot</source>
         <translation>合成镜头</translation>
     </message>
@@ -7207,166 +7711,201 @@ Continue?</source>
     </message>
     <message>
         <location filename="../ui/panels/Media.ui" line="46"/>
-        <location filename="../src/ui/MediaPanel.cpp" line="241"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="370"/>
         <source>Arrange By: Name</source>
         <translation>排列方式：名称</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="246"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="375"/>
         <source>Arrange By: Type</source>
         <translation>排列方式：类型</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="257"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="386"/>
         <source>Group By: None</source>
         <translation>不分组</translation>
     </message>
     <message>
         <location filename="../ui/panels/Media.ui" line="51"/>
-        <location filename="../src/ui/MediaPanel.cpp" line="262"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="391"/>
         <source>Group By: Folder</source>
         <translation>分组依据：文件夹</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="236"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="365"/>
         <source>Name</source>
         <translation>名称</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="237"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="366"/>
         <source>Type</source>
         <translation>类型</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="251"/>
-        <location filename="../src/ui/MediaPanel.cpp" line="683"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="380"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="977"/>
         <source>None</source>
         <translation>无</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="267"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="396"/>
         <source>Group By: Media</source>
         <translation>分组依据：媒体</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="322"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="461"/>
         <source>Set Media Label</source>
         <translation>设置媒体标签</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="494"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="641"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="675"/>
         <source>[Proxy: Performance]</source>
         <translation>[代理: 性能]</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="495"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="642"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="676"/>
         <source>[Proxy: Quality]</source>
         <translation>[代理: 质量]</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="519"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="794"/>
         <source>Composite Shots</source>
         <translation>组合镜头</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="526"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="699"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="801"/>
         <source>[Primary]</source>
         <translation>[主要]</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="530"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="652"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="696"/>
+        <source>%1 x %2 pixels</source>
+        <translation>%1 x %2 像素</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/MediaPanel.cpp" line="655"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="697"/>
+        <source>%1 @ %2fps</source>
+        <translation>%1 @ %2fps</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/MediaPanel.cpp" line="664"/>
+        <source>mono</source>
+        <translation>单声道</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/MediaPanel.cpp" line="665"/>
+        <source>stereo</source>
+        <translation>立体声</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/MediaPanel.cpp" line="666"/>
+        <source>%1 channels</source>
+        <translation>%1 声道</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/MediaPanel.cpp" line="667"/>
+        <source>%1 @ %2Hz</source>
+        <translation>%1 @ %2Hz</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/MediaPanel.cpp" line="810"/>
         <source>%1 (primary composite shot for VEGAS integration)</source>
         <translation>%1（为VEGAS集成设置的主要组合镜头）</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="618"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="909"/>
         <source>Project media folder</source>
         <translation>项目媒体文件夹</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="626"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="918"/>
         <source>Folder name:</source>
         <translation>文件夹名称：</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="643"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="937"/>
         <source>Open</source>
         <translation>打开</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="644"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="938"/>
         <source>Composite Shot Properties...</source>
         <translation>组合镜头属性...</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="647"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="941"/>
         <source>Set Primary Composite Shot</source>
         <translation>设定主要组合镜头</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="650"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="944"/>
         <source>Set primary composite shot for VEGAS integration</source>
         <translation>为VEGAS集成设置主要组合镜头</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="652"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="946"/>
         <source>Save Composite Shot...</source>
         <translation>保存组合镜头...</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="654"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="948"/>
         <source>Delete</source>
         <translation>删除</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="669"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="963"/>
         <source>Relink Media...</source>
         <translation>重新链接媒体…</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="680"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="974"/>
         <source>Proxy</source>
         <translation>代理</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="684"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="978"/>
         <source>Performance</source>
         <translation>性能</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="685"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="979"/>
         <source>Quality</source>
         <translation>质量</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="696"/>
-        <location filename="../src/ui/MediaPanel.cpp" line="715"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="991"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="1010"/>
         <source>Media Label</source>
         <translation>媒体标签</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="712"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="1007"/>
         <source>No Label</source>
         <translation>无标签</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="714"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="1009"/>
         <source>Custom color…</source>
         <translation>自定义颜色…</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="725"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="1020"/>
         <source>Relink Media</source>
         <translation>重新链接媒体</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="761"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="1062"/>
         <source>%1 item(s)</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>%1 个项目</translation>
     </message>
     <message>
-        <location filename="../src/ui/MediaPanel.cpp" line="363"/>
+        <location filename="../src/ui/MediaPanel.cpp" line="503"/>
         <source>Set Media Audio Stream</source>
         <translatorcomment>Translated for this port; not taken from the reference build.</translatorcomment>
         <translation>选择媒体音轨</translation>
@@ -7375,133 +7914,133 @@ Continue?</source>
 <context>
     <name>openvegas::ui::Model3DSettingsDialog</name>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="36"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="43"/>
         <source>3D Model Properties</source>
         <translation>3D模型属性</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="43"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="50"/>
         <source>Path:</source>
         <translation>路径：</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="56"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="63"/>
         <source>Advanced</source>
         <translation>高级</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="55"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="62"/>
         <source>Materials</source>
         <translation>物料</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="54"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="61"/>
         <source>Groups</source>
         <translation>组</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="65"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="72"/>
         <source>Update Preview</source>
         <translation>更新预览</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="87"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="95"/>
         <source>Coordinate System</source>
         <translation>坐标系</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="91"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="99"/>
         <source>Flip YZ Axis:</source>
         <translation>翻转YZ轴：</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="92"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="100"/>
         <source>Center Anchor Point:</source>
         <translation>中心锚点：</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="95"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="103"/>
         <source>3D Model Unit/Scale</source>
         <translation>3D模型单位/比例</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="103"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="111"/>
         <source>Unit:</source>
         <translation>单元：</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="104"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="112"/>
         <source>Single Unit Scale:</source>
         <translation>单一单位比例：</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="105"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="113"/>
         <source>Auto Normalize:</source>
         <translation>自动标准化：</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="108"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="116"/>
         <source>Normals</source>
         <translation>标准化</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="117"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="125"/>
         <source> Degrees</source>
         <translation>度</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="118"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="126"/>
         <source>Angle threshold used for generating normals when using auto smoothing generation method.</source>
         <translation>使用自动平滑生成方法时，用于生成法线的角度阈值。</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="122"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="130"/>
         <source>Method:</source>
         <translation>方法：</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="123"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="131"/>
         <source>Angle:</source>
         <translation>角度：</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="124"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="132"/>
         <source>Unify Normals:</source>
         <translation>统一标准：</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="125"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="133"/>
         <source>Flip Normals:</source>
         <translation>标准化翻转：</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="128"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="136"/>
         <source>UV Mapping</source>
         <translation>紫外线映射</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="131"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="139"/>
         <source>Flip UV Coordinates:</source>
         <translation>翻转UV坐标：</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="143"/>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="325"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="151"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="340"/>
         <source>Title</source>
         <translation>标题</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="173"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="185"/>
         <source>&lt;unnamed&gt;</source>
         <translation>&lt;未命名&gt;</translation>
     </message>
     <message>
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="387"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="406"/>
         <source>Warning:</source>
         <translation>警告:</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="388"/>
+        <location filename="../src/ui/Model3DSettingsDialog.cpp" line="407"/>
         <source>%1: %n triangle(s), %2 material(s), %3 group(s).</source>
         <translation>
             <numerusform>%1：%n 个三角形、%2 个材质、%3 个组。</numerusform>
@@ -7530,678 +8069,698 @@ Continue?</source>
         <translation>选项</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="506"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="538"/>
         <source> levels</source>
         <translation> 水平</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="507"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="539"/>
         <source>Maximum Undo*:</source>
         <translation>最大撤消*：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="515"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="547"/>
         <source>Default Template:</source>
         <translation>默认模板：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="521"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="553"/>
         <source>Composite Shot Default Duration:</source>
         <translation>组合镜头默认时长：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="527"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="559"/>
         <source>Editor Default Duration:</source>
         <translation>编辑器默认时长：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="533"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="565"/>
         <source>Plane Default Duration:</source>
         <translation>平面默认时长：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="539"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="571"/>
         <source>RMS Amplitude</source>
         <translation>RMS振幅</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="540"/>
-        <location filename="../src/ui/TimelineWidget.cpp" line="637"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="572"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="638"/>
         <source>Peak Amplitude</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>峰值幅度</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="541"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="573"/>
         <source>Audio Waveforms:</source>
         <translation>音频波形：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="546"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="578"/>
         <source>Include screen layout when saving projects</source>
         <translation>保存项目时包括屏幕布局</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="549"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="581"/>
         <source>Use relative paths in saved projects</source>
         <translation>在保存的项目中使用相对路径</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="552"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="584"/>
         <source>Close all media files when application is not active</source>
         <translation>当应用程序不活动时，关闭所有媒体文件</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="555"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="587"/>
         <source>Play audio when scrubbing timeline</source>
         <translation>清理时间线时播放音频</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="558"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="590"/>
         <source>Use logarithmic waveform scaling</source>
         <translation>使用对数波形缩放</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="560"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="592"/>
         <source>Share anonymous usage analytics</source>
         <translation>分享匿名使用统计数据</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="596"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="630"/>
         <source>VEGAS Dark</source>
         <translation>VEGAS 深色</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="597"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="631"/>
         <source>System</source>
         <translation>系统</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="598"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="632"/>
         <source>Theme:</source>
         <translation>主题：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="602"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="636"/>
         <source>Use native menu bar</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>使用系统菜单栏</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="605"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="639"/>
         <source>Use native color picker</source>
         <translation>使用系统颜色选择器</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="607"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="641"/>
         <source>Enable high-DPI scaling*</source>
         <translation>启用高DPI缩放*</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="610"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="644"/>
         <source>Show menu bar quick actions</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>在菜单栏显示快捷操作</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="613"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="647"/>
         <source>Enable mouse wheel scrolling in dropdown menus</source>
         <translation>在下拉菜单中启用鼠标滚轮滚动</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="616"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="650"/>
         <source>Hide panels while full-screen preview is active</source>
         <translation>全屏预览时隐藏面板</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="645"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="681"/>
         <source>Select Folder...</source>
         <translation>选择文件夹...</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="653"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="689"/>
         <source>Default Export Directory:</source>
         <translation>默认导出目录：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="656"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="692"/>
         <source>Default Snapshot Directory:</source>
         <translation>默认快照目录：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="663"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="699"/>
         <source>Timecode</source>
         <translation>时间码</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="664"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="700"/>
         <source>Natural</source>
         <translation>自然</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="665"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="701"/>
         <source>Seconds</source>
         <translation>秒</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="666"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="702"/>
         <source>The format in which to display time durations (Elapsed and Remaining only).</source>
         <translation>显示持续时间的格式（仅已过去和剩余）。</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="667"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="703"/>
         <source>Time Format:</source>
         <translation>时间格式：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="672"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="708"/>
         <source>Remove known file extensions from export names</source>
         <translation>从导出名称中删除已知的文件扩展名</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="675"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="711"/>
         <source>Beep speaker on completion</source>
         <translation>蜂鸣器完成</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="707"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="732"/>
+        <source>Select Folder</source>
+        <translation>选择文件夹</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/OptionsDialog.cpp" line="745"/>
         <source>Select File</source>
         <translation>选择文件</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="722"/>
-        <location filename="../src/ui/OptionsDialog.cpp" line="727"/>
-        <location filename="../src/ui/OptionsDialog.cpp" line="731"/>
-        <location filename="../src/ui/OptionsDialog.cpp" line="752"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="763"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="768"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="772"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="793"/>
         <source>Clear Cache</source>
         <translation>清除缓存</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="723"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="764"/>
         <source>The selected path is not a safe cache location.</source>
         <translation>所选路径不能安全地用作缓存位置。</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="728"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="769"/>
         <source>%1 is already empty.</source>
         <translation>%1 已为空。</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="732"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="773"/>
         <source>Delete %1 at
 %2?</source>
         <translation>删除以下位置的 %1？
 %2</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="753"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="794"/>
         <source>Some files in %1 could not be removed.</source>
         <translation>无法删除 %1 中的部分文件。</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="767"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="808"/>
         <source>Media Cache</source>
         <translation>媒体缓存</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="776"/>
-        <location filename="../src/ui/OptionsDialog.cpp" line="788"/>
-        <location filename="../src/ui/OptionsDialog.cpp" line="820"/>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1111"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="817"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="829"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="861"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1178"/>
         <source>...</source>
         <translation>...</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="780"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="821"/>
         <source>Cache database (*.db);;All files (*)</source>
         <translation>缓存数据库 (*.db);;所有文件 (*)</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="782"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="823"/>
         <source>Media Cache Database*:</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>媒体缓存数据库*：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="794"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="835"/>
         <source>Media Cache Files*:</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>媒体缓存文件*：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="800"/>
-        <location filename="../src/ui/OptionsDialog.cpp" line="832"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="841"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="873"/>
         <source> day(s)</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation> 天</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="801"/>
-        <location filename="../src/ui/OptionsDialog.cpp" line="831"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="842"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="872"/>
         <source>Keep forever</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>永久保留</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="802"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="843"/>
         <source>Days To Keep Media Cache Files:</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>媒体缓存文件保留天数：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="804"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="845"/>
         <source>Delete Media Cache</source>
         <translation>删除媒体缓存</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="807"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="848"/>
         <source>media cache files</source>
         <translation>媒体缓存文件</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="808"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="849"/>
         <source>media cache database</source>
         <translation>媒体缓存数据库</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="813"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="854"/>
         <source>Timeline Cache</source>
         <translation>时间线缓存</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="826"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="867"/>
         <source>Timeline Cache:</source>
         <translation>时间线缓存：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="833"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="874"/>
         <source>Days To Keep Timeline Cache:</source>
         <translation>时间线缓存保留天数：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="835"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="876"/>
         <source>Use automatic render cache</source>
         <translation>使用自动渲染缓存</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="841"/>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1089"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="882"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1154"/>
         <source> sec</source>
         <translation> 秒</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="842"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="883"/>
         <source>Automatic cache delay:</source>
         <translation>自动缓存延迟：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="846"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="887"/>
         <source>Delete Timeline Cache</source>
         <translation>删除时间轴缓存</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="849"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="890"/>
         <source>timeline cache</source>
         <translation>时间线缓存</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="868"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="897"/>
+        <source>Plugins Cache</source>
+        <translation>插件缓存</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/OptionsDialog.cpp" line="900"/>
+        <source>Delete OpenFX Plugins Cache</source>
+        <translation>删除 OpenFX 插件缓存</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/OptionsDialog.cpp" line="903"/>
+        <source>OpenFX plug-in cache</source>
+        <translation>OpenFX 插件缓存</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/OptionsDialog.cpp" line="924"/>
         <source> MB</source>
         <translation> MB</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="869"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="925"/>
         <source>Thumbnail cache size:</source>
         <translation>缩略图缓存大小：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="877"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="933"/>
         <source>Show checkerboard background for 2D Views</source>
         <translation>显示2D视图的背景</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="879"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="935"/>
         <source>Show mouse coordinates</source>
         <translation>显示鼠标坐标</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="881"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="937"/>
         <source>Update the viewer during playback</source>
         <translation>播放时更新查看器</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="883"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="939"/>
         <source>Show motion path</source>
         <translation>显示运动路径</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="885"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="941"/>
         <source>Show checkerboard background for 3D Views</source>
         <translation>显示3D视图的背景</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="887"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="943"/>
         <source>Show floor plane in 3D Views</source>
         <translation>在3D视图中显示地面</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="904"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="960"/>
         <source>Motion path key frames:</source>
         <translation>运动路径关键帧数：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="917"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="975"/>
         <source>Use turbo rendering where available</source>
         <translation>可用时使用加速渲染</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="926"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="984"/>
         <source>Automatic (default)</source>
         <translation>自动（默认）</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="928"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="986"/>
         <source>%1 thread(s)</source>
         <translation>%1 个线程</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="930"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="988"/>
         <source>Render threads:</source>
         <translation>渲染线程数：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="932"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="990"/>
         <source>Use hardware video decoding</source>
         <translation>使用硬件视频解码</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="935"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="993"/>
         <source>Use hardware video encoding</source>
         <translation>使用硬件视频编码</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="938"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="996"/>
         <source>Limit video decoding to 8 bit</source>
         <translation>将视频解码限制为8位</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="953"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1011"/>
         <source>Maximum model texture size:</source>
         <translation>模型纹理最大尺寸：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="954"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1012"/>
         <source>Shadow map size:</source>
         <translation>阴影贴图大小：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="955"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1013"/>
         <source>Reflection map size:</source>
         <translation>反射贴图大小：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="962"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1020"/>
         <source>3D antialiasing:</source>
         <translation>3D抗锯齿：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="977"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1037"/>
         <source>Final</source>
         <translation>最后</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="977"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1037"/>
         <source>Draft</source>
         <translation>草稿</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="978"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1038"/>
         <source>Quick</source>
         <translation>快</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="978"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1038"/>
         <source>Fastest</source>
         <translation>最快</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="986"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1046"/>
         <source>Antialiased</source>
         <translation>抗锯齿</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="986"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1046"/>
         <source>Full</source>
         <translation>完整</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="995"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1055"/>
         <source>Playback quality:</source>
         <translation>播放质量：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="996"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1056"/>
         <source>Playback resolution:</source>
         <translation>播放分辨率：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="997"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1057"/>
         <source>Paused quality:</source>
         <translation>暂停时质量：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="998"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1058"/>
         <source>Paused resolution:</source>
         <translation>暂停时分辨率：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1025"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1088"/>
         <source>Labels are available to timeline layers and media items. Edit a name or click its color.</source>
         <translation>标签可用于时间线图层和媒体项目。请编辑名称或单击颜色。</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1029"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1092"/>
         <source>Label</source>
         <translation>标签</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1029"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1092"/>
         <source>Color</source>
         <translation>颜色</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1045"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1108"/>
         <source>Choose Label Color</source>
         <translation>选择标签颜色</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1068"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1133"/>
         <source>System Default</source>
         <translation>系统默认</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1071"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1136"/>
         <source>Input device:</source>
         <translation>输入设备：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1075"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1140"/>
         <source>Mono</source>
         <translation>单声道</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1076"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1141"/>
         <source>Stereo</source>
         <translation>立体声</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1077"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1142"/>
         <source>Channels:</source>
         <translation>通道：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1082"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1147"/>
         <source>%1 Hz</source>
         <translation>%1 Hz</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1084"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1149"/>
         <source>Sample rate:</source>
         <translation>采样率：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1090"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1155"/>
         <source>Recording countdown:</source>
         <translation>录音倒计时：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1092"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1157"/>
         <source>Mute project audio while recording</source>
         <translation>录音时将项目音频静音</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1120"/>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1173"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1187"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1240"/>
         <source>Proxy</source>
         <translation>代理</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1123"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1190"/>
         <source>Proxy directory:</source>
         <translation>代理文件夹：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1128"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1195"/>
         <source>Low</source>
         <translation>低</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1129"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1196"/>
         <source>Medium</source>
         <translation>中等</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1130"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1197"/>
         <source>High</source>
         <translation>高</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1131"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1198"/>
         <source>Proxy quality:</source>
         <translation>代理质量：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1134"/>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1147"/>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1154"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1201"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1214"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1221"/>
         <source>Delete Project Proxies</source>
         <translation>删除项目代理文件</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1136"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1203"/>
         <source>Delete All Proxies</source>
         <translation>删除所有代理</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1142"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1209"/>
         <source>all proxy files</source>
         <translation>所有代理文件</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1148"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1215"/>
         <source>Choose a proxy directory first.</source>
         <translation>请先选择代理文件夹。</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1155"/>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1199"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1222"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1266"/>
         <source>No saved project is currently selected.</source>
         <translation>当前未选择已保存的项目。</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1159"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1226"/>
         <source>proxies for project &apos;%1&apos;</source>
         <translation>项目“%1”的代理文件</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1163"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1230"/>
         <source>Pre-Render</source>
         <translation>预渲染</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1166"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1233"/>
         <source>Pre-render directory:</source>
         <translation>预渲染文件夹：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1172"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1239"/>
         <source>Auto</source>
         <translation>自动</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1174"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1241"/>
         <source>Full Resolution</source>
         <translation>完整分辨率</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1175"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1242"/>
         <source>Preview mode:</source>
         <translation>预览模式：</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1177"/>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1191"/>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1198"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1244"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1258"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1265"/>
         <source>Delete Project Pre-Renders</source>
         <translation>删除项目预渲染文件</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1179"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1246"/>
         <source>Delete All Pre-Renders</source>
         <translation>删除所有预渲染</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1186"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1253"/>
         <source>all pre-render files</source>
         <translation>所有预渲染文件</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1192"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1259"/>
         <source>Choose a pre-render directory first.</source>
         <translation>请先选择预渲染文件夹。</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1204"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1271"/>
         <source>pre-renders for project &apos;%1&apos;</source>
         <translation>项目“%1”的预渲染文件</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1208"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1275"/>
         <source>Prefer integrated GPU for proxy generation</source>
         <translation>生成代理时优先使用集成GPU</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1223"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1291"/>
         <source>Search commands</source>
         <translation>搜索命令</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1229"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1297"/>
         <source>Command</source>
         <translation>命令</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1229"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1297"/>
         <source>Shortcut</source>
         <translation>快捷方式</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1424"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1498"/>
         <source>Shortcut Conflict</source>
         <translation>快捷键冲突</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1425"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1499"/>
         <source>The &quot;%1&quot; shortcut is already assigned to the &quot;%2&quot; command.</source>
         <translation>快捷键“%1”已分配给“%2”命令。</translation>
     </message>
@@ -8221,244 +8780,249 @@ Continue?</source>
         <translation>确定</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="1689"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="1766"/>
         <source>Restore &apos;%1&apos; Defaults</source>
         <translation>恢复&apos;%1&apos;默认值</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="588"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="622"/>
         <source>Follow system</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>跟随系统</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="123"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="133"/>
         <source>Prompt me on launch if my GPU is unsupported</source>
         <translation>如果不支持我的GPU，则在启动时提示我</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="125"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="135"/>
         <source>Prompt me on launch if my GPU driver is unsupported or out of date</source>
         <translation>如果我的GPU驱动程序不受支持或过时，则在启动时提示我</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="128"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="138"/>
         <source>Prompt me before using oversized particle textures</source>
         <translation>在使用超大粒子纹理之前提示我</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="130"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="140"/>
         <source>Prompt me when importing an image from an image sequence</source>
         <translation>从图像序列中导入图像时提示我</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="133"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="143"/>
         <source>Prompt me when the media doesn&apos;t match editor timeline</source>
         <translation>当媒体与编辑器时间轴不匹配时提示我</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="136"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="146"/>
         <source>Prompt me on launch if QuickTime is installed but could not be loaded</source>
         <translation>如果安装了QuickTime但无法加载，则在启动时提示我</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="139"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="149"/>
         <source>Prompt me before converting 2D composite shots to 3D</source>
         <translation>在将2D组合镜头转换为3D之前提示我</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="141"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="151"/>
         <source>Prompt me before converting 3D composite shots to 2D</source>
         <translation>在将3D组合镜头转换为2D之前提示我</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="143"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="153"/>
         <source>Prompt me before removing export tasks from the export queue</source>
         <translation>在从导出队列中删除导出任务之前提示我</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="146"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="156"/>
         <source>Prompt me for the project settings to use before creating a new project</source>
         <translation>在创建新项目之前提示我输入要使用的项目设置</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="223"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="160"/>
+        <source>Tell me what a Photoshop document&apos;s import could not carry over</source>
+        <translation>告诉我导入 Photoshop 文档时无法转换的内容</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/OptionsDialog.cpp" line="241"/>
         <source>Red</source>
         <translation>红色</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="224"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="242"/>
         <source>Orange</source>
         <translation>橙色</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="225"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="243"/>
         <source>Yellow</source>
         <translation>黄色</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="226"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="244"/>
         <source>Green</source>
         <translation>绿色</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="227"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="245"/>
         <source>Cyan</source>
         <translation>青色</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="228"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="246"/>
         <source>Blue</source>
         <translation>蓝色</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="229"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="247"/>
         <source>Purple</source>
         <translation>紫色</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="230"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="248"/>
         <source>Pink</source>
         <translation>粉色</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="362"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="385"/>
         <source>General</source>
         <translation>常规</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="363"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="386"/>
         <source>Interface</source>
         <translation>接口</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="364"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="387"/>
         <source>Display</source>
         <translation>显示</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="365"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="388"/>
         <source>Render</source>
         <translation>渲染</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="366"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="389"/>
         <source>Quality Profiles</source>
         <translation>质量概况</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="367"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="390"/>
         <source>Prompts &amp; Warnings</source>
         <translation>提示与警告</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="368"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="391"/>
         <source>Labels</source>
         <translation>标签</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="369"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="392"/>
         <source>Cache</source>
         <translation>缓存</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="370"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="393"/>
         <source>Voiceover</source>
         <translation>画外音</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="371"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="394"/>
         <source>Proxies &amp; Pre-Renders</source>
         <translation>代理 &amp; 预渲染</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="372"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="395"/>
         <source>Auto Save</source>
         <translation>自动保存</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="373"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="396"/>
         <source>Shortcuts</source>
         <translation>快捷键</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="374"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="397"/>
         <source>Export</source>
         <translation>导出</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="377"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="400"/>
         <source>Plugins</source>
         <translation>插件</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="395"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="421"/>
         <source>VEGAS Effects installation</source>
         <translation>VEGAS Effects 安装</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="403"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="429"/>
         <source>Use the plugins of this installation</source>
         <translation>使用此安装的插件</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="408"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="434"/>
         <source>Plugin folders</source>
         <translation>插件文件夹</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="411"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="437"/>
         <source>Folders with .hfpl plugins - the Plugins folder of VEGAS Effects installed elsewhere, or of another FXhome program such as HitFilm or Imerge. Their category sub-folders are searched too.</source>
         <translation>包含 .hfpl 插件的文件夹 - 安装在其他位置的 VEGAS Effects，或 HitFilm、Imerge 等其他 FXhome 程序的 Plugins 文件夹。也会搜索其类别子文件夹。</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="421"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="447"/>
         <source>Add Folder...</source>
         <translation>添加文件夹...</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="423"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="449"/>
         <source>Remove</source>
         <translation>删除</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="425"/>
-        <location filename="../src/ui/OptionsDialog.cpp" line="456"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="451"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="482"/>
         <source>Find FXhome Plugins</source>
         <translation>查找 FXhome 插件</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="432"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="458"/>
         <source>Plugins are looked for again when Options is closed with OK.</source>
         <translation>使用&quot;确定&quot;关闭选项后将重新查找插件。</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="439"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="465"/>
         <source>Plugin Folder</source>
         <translation>插件文件夹</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="457"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="483"/>
         <source>No other FXhome program with plugins was found.</source>
         <translation>未找到其他带有插件的 FXhome 程序。</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="471"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="498"/>
         <source>%1  (plugins: %2)</source>
         <translation>%1  (插件: %2)</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="484"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="513"/>
         <source>Plugins found in %1: %2.</source>
         <translation>%1 中的插件: %2。</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="488"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="517"/>
         <source>No plugins were found in %1. Add the folder with the plugins below - VEGAS Effects installed elsewhere, or another FXhome program.</source>
         <translation>在 %1 中未找到插件。请在下方添加插件文件夹 - 安装在其他位置的 VEGAS Effects，或其他 FXhome 程序。</translation>
     </message>
     <message>
-        <location filename="../src/ui/OptionsDialog.cpp" line="592"/>
+        <location filename="../src/ui/OptionsDialog.cpp" line="626"/>
         <source>Language*:</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>语言*：</translation>
@@ -8522,77 +9086,77 @@ Continue?</source>
         <translation>显示此视图的属性</translation>
     </message>
     <message>
-        <location filename="../src/ui/Preview360VideoPanel.cpp" line="124"/>
+        <location filename="../src/ui/Preview360VideoPanel.cpp" line="133"/>
         <source>360 Viewer Panel</source>
         <translation>360°查看器面板</translation>
     </message>
     <message>
-        <location filename="../src/ui/Preview360VideoPanel.cpp" line="191"/>
+        <location filename="../src/ui/Preview360VideoPanel.cpp" line="207"/>
         <source>360 View Properties</source>
         <translation>360°视图属性</translation>
     </message>
     <message>
-        <location filename="../src/ui/Preview360VideoPanel.cpp" line="201"/>
+        <location filename="../src/ui/Preview360VideoPanel.cpp" line="217"/>
         <source>Use camera FOV</source>
         <translation>使用相机视野角度</translation>
     </message>
     <message>
-        <location filename="../src/ui/Preview360VideoPanel.cpp" line="208"/>
+        <location filename="../src/ui/Preview360VideoPanel.cpp" line="224"/>
         <source>No</source>
         <translation>无</translation>
     </message>
     <message>
-        <location filename="../src/ui/Preview360VideoPanel.cpp" line="208"/>
+        <location filename="../src/ui/Preview360VideoPanel.cpp" line="224"/>
         <source>Tile</source>
         <translation>平铺</translation>
     </message>
     <message>
-        <location filename="../src/ui/Preview360VideoPanel.cpp" line="208"/>
+        <location filename="../src/ui/Preview360VideoPanel.cpp" line="224"/>
         <source>Reflect</source>
         <translation>镜像</translation>
     </message>
     <message>
-        <location filename="../src/ui/Preview360VideoPanel.cpp" line="211"/>
+        <location filename="../src/ui/Preview360VideoPanel.cpp" line="227"/>
         <source>Use Fisheye Lens</source>
         <translation>使用鱼眼镜头</translation>
     </message>
     <message>
-        <location filename="../src/ui/Preview360VideoPanel.cpp" line="218"/>
+        <location filename="../src/ui/Preview360VideoPanel.cpp" line="234"/>
         <source>Yaw</source>
         <translation>偏航</translation>
     </message>
     <message>
-        <location filename="../src/ui/Preview360VideoPanel.cpp" line="219"/>
+        <location filename="../src/ui/Preview360VideoPanel.cpp" line="235"/>
         <source>Pitch</source>
         <translation>变调</translation>
     </message>
     <message>
-        <location filename="../src/ui/Preview360VideoPanel.cpp" line="221"/>
+        <location filename="../src/ui/Preview360VideoPanel.cpp" line="237"/>
         <source>Field of view</source>
         <translation>视野角度</translation>
     </message>
     <message>
-        <location filename="../src/ui/Preview360VideoPanel.cpp" line="220"/>
+        <location filename="../src/ui/Preview360VideoPanel.cpp" line="236"/>
         <source>Roll</source>
         <translation>滚转</translation>
     </message>
     <message>
-        <location filename="../src/ui/Preview360VideoPanel.cpp" line="224"/>
+        <location filename="../src/ui/Preview360VideoPanel.cpp" line="240"/>
         <source>Scale</source>
         <translation>缩放</translation>
     </message>
     <message>
-        <location filename="../src/ui/Preview360VideoPanel.cpp" line="225"/>
+        <location filename="../src/ui/Preview360VideoPanel.cpp" line="241"/>
         <source>Scale Ratio</source>
         <translation>比例比</translation>
     </message>
     <message>
-        <location filename="../src/ui/Preview360VideoPanel.cpp" line="226"/>
+        <location filename="../src/ui/Preview360VideoPanel.cpp" line="242"/>
         <source>Wrap X</source>
         <translation>X轴重复</translation>
     </message>
     <message>
-        <location filename="../src/ui/Preview360VideoPanel.cpp" line="227"/>
+        <location filename="../src/ui/Preview360VideoPanel.cpp" line="243"/>
         <source>Wrap Y</source>
         <translation>Y轴重复</translation>
     </message>
@@ -8600,7 +9164,7 @@ Continue?</source>
 <context>
     <name>openvegas::ui::Preview360VideoWidget</name>
     <message>
-        <location filename="../src/ui/Preview360VideoPanel.cpp" line="54"/>
+        <location filename="../src/ui/Preview360VideoPanel.cpp" line="59"/>
         <source>No frame</source>
         <translation>无画面</translation>
     </message>
@@ -8608,7 +9172,7 @@ Continue?</source>
 <context>
     <name>openvegas::ui::ProjectSettingsDialog</name>
     <message>
-        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="141"/>
+        <location filename="../src/ui/ProjectSettingsDialog.cpp" line="150"/>
         <source>Defaults for these settings are specified in the Options dialog.</source>
         <translation>这些设置的默认值在“选项”中指定。</translation>
     </message>
@@ -8616,7 +9180,7 @@ Continue?</source>
 <context>
     <name>openvegas::ui::RecoveredProjectsDialog</name>
     <message>
-        <location filename="../src/ui/RecoveredProjectsDialog.cpp" line="36"/>
+        <location filename="../src/ui/RecoveredProjectsDialog.cpp" line="37"/>
         <source>Saved</source>
         <translation>保存时间</translation>
     </message>
@@ -8637,75 +9201,75 @@ Continue?</source>
         <translation>开始</translation>
     </message>
     <message>
-        <location filename="../ui/panels/Start.ui" line="32"/>
+        <location filename="../ui/panels/Start.ui" line="38"/>
         <source>New Composite Shot</source>
         <translation>新组合镜头</translation>
     </message>
     <message>
-        <location filename="../ui/panels/Start.ui" line="33"/>
+        <location filename="../ui/panels/Start.ui" line="39"/>
         <source>Create New Composite Shot</source>
         <translation>创建新的组合镜头</translation>
     </message>
     <message>
-        <location filename="../ui/panels/Start.ui" line="43"/>
+        <location filename="../ui/panels/Start.ui" line="55"/>
         <source>New Composite Shots
 From Footage</source>
         <translation>从素材新建
 合成镜头</translation>
     </message>
     <message>
-        <location filename="../ui/panels/Start.ui" line="45"/>
+        <location filename="../ui/panels/Start.ui" line="57"/>
         <source>Make Composite Shots</source>
         <translation>制作组合镜头</translation>
     </message>
     <message>
-        <location filename="../ui/panels/Start.ui" line="55"/>
-        <location filename="../ui/panels/Start.ui" line="56"/>
+        <location filename="../ui/panels/Start.ui" line="73"/>
+        <location filename="../ui/panels/Start.ui" line="74"/>
         <source>Import File</source>
         <translation>导入文件</translation>
     </message>
     <message>
-        <location filename="../ui/panels/Start.ui" line="66"/>
+        <location filename="../ui/panels/Start.ui" line="90"/>
         <source>Edit Screen</source>
         <translation>编辑界面</translation>
     </message>
     <message>
-        <location filename="../ui/panels/Start.ui" line="67"/>
+        <location filename="../ui/panels/Start.ui" line="91"/>
         <source>Go to the Edit Screen</source>
         <translation>转到编辑屏幕</translation>
     </message>
     <message>
-        <location filename="../ui/panels/Start.ui" line="105"/>
+        <location filename="../ui/panels/Start.ui" line="129"/>
         <source>Jump back in</source>
         <translation>返回</translation>
     </message>
     <message>
-        <location filename="../ui/panels/Start.ui" line="120"/>
+        <location filename="../ui/panels/Start.ui" line="144"/>
         <source>Create New</source>
         <translation>创建新的</translation>
     </message>
     <message>
-        <location filename="../ui/panels/Start.ui" line="121"/>
+        <location filename="../ui/panels/Start.ui" line="145"/>
         <source>Create a new project</source>
         <translation>创建新项目</translation>
     </message>
     <message>
-        <location filename="../ui/panels/Start.ui" line="127"/>
+        <location filename="../ui/panels/Start.ui" line="151"/>
         <source>Open</source>
         <translation>打开</translation>
     </message>
     <message>
-        <location filename="../ui/panels/Start.ui" line="128"/>
+        <location filename="../ui/panels/Start.ui" line="152"/>
         <source>Open an existing project</source>
         <translation>打开现有项目</translation>
     </message>
     <message>
-        <location filename="../ui/panels/Start.ui" line="157"/>
+        <location filename="../ui/panels/Start.ui" line="181"/>
         <source>&lt;a href=&quot;tutorials&quot;&gt;Go online to explore amazing tutorials and unlock your creative potential&lt;/a&gt;</source>
         <translation>&lt;a href=&quot;tutorials&quot;&gt;在线探索精彩教程，释放您的创作潜力&lt;/a&gt;</translation>
     </message>
     <message>
-        <location filename="../ui/panels/Start.ui" line="134"/>
+        <location filename="../ui/panels/Start.ui" line="158"/>
         <source>Clear Recents</source>
         <translation>清除最近的消息</translation>
     </message>
@@ -8714,7 +9278,7 @@ From Footage</source>
     <name>openvegas::ui::TextPanel</name>
     <message>
         <location filename="../ui/panels/Text.ui" line="13"/>
-        <location filename="../src/ui/TextPanel.cpp" line="267"/>
+        <location filename="../src/ui/TextPanel.cpp" line="263"/>
         <source>Text</source>
         <translation>文字</translation>
     </message>
@@ -8742,7 +9306,7 @@ From Footage</source>
         <location filename="../ui/panels/Text.ui" line="94"/>
         <location filename="../ui/panels/Text.ui" line="146"/>
         <location filename="../ui/panels/Text.ui" line="489"/>
-        <location filename="../src/ui/TextPanel.cpp" line="502"/>
+        <location filename="../src/ui/TextPanel.cpp" line="509"/>
         <source>Pick a color on screen</source>
         <translation>选择屏幕上的颜色</translation>
     </message>
@@ -8980,32 +9544,32 @@ From Footage</source>
         <translation>背景 Y 轴扩展</translation>
     </message>
     <message>
-        <location filename="../src/ui/TextPanel.cpp" line="487"/>
+        <location filename="../src/ui/TextPanel.cpp" line="494"/>
         <source>Outline %1</source>
         <translation>描边 %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/TextPanel.cpp" line="491"/>
+        <location filename="../src/ui/TextPanel.cpp" line="498"/>
         <source>Outline %1 Size</source>
         <translation>描边 %1 宽度</translation>
     </message>
     <message>
-        <location filename="../src/ui/TextPanel.cpp" line="496"/>
+        <location filename="../src/ui/TextPanel.cpp" line="503"/>
         <source>Outline %1 Color</source>
         <translation>描边 %1 颜色</translation>
     </message>
     <message>
-        <location filename="../src/ui/TextPanel.cpp" line="503"/>
+        <location filename="../src/ui/TextPanel.cpp" line="510"/>
         <source>Outline %1: Pick a color on screen</source>
         <translation>描边 %1：选取屏幕颜色</translation>
     </message>
     <message>
-        <location filename="../src/ui/TextPanel.cpp" line="509"/>
+        <location filename="../src/ui/TextPanel.cpp" line="516"/>
         <source>Remove Outline</source>
         <translation>移除轮廓</translation>
     </message>
     <message>
-        <location filename="../src/ui/TextPanel.cpp" line="510"/>
+        <location filename="../src/ui/TextPanel.cpp" line="517"/>
         <source>Remove Outline %1</source>
         <translation>移除描边 %1</translation>
     </message>
@@ -9013,47 +9577,47 @@ From Footage</source>
 <context>
     <name>openvegas::ui::TextSettingsDialog</name>
     <message>
-        <location filename="../src/ui/TextSettingsDialog.cpp" line="19"/>
+        <location filename="../src/ui/TextSettingsDialog.cpp" line="23"/>
         <source>Text Properties</source>
         <translation>文字属性</translation>
     </message>
     <message>
-        <location filename="../src/ui/TextSettingsDialog.cpp" line="24"/>
+        <location filename="../src/ui/TextSettingsDialog.cpp" line="28"/>
         <source>Text</source>
         <translation>文字</translation>
     </message>
     <message>
-        <location filename="../src/ui/TextSettingsDialog.cpp" line="29"/>
+        <location filename="../src/ui/TextSettingsDialog.cpp" line="33"/>
         <source>Point Text</source>
         <translation>点文本</translation>
     </message>
     <message>
-        <location filename="../src/ui/TextSettingsDialog.cpp" line="30"/>
+        <location filename="../src/ui/TextSettingsDialog.cpp" line="34"/>
         <source>Paragraph Text</source>
         <translation>段落文本</translation>
     </message>
     <message>
-        <location filename="../src/ui/TextSettingsDialog.cpp" line="31"/>
+        <location filename="../src/ui/TextSettingsDialog.cpp" line="35"/>
         <source>Mode:</source>
         <translation>模式：</translation>
     </message>
     <message>
-        <location filename="../src/ui/TextSettingsDialog.cpp" line="34"/>
+        <location filename="../src/ui/TextSettingsDialog.cpp" line="38"/>
         <source>Font:</source>
         <translation>字体：</translation>
     </message>
     <message>
-        <location filename="../src/ui/TextSettingsDialog.cpp" line="38"/>
+        <location filename="../src/ui/TextSettingsDialog.cpp" line="42"/>
         <source>Size:</source>
         <translation>大小：</translation>
     </message>
     <message>
-        <location filename="../src/ui/TextSettingsDialog.cpp" line="42"/>
+        <location filename="../src/ui/TextSettingsDialog.cpp" line="46"/>
         <source>Box width:</source>
         <translation>文本框宽度：</translation>
     </message>
     <message>
-        <location filename="../src/ui/TextSettingsDialog.cpp" line="46"/>
+        <location filename="../src/ui/TextSettingsDialog.cpp" line="50"/>
         <source>Box height:</source>
         <translation>文本框高度：</translation>
     </message>
@@ -9079,17 +9643,17 @@ From Footage</source>
 <context>
     <name>openvegas::ui::TimelineCanvas</name>
     <message>
-        <location filename="../src/ui/TimelineWidget.cpp" line="928"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="929"/>
         <source>Pre-Render</source>
         <translation>预渲染</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineWidget.cpp" line="930"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="931"/>
         <source>Make Pre-Render(s)</source>
         <translation>进行预渲染</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineWidget.cpp" line="931"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="932"/>
         <source>Remove Pre-Render(s)</source>
         <translation>移除预渲染</translation>
     </message>
@@ -9106,7 +9670,7 @@ From Footage</source>
     <name>openvegas::ui::TimelineWidget</name>
     <message>
         <location filename="../ui/panels/Timeline.ui" line="535"/>
-        <location filename="../src/ui/TimelineWidget.cpp" line="1958"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="1959"/>
         <source>Start</source>
         <translation>开始</translation>
     </message>
@@ -9121,98 +9685,103 @@ From Footage</source>
         <translation>在时间轴中搜索</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineWidget.cpp" line="1960"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="1961"/>
         <source>Composite Shot Properties...</source>
         <translation>合成镜头属性…</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineWidget.cpp" line="1963"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="1964"/>
         <source>Close Active Tab</source>
         <translation>关闭当前选项卡</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineWidget.cpp" line="2002"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="2003"/>
         <source>New %1 Layer</source>
         <translation>新建 %1 图层</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineWidget.cpp" line="2074"/>
-        <location filename="../src/ui/TimelineWidget.cpp" line="2429"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="2075"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="2432"/>
         <source>Slip edit (Y)</source>
         <translation>滑移编辑 (Y)</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineWidget.cpp" line="2075"/>
-        <location filename="../src/ui/TimelineWidget.cpp" line="2431"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="2076"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="2434"/>
         <source>Slide edit (Shift+U)</source>
         <translation>滑动编辑 (Shift+U)</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineWidget.cpp" line="2076"/>
-        <location filename="../src/ui/TimelineWidget.cpp" line="2433"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="2077"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="2436"/>
         <source>Ripple edit (R)</source>
         <translation>波纹编辑 (R)</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineWidget.cpp" line="2077"/>
-        <location filename="../src/ui/TimelineWidget.cpp" line="2435"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="2078"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="2438"/>
         <source>Roll edit (E)</source>
         <translation>滚动编辑 (E)</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineWidget.cpp" line="2078"/>
-        <location filename="../src/ui/TimelineWidget.cpp" line="2440"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="2079"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="2443"/>
         <source>Track select forwards (A)</source>
         <translation>向前选择轨道 (A)</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineWidget.cpp" line="2117"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="2118"/>
         <source>Enable effect</source>
         <translation>启用效果</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineWidget.cpp" line="2169"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="2170"/>
         <source>Move keyframe</source>
         <translation>移动关键帧</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineWidget.cpp" line="2171"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="2172"/>
         <source>Edit clips</source>
         <translation>编辑片段</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineWidget.cpp" line="2192"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="2193"/>
         <source>Edit value graph</source>
         <translation>编辑数值图表</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineWidget.cpp" line="2340"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="2343"/>
         <source>Untitled</source>
         <translation>未知的</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineWidget.cpp" line="2675"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="2718"/>
+        <source>Move Layer(s)</source>
+        <translation>移动图层</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/TimelineWidget.cpp" line="2815"/>
         <source>Set keyframe interpolation</source>
         <translation>设置关键帧插值</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineWidget.cpp" line="2825"/>
-        <location filename="../src/ui/TimelineWidget.cpp" line="2848"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="2965"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="2988"/>
         <source>Toggle transform keyframe</source>
         <translation>添加或删除变换关键帧</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineWidget.cpp" line="2864"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="3004"/>
         <source>Toggle parameter keyframe</source>
         <translation>添加或删除参数关键帧</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineWidget.cpp" line="2972"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="3112"/>
         <source>%1:%2:%3:%4</source>
         <translation>%1:%2:%3:%4</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="319"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="336"/>
         <source>Tracks</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>轨道</translation>
@@ -9254,13 +9823,13 @@ From Footage</source>
     </message>
     <message>
         <location filename="../ui/panels/Timeline.ui" line="86"/>
-        <location filename="../src/ui/TimelineWidget.cpp" line="2437"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="2440"/>
         <source>Rate stretch (S)</source>
         <translation>速率伸缩 (S)</translation>
     </message>
     <message>
         <location filename="../ui/panels/Timeline.ui" line="108"/>
-        <location filename="../src/ui/TimelineWidget.cpp" line="2511"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="2514"/>
         <source>Display properties for this composite shot.</source>
         <translation>显示此组合镜头的属性。</translation>
     </message>
@@ -9352,345 +9921,350 @@ From Footage</source>
         <translation>时间线菜单</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="219"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="236"/>
         <source>%1
 Double-click to rename</source>
         <translation>%1
 双击以重命名</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="223"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="240"/>
         <source>Set Layer Name</source>
         <translation>设置图层名称</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="229"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="246"/>
         <source>Motion Blur</source>
         <translation>运动模糊</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="234"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="251"/>
         <source>Set Layer Motion Blur</source>
         <translation>设置图层运动模糊</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="239"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="256"/>
         <source>Layer Dimensions</source>
         <translation>图层维度</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="247"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="264"/>
         <source>Parent</source>
         <translation>上层</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="248"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="265"/>
         <source>None</source>
         <translation>无</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="259"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="276"/>
         <source>Set Layer Parent(s)</source>
         <translation>设置父图层</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="307"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="324"/>
         <source>Audio</source>
         <translation>音频</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="369"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="386"/>
         <source>Masks</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>蒙版</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="377"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="394"/>
         <source>Enable mask</source>
         <translation>启用蒙版</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="379"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="396"/>
         <source>Rectangle</source>
         <translation>矩形</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="379"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="396"/>
         <source>Rounded Rectangle</source>
         <translation>圆角矩形</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="379"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="396"/>
         <source>Ellipse</source>
         <translation>椭圆</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="379"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="396"/>
         <source>Polygon</source>
         <translation>多边形</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="379"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="396"/>
         <source>Star</source>
         <translation>星辰</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="379"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="396"/>
         <source>Freehand</source>
         <translation>自由绘制</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="380"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="398"/>
+        <source>Image</source>
+        <translation>图像</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="399"/>
         <source>Mask shape</source>
         <translation>蒙版形状</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="385"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="404"/>
         <source>Opacity (%)</source>
         <translation>不透明度 (%)</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="386"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="405"/>
         <source>Feather (px)</source>
         <translation>羽化（像素）</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="387"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="406"/>
         <source>Expansion (px)</source>
         <translation>扩展（像素）</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="388"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="407"/>
         <source>Invert</source>
         <translation>反转</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="389"/>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="400"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="408"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="419"/>
         <source>Remove mask</source>
         <translation>移除蒙版</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="312"/>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="403"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="329"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="422"/>
         <source>Effects</source>
         <translation>特效</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="404"/>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="447"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="423"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="466"/>
         <source>Transform</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>变换</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="472"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="491"/>
         <source>Behaviors</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>行为</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="1229"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="1263"/>
         <source>Preset</source>
         <translation>预配置</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="1229"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="1263"/>
         <source>Reset to defaults</source>
         <translation>重置为默认值</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="1235"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="1269"/>
         <source>Save preset…</source>
         <translation>保存预设…</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="1235"/>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="1247"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="1269"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="1281"/>
         <source>Remove effect</source>
         <translation>移除效果</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="1242"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="1276"/>
         <source>Save preset</source>
         <translation>保存预设</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="1247"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="1281"/>
         <source>Apply preset</source>
         <translation>应用预设</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="1273"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="1307"/>
         <source>Parameter %1</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>参数 %1</translation>
     </message>
     <message>
         <location filename="../ui/panels/Timeline.ui" line="58"/>
-        <location filename="../src/ui/TimelineWidget.cpp" line="2423"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="2426"/>
         <source>Select (V)</source>
         <translation>选择 (V)</translation>
     </message>
     <message>
         <location filename="../ui/panels/Timeline.ui" line="67"/>
-        <location filename="../src/ui/TimelineWidget.cpp" line="2425"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="2428"/>
         <source>Hand / pan (H)</source>
         <translation>抓手 / 平移 (H)</translation>
     </message>
     <message>
         <location filename="../ui/panels/Timeline.ui" line="76"/>
-        <location filename="../src/ui/TimelineWidget.cpp" line="2427"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="2430"/>
         <source>Slice (C)</source>
         <translatorcomment>Translated for this port; not taken from the reference build - please have a native speaker review.</translatorcomment>
         <translation>切割 (C)</translation>
     </message>
     <message>
         <location filename="../ui/panels/Timeline.ui" line="116"/>
-        <location filename="../src/ui/TimelineWidget.cpp" line="2492"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="2495"/>
         <source>Snap (Shift+S)</source>
         <translation>吸附 (Shift+S)</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="179"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="196"/>
         <source>Lock layer</source>
         <translation>锁定图层</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="182"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="199"/>
         <source>Lock Layer</source>
         <translation>锁定图层</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="182"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="199"/>
         <source>Unlock Layer</source>
         <translation>解锁图层</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="185"/>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="188"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="202"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="205"/>
         <source>Layer visibility</source>
         <translation>图层可见性</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="190"/>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="213"/>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="215"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="207"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="230"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="232"/>
         <source>Layer label color</source>
         <translation>图层标签颜色</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="209"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="226"/>
         <source>Custom color…</source>
         <translation>自定义颜色…</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="278"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="295"/>
         <source>Add motion track</source>
         <translation>添加运动跟踪</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="328"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="345"/>
         <source>Enable track</source>
         <translation>启用跟踪</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="334"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="351"/>
         <source>Tracking point X</source>
         <translation>跟踪点 X</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="335"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="352"/>
         <source>Tracking point Y</source>
         <translation>跟踪点 Y</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="337"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="354"/>
         <source> px sample</source>
         <translation> 像素样本</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="337"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="354"/>
         <source>Sample radius</source>
         <translation>样本半径</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="339"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="356"/>
         <source> px search</source>
         <translation> 像素搜索</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="339"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="356"/>
         <source>Search radius</source>
         <translation>搜索半径</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="340"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="357"/>
         <source>Analyze forward</source>
         <translation>向前分析</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="342"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="359"/>
         <source>Remove track</source>
         <translation>移除轨道</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="355"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="372"/>
         <source>Remove motion track</source>
         <translation>移除运动跟踪</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="435"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="454"/>
         <source>Models</source>
         <translation>模型</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="899"/>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="1278"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="933"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="1312"/>
         <source>Toggle keyframe at the playhead</source>
         <translation>添加或删除播放头位置的关键帧</translation>
     </message>
     <message>
-        <location filename="../src/ui/MainWindow.cpp" line="2109"/>
-        <location filename="../src/ui/MainWindow.cpp" line="2233"/>
-        <location filename="../src/ui/TimelineEditing.cpp" line="248"/>
-        <location filename="../src/ui/TimelineEditing.cpp" line="319"/>
-        <location filename="../src/ui/TimelineEditing.cpp" line="358"/>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="909"/>
+        <location filename="../src/ui/MainWindow.cpp" line="2129"/>
+        <location filename="../src/ui/MainWindow.cpp" line="2253"/>
+        <location filename="../src/ui/TimelineEditing.cpp" line="277"/>
+        <location filename="../src/ui/TimelineEditing.cpp" line="352"/>
+        <location filename="../src/ui/TimelineEditing.cpp" line="391"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="943"/>
         <source>Set %1</source>
         <translation>设置 %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineEditing.cpp" line="103"/>
-        <location filename="../src/ui/TimelineEditing.cpp" line="131"/>
-        <location filename="../src/ui/TimelineEditing.cpp" line="467"/>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="267"/>
-        <location filename="../src/ui/TimelineWidget.cpp" line="2160"/>
+        <location filename="../src/ui/TimelineEditing.cpp" line="117"/>
+        <location filename="../src/ui/TimelineEditing.cpp" line="147"/>
+        <location filename="../src/ui/TimelineEditing.cpp" line="505"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="284"/>
+        <location filename="../src/ui/TimelineWidget.cpp" line="2161"/>
         <source>Add %1</source>
         <translation>添加 %1</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineEditing.cpp" line="473"/>
+        <location filename="../src/ui/TimelineEditing.cpp" line="511"/>
         <source>No compatible effects installed</source>
         <translation>未安装兼容的效果</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineTreeRows.cpp" line="1242"/>
+        <location filename="../src/ui/TimelineTreeRows.cpp" line="1276"/>
         <source>Name</source>
         <translation>名称</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineEditing.cpp" line="555"/>
+        <location filename="../src/ui/TimelineEditing.cpp" line="597"/>
         <source>Add mask</source>
         <translation>添加蒙版</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineEditing.cpp" line="567"/>
+        <location filename="../src/ui/TimelineEditing.cpp" line="609"/>
         <source>Add freehand mask</source>
         <translation>添加自由绘制蒙版</translation>
     </message>
     <message>
-        <location filename="../src/ui/TimelineEditing.cpp" line="581"/>
+        <location filename="../src/ui/TimelineEditing.cpp" line="624"/>
         <source>Analyze motion track</source>
         <translation>分析运动跟踪</translation>
     </message>
@@ -9809,14 +10383,27 @@ This may cause rendering performance to degrade.</source>
         <translation>覆盖修剪器片段 (N)</translation>
     </message>
     <message>
-        <location filename="../src/ui/TrimmerPanel.cpp" line="432"/>
+        <location filename="../src/ui/TrimmerPanel.cpp" line="458"/>
         <source>No source</source>
         <translation>无源文件</translation>
     </message>
     <message>
-        <location filename="../src/ui/TrimmerPanel.cpp" line="437"/>
+        <location filename="../src/ui/TrimmerPanel.cpp" line="463"/>
         <source>In %1  Out %2  Duration %3</source>
         <translation>入点 %1  出点 %2  时长 %3</translation>
+    </message>
+</context>
+<context>
+    <name>openvegas::ui::TrimmerWidget</name>
+    <message>
+        <location filename="../src/ui/TrimmerPanel.cpp" line="207"/>
+        <source>No media selected</source>
+        <translation>未选择媒体</translation>
+    </message>
+    <message>
+        <location filename="../src/ui/TrimmerPanel.cpp" line="242"/>
+        <source>%1  |  trim %2..%3 / %4</source>
+        <translation>%1  |  修剪 %2..%3 / %4</translation>
     </message>
 </context>
 <context>
@@ -10172,60 +10759,60 @@ This may cause rendering performance to degrade.</source>
 <context>
     <name>openvegas::ui::VoiceoverDialog</name>
     <message>
-        <location filename="../src/ui/VoiceoverDialog.cpp" line="16"/>
+        <location filename="../src/ui/VoiceoverDialog.cpp" line="20"/>
         <source>Record Voiceover</source>
         <translation>录制旁白</translation>
     </message>
     <message>
-        <location filename="../src/ui/VoiceoverDialog.cpp" line="22"/>
+        <location filename="../src/ui/VoiceoverDialog.cpp" line="26"/>
         <source>Ready to record</source>
         <translation>准备录制</translation>
     </message>
     <message>
-        <location filename="../src/ui/VoiceoverDialog.cpp" line="31"/>
-        <location filename="../src/ui/VoiceoverDialog.cpp" line="34"/>
+        <location filename="../src/ui/VoiceoverDialog.cpp" line="36"/>
+        <location filename="../src/ui/VoiceoverDialog.cpp" line="39"/>
         <source>Input volume: %1%</source>
         <translation>输入音量：%1%</translation>
     </message>
     <message>
-        <location filename="../src/ui/VoiceoverDialog.cpp" line="39"/>
+        <location filename="../src/ui/VoiceoverDialog.cpp" line="44"/>
         <source>Record</source>
         <translation>录制</translation>
     </message>
     <message>
-        <location filename="../src/ui/VoiceoverDialog.cpp" line="41"/>
+        <location filename="../src/ui/VoiceoverDialog.cpp" line="46"/>
         <source>Stop and save</source>
         <translation>停止并保存</translation>
     </message>
     <message>
-        <location filename="../src/ui/VoiceoverDialog.cpp" line="51"/>
-        <location filename="../src/ui/VoiceoverDialog.cpp" line="78"/>
+        <location filename="../src/ui/VoiceoverDialog.cpp" line="58"/>
+        <location filename="../src/ui/VoiceoverDialog.cpp" line="89"/>
         <source>Recording starts in %1…</source>
         <translation>%1秒后开始录制…</translation>
     </message>
     <message>
-        <location filename="../src/ui/VoiceoverDialog.cpp" line="55"/>
-        <location filename="../src/ui/VoiceoverDialog.cpp" line="85"/>
+        <location filename="../src/ui/VoiceoverDialog.cpp" line="62"/>
+        <location filename="../src/ui/VoiceoverDialog.cpp" line="98"/>
         <source>Recording: %1 seconds</source>
         <translation>录制中：%1秒</translation>
     </message>
     <message>
-        <location filename="../src/ui/VoiceoverDialog.cpp" line="90"/>
+        <location filename="../src/ui/VoiceoverDialog.cpp" line="103"/>
         <source>Audio input device is unavailable.</source>
         <translation>音频输入设备不可用。</translation>
     </message>
     <message>
-        <location filename="../src/ui/VoiceoverDialog.cpp" line="68"/>
+        <location filename="../src/ui/VoiceoverDialog.cpp" line="79"/>
         <source>The selected audio format is unsupported. Change Voiceover settings.</source>
         <translation>不支持所选音频格式。请更改旁白设置。</translation>
     </message>
     <message>
-        <location filename="../src/ui/VoiceoverDialog.cpp" line="54"/>
+        <location filename="../src/ui/VoiceoverDialog.cpp" line="61"/>
         <source>Audio recording failed. Check the device and microphone permissions.</source>
         <translation>音频录制失败。请检查设备和麦克风权限。</translation>
     </message>
     <message>
-        <location filename="../src/ui/VoiceoverDialog.cpp" line="108"/>
+        <location filename="../src/ui/VoiceoverDialog.cpp" line="123"/>
         <source>No complete audio samples were recorded.</source>
         <translation>未录制完整的音频采样。</translation>
     </message>

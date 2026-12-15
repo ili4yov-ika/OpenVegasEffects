@@ -24,10 +24,14 @@ application's sources they need into six QtTest targets, all registered with CTe
 From the repository root, with Qt for MSVC (other kits work the same way):
 
 ```powershell
-cmake -S tests -B build/ci-local-test -DCMAKE_PREFIX_PATH=C:/Qt/6.9.3/msvc2022_64
-cmake --build build/ci-local-test --config Release --parallel
-ctest --test-dir build/ci-local-test -C Release --output-on-failure --timeout 120
+cmake -S tests -B build/Windows_MSVC-x64-Release-Tests -DCMAKE_PREFIX_PATH=C:/Qt/6.9.3/msvc2022_64
+cmake --build build/Windows_MSVC-x64-Release-Tests --config Release --parallel
+ctest --test-dir build/Windows_MSVC-x64-Release-Tests -C Release --output-on-failure --timeout 900
 ```
+
+Or all three in one step, with the Visual Studio environment loaded and without sound:
+`tools\msvc_build.cmd tests`. The tree is `build/<OS>_<compiler>-<arch>-<configuration>-Tests`,
+like every build tree.
 
 CTest runs the suites on the `offscreen` platform. Under CTest `timeline_regression` also
 writes its log to `timeline_ctest.txt` beside the build: its standard output does not
@@ -39,7 +43,7 @@ offscreen. Run them on the `windows` platform (they show no window):
 
 ```powershell
 $env:QT_QPA_PLATFORM = 'windows'
-build/ci-local-test/Release/timeline_regression.exe nativeEffectsMoveWithTime everyShippedModuleRuns
+build/Windows_MSVC-x64-Release-Tests/Release/timeline_regression.exe nativeEffectsMoveWithTime everyShippedModuleRuns
 ```
 
 ### What some tests need
@@ -470,6 +474,21 @@ Effects panel's favourites and recents in the reference's settings shape (group 
 QDataStream of int 0, the count and the IDs), five recents with the newest last, and the
 panel's Favorites/Recents rows above the categories.
 
+## OpenFX plug-ins
+
+The tests build their own OpenFX plug-ins against the bare C API (`tests/ofx/TestOfxPlugins.cpp`)
+as bundles in `build/.../ofx-plugins`: OpenVegasTest with a filter (Gain, a Mode choice, a
+Tint colour, Keep Alpha, an Offset with a normalised default) and a transition (Wipe), and
+OpenVegasCrash, which faults in describe; `ofx_describe_sandbox` is the out-of-process
+describer. `ofxPluginsAreListedAsEffectsAndTransitions` finds them through `OFX_PLUGIN_PATH`
+and checks the specs (category from the grouping, controls and groups, FXIDs, no Crash) and
+the plug-in cache on a second scan. `ofxEffectRendersThroughTheHost` renders the filter
+directly and in a shot (a choice by index or label, colour, boolean, premultiplied alpha, the
+normalised default in pixels from the bottom-left origin) and saves and reopens the shot with
+the plug-in's FXID. `ofxTransitionMixesBothClips` runs Wipe directly and between two clips.
+`ofxSandboxDescribesPlugins` compares the sandbox's records with the in-process ones and
+checks that the faulting plug-in is only reported.
+
 ## Behaviors, tracking and stabilisation
 
 `simulatedBehaviorsMoveInTheWorld` (OpenGL, the reference Gravity.hfpl) parents a falling
@@ -510,6 +529,46 @@ keyed point layer on top, "Apply To" pointed at it) and "Apply Transform", and M
 "Apply Transform" (its own layer keyed with its motion), each one `layersEdited` step.
 
 ## Media, caches, proxies and pre-renders
+
+Photoshop documents: `photoshopDocumentReadsLayers` writes a document by the file format
+specification (`tests/PsdTestWriter.h`) and reads its layers back - raw, RLE, ZIP and ZIP
+with prediction channels, blend keys, opacity, a group, clipping, a raster and a vector
+mask, a Unicode name, an Exposure adjustment layer, a smart object with an embedded PNG and
+the flattened image. `photoshopDocumentImportsAsCompositeShot` imports it as a composite
+shot (layers top first, the group's opacity, a Grade layer, Outer Glow and Drop Shadow from
+the layer style, the smart object as its source placed by its corners with Camera Raw as
+Exposure Pro) and draws it. `photoshopSamplesImportByLayers` imports the PSDs in
+`SAMPLES/vegfx_projects/project_*` (made by Photoshop, kept out of git) and compares the shot
+with Photoshop's own flattened image by 8 x 8 blocks, so that film grain counts by its average
+(`psd-<name>.png`, `psd-<name>-photoshop.png`). project_4's document is one smart object whose
+source is a 29-layer document under a full Camera Raw look: that document becomes a shot of
+its own with every layer locked, Camera Raw a LUT fitted to Photoshop's result (with the
+reference plug-ins and OpenGL the shot is compared; without them only documents without
+effects are).
+`photoshopMasksFillsAndClippingImport` checks an adjustment's vector mask as a freehand mask
+of its Grade layer, the white mask of a new adjustment as none, a Solid Color fill layer
+without pixels as a Plane cut by its vector mask or by its raster mask (one picture mask,
+`#psdmask:`, which survives a save with absolute and relative paths), a layer clipped to a
+hidden base as hidden and Black & White as a LUT by Photoshop's formula;
+`photoshopBlankFlattenedImage` that a blank flattened image (saved without "maximize
+compatibility") is not taken for the document's picture. With the reference plug-ins an
+embedded document stays split only when it draws within 6 levels of Photoshop's picture of it.
+`photoshopFlattenedImageTransparency` checks that the flattened image's extra channel is its
+transparency only when the layer count is negative (otherwise a saved selection), and
+`photoshopCameraRawBeyondToneKeepsPixels` that Camera Raw beyond the tone controls keeps
+Photoshop's filtered pixels, naming the settings, while neutral values do not count.
+`photoshopLayersSurviveSave` saves and reopens the shot with absolute and relative paths.
+With OpenGL and the reference plug-ins, `psdDropShadowFallsAwayFromTheLight` checks the
+light angle against Drop Shadow's own and `psdCameraRawRendersWithExposurePro` that +0.5 EV
+brightens the smart object's source. `nativeLutReadsCubeFiles` runs the reference LUT effect
+on a ramp with an inverting and a channel-swapping `.cube` (it calls the host's
+ClearPersistentMessage, API +0x2a0, on every render).
+
+`mediaPanelShowsPreviewsAsTheReference` checks the Media panel's thumbnail view: framed
+previews with the name and detail lines ("320 x 180 pixels", "00:00:05:00 @ 30fps"), a video's
+frame read on a worker thread (`tests/data/preview.mp4`) without resetting the list, placeholders for
+missing files, an imported Photoshop document as its composite shot with the document's
+picture and its layers' media not listed or counted (`media-previews.png`).
 
 `mediaOverridesReinterpretFrames` checks the rest of Media Properties: a 15 fps override of
 a 30 fps file (source time and length), NTSC rates, Computer (Full) squeezing white to 235,

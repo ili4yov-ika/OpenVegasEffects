@@ -1,4 +1,4 @@
-# OpenVegas Effects
+<h1 align="center">OpenVegas Effects</h1>
 
 <p align="center">
   <a href="README.md">English</a> |
@@ -6,6 +6,8 @@
   <a href="README.ja.md">日本語</a> |
   <a href="README.ru.md">Русский</a>
 </p>
+
+[![CI](https://github.com/ili4yov-ika/OpenVegasEffects/actions/workflows/ci.yml/badge.svg)](https://github.com/ili4yov-ika/OpenVegas/actions/workflows/ci.yml)
 
 ![主界面](docs/main_ui.png)
 
@@ -31,9 +33,11 @@ VEGAS Effects 的原生 `.hfpl` 插件、音频和导出。未完成的事项列
 | 项目：参考程序的 `.vegfx` 格式（读取与写入）、相对路径、自动保存与恢复 | 已完成 |
 | 时间轴：合成镜头、在标签页中打开的嵌套镜头、2D／3D 图层、剪辑、切片与速率拉伸、关键帧与数值曲线图、转场 | 已完成 |
 | VEGAS Effects 的原生 `.hfpl` 插件：全部 321 个模块均可运行（241 个 2D 特效、43 个 Behavior、16 个音频特效、15 个视频转场、4 个 Geometry、2 个音频转场）；其控件、查看器中的自定义界面和 `.hfpr` 预设 | 已完成 |
+| OpenFX 插件：OpenFX 1.4 宿主（`OFX_PLUGIN_PATH`、`Common Files\OFX\Plugins`），效果面板中的滤镜与转场，插件缓存与独立进程描述，按参考程序的 FXID 保存到 `.vegfx` | 已完成（尚未用商业插件验证） |
 | 文本图层：样式、3D 挤出、逐字 Behavior、Text 面板 | 已完成 |
 | 3D：模型（OBJ、带蒙皮和混合形状的 FBX、glTF、3DS、LWO，Alembic 可选）、摄像机、灯光、阴影、逐像素深度 | 已完成 |
 | 蒙版、运动跟踪（MotionTrack）、稳定 | 已完成 |
+| 按图层导入 Photoshop 文档（`.psd`、`.psb`）：混合模式、组、蒙版、剪贴、图层样式、调整图层，以及将 Camera Raw 和高斯模糊智能滤镜转为可编辑效果的智能对象；源为 Photoshop 文档的智能对象成为该文档自己的镜头，其图层被锁定；曲线和 Camera Raw 调色转为 LUT（拆分后绘制不同时保留为像素）；矢量蒙版转为蒙版，栅格蒙版和剪贴转为图像蒙版；纯色填充图层；黑白也转为 LUT。导入时可选择：一个合成镜头、单独图层或一张合并图像 | 已完成 |
 | 带叠加层和缩小预览的查看器、360 查看器、Layer、Trimmer 和 Layout 面板 | 已完成 |
 | 音频：libVLC 播放、主混音、Audio Meters、实时原生音频特效、画外音录制 | 在 Windows 上已完成 |
 | 导出：通过 FFmpeg 导出视频、图像序列和音频，导出队列与预设，OpenEXR（可选） | 已完成 |
@@ -63,6 +67,9 @@ VEGAS Effects 的原生 `.hfpl` 插件、音频和导出。未完成的事项列
 ---
 
 ## 构建与运行
+
+克隆后，请在仓库根目录运行 `git submodule update --init thirdparty/openfx`。
+应用程序和测试都需要此子模块中的 OpenFX 头文件。
 
 需要 **Qt 6.8+**（Core/Gui/Widgets/OpenGLWidgets/Sql/Svg/Xml；翻译需要
 LinguistTools）。不需要 Qt WebEngine。在 Windows 上，如果因文件被占用而链接失败，请在
@@ -114,12 +121,19 @@ Makefile 已经就位。
 
 [`CMakePresets.json`](CMakePresets.json) 中的预设是各 IDE 共用的唯一配置来源：
 
+每个构建都位于 `build/<操作系统>_<编译器>-<架构>-<配置>/`：
+
 | 预设 | 工具链 | 目录 |
 |------|--------|------|
-| `windows-msvc-debug` | MSVC v143（VS 2022）+ Qt `msvc2022_64` | `build/Windows_MSVC-x64/` |
-| `windows-msvc-release` | 同上，RelWithDebInfo | `build/Windows_MSVC-x64-Release/` |
-| `windows-mingw-debug` / `-release` | MinGW GCC + Qt `mingw_64` | `build/Windows_MinGW-x64/` |
-| `linux-debug` / `-release`、`macos-debug` / `-release` | 系统编译器 + Ninja | `build/linux/`、`build/macos/` |
+| `windows-msvc-debug` / `-release` | MSVC v143（VS 2022）+ Qt `msvc2022_64`；Release 为 RelWithDebInfo | `build/Windows_MSVC-x64-Debug/`、`build/Windows_MSVC-x64-Release/` |
+| `windows-mingw-debug` / `-release` | MinGW GCC + Qt `mingw_64` | `build/Windows_MinGW-x64-Debug/`、`-Release/` |
+| `windows-llvm-debug` / `-release` | LLVM-MinGW Clang + Qt `llvm-mingw_64` | `build/Windows_LLVM-x64-Debug/`、`-Release/` |
+| `linux-debug` / `-release` | GCC + 系统 Qt | `build/Linux_GCC-x64-Debug/`、`-Release/` |
+| `linux-llvm-debug` / `-release` | Clang + 系统 Qt | `build/Linux_LLVM-x64-Debug/`、`-Release/` |
+| `macos-debug` / `-release`、`macos-x64-debug` / `-release` | Apple Clang，Apple 芯片 / Intel | `build/macOS_LLVM-arm64-Debug/`、`build/macOS_LLVM-x64-Debug/` 等 |
+
+此外：回归测试位于 `build/Windows_MSVC-x64-Release-Tests/`（[`tests/`](tests/)），安装程序暂存位于
+`build/Windows_MSVC-x64-Release-Installer/`，Qt Creator 的 qmake 构建位于 `build/Windows_MSVC-x64-Debug-qmake/` 等。
 
 在 **x64 Native Tools Command Prompt for VS 2022** 窗口中：
 
@@ -155,8 +169,10 @@ cmake --build build -j 8
 `tools/build_deb.sh` 和 `tools/build_rpm.sh` 构建 `openvegaseffects` 软件包（`.deb`
 通过 dpkg-buildpackage，`.rpm` 通过 rpmbuild）；软件包包含应用程序、桌面项和图标。在
 macOS 上，`tools/setup_macos.sh` 通过 Homebrew 安装 Qt 6、CMake 和 Ninja，
-`tools/macos_build.sh [debug|release] [test] [deploy]` 使用预设进行构建。这些流程尚未
-验证。
+`tools/macos_build.sh [debug|release] [test] [deploy]` 使用预设进行构建（`test` 会在旁边的
+`...-Tests` 中构建并运行回归测试）。软件包的构建树为 `build/Linux_GCC-x64-Release-Package/`（`.deb`
+也放在这里）和 `build/Linux_GCC-x64-Release-RPM/`（rpmbuild 的 `_topdir`，`.rpm` 在 `RPMS/` 下）。
+这些流程尚未验证。
 
 ### Windows 安装程序
 
@@ -167,8 +183,8 @@ tools\build_windows_installer.bat
 ```
 
 脚本会自动找到 Visual Studio 2022（vswhere）和 Qt 的 `msvc2022_64` 套件，在
-`build\windows-installer` 中用 Ninja 构建 Release，安装到全新的前缀，用 windeployqt
-部署 Qt，把 MSVC 运行时 DLL 复制到 EXE 旁边，并生成 `tools\OpenVegasEffects_Setup.exe`。
+`build\Windows_MSVC-x64-Release-Installer` 中用 Ninja 构建 Release，安装到全新的前缀，用 windeployqt
+部署 Qt，把 MSVC 运行时 DLL 复制到 EXE 旁边，并生成 `build\Windows_MSVC-x64-Release-Installer\OpenVegasEffects_Setup.exe`。
 `CMAKE_PREFIX_PATH` 可选择其他 Qt 套件，`OPENVEGAS_VLC_RUNTIME_DIR` 可选择其他 libVLC
 运行时；用其他生成器、编译器或 Qt 套件配置的构建目录会重新创建。
 
@@ -177,10 +193,10 @@ Developer Command Prompt for VS 2022）。在项目根目录下：
 
 ```bat
 tools\msvc_build.cmd buildall windows-msvc-release
-cmake --install build\Windows_MSVC-x64-Release --prefix build\installer-stage
-"C:\Qt\6.9.3\msvc2022_64\bin\windeployqt.exe" --release --no-compiler-runtime build\installer-stage\bin\OpenVegasEffects.exe
-copy "%VCToolsRedistDir%x64\Microsoft.VC143.CRT\*.dll" build\installer-stage\bin\
-"C:\Program Files (x86)\NSIS\makensis.exe" /DBUILD_DIR=build\installer-stage /DOUTPUT_FILE=build\OpenVegasEffects_Setup.exe tools\nsis_installer.nsi
+cmake --install build\Windows_MSVC-x64-Release --prefix build\Windows_MSVC-x64-Release-Installer\install
+"C:\Qt\6.9.3\msvc2022_64\bin\windeployqt.exe" --release --no-compiler-runtime build\Windows_MSVC-x64-Release-Installer\install\bin\OpenVegasEffects.exe
+copy "%VCToolsRedistDir%x64\Microsoft.VC143.CRT\*.dll" build\Windows_MSVC-x64-Release-Installer\install\bin\
+"C:\Program Files (x86)\NSIS\makensis.exe" /DBUILD_DIR=build\Windows_MSVC-x64-Release-Installer\install /DOUTPUT_FILE=build\Windows_MSVC-x64-Release-Installer\OpenVegasEffects_Setup.exe tools\nsis_installer.nsi
 ```
 
 NSIS 需要准备好的 `bin`，其中包含应用和 `platforms\qwindows.dll`。编译期间，
@@ -247,7 +263,7 @@ CMake Tools 选择了更新版本 Visual Studio 的环境，也能避免把 VS 2
 启动脚本还会启用 UTF-8（`chcp 65001`）：否则本地化的 `/showIncludes` 行可能与 CMake 的
 前缀不匹配，Ninja 会丢失头文件依赖，并在类发生变化后混用不兼容的目标文件。如果目录已经
 用错误的代码页构建过，请在配置后运行
-`cmake --build build/Windows_MSVC-x64 --target clean` 并完全重新构建。
+`cmake --build build/Windows_MSVC-x64-Debug --target clean` 并完全重新构建。
 
 - **VS Code** —— [`.vscode/`](.vscode/)：`launch.json`（`cppvsdbg` 调试器，读取 MSVC
   的 PDB；Debug／RelWithDebInfo／附加配置）、`tasks.json`（配置／构建／清理／运行）、
@@ -255,7 +271,7 @@ CMake Tools 选择了更新版本 Visual Studio 的环境，也能避免把 VS 2
   `extensions.json` 中。按 F5 构建并运行。
 - **Zed** —— [`.zed/debug.json`](.zed/debug.json)（CodeLLDB 适配器，PDB 位于 exe 旁边）
   以及使用相同预设的 [`.zed/tasks.json`](.zed/tasks.json)。`clangd` 会索引
-  `build/Windows_MSVC-x64/compile_commands.json`。
+  `build/Windows_MSVC-x64-Debug/compile_commands.json`。
 
 在 IDE 之外运行时，请把 Qt 的 `bin` 加入 PATH：
 

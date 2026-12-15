@@ -1,5 +1,13 @@
 #!/usr/bin/env python3
-"""Mark filled Qt TS translations as finished without reformatting the file."""
+"""Mark filled Qt TS translations as finished without reformatting the file.
+
+Usage: python tools/finish_nonempty_translations.py <catalog.ts>...
+
+A translation with text loses type="unfinished"; an empty one that is not
+obsolete or vanished gains it, so lrelease never ships an empty string. The
+file is edited with regular expressions rather than an XML writer so that
+lupdate's own layout - and the diff - stay as they are.
+"""
 
 from __future__ import annotations
 
@@ -8,22 +16,28 @@ from pathlib import Path
 import re
 
 
+# <translation ...>text</translation>, the text possibly holding
+# <numerusform> elements; and the self-closed <translation ... />.
 PAIRED_TRANSLATION = re.compile(
     r'(<translation\b[^>]*?(?<!/)>)((?:(?!<translation\b).)*?)(</translation>)',
     re.DOTALL,
 )
 EMPTY_TRANSLATION = re.compile(r'<translation\b([^>]*)/>')
+PLURAL_FORM = re.compile(r"<numerusform\b[^>]*?(/>|>.*?</numerusform>)", re.DOTALL)
 TAGS = re.compile(r"<[^>]+>")
 
 
 def finish_nonempty(path: Path) -> int:
-    source = path.read_text(encoding="utf-8")
+    """Fix the type attribute of every translation; returns how many changed."""
+    source = path.read_bytes().decode("utf-8")
     changed = 0
 
     def replace_pair(match: re.Match[str]) -> str:
         nonlocal changed
         opening = match.group(1)
-        has_text = bool(TAGS.sub("", match.group(2)).strip())
+        body = match.group(2)
+        forms = [form.group() for form in PLURAL_FORM.finditer(body)]
+        has_text = all(TAGS.sub("", part).strip() for part in forms or [body])
         unfinished = 'type="unfinished"' in opening
         terminal = 'type="obsolete"' in opening or 'type="vanished"' in opening
         if has_text and unfinished:
@@ -45,7 +59,7 @@ def finish_nonempty(path: Path) -> int:
     result = PAIRED_TRANSLATION.sub(replace_pair, source)
     result = EMPTY_TRANSLATION.sub(replace_empty, result)
     if result != source:
-        path.write_text(result, encoding="utf-8")
+        path.write_bytes(result.encode("utf-8"))
     return changed
 
 
@@ -55,7 +69,7 @@ def main() -> int:
     args = parser.parse_args()
     for catalogue in args.catalogues:
         changed = finish_nonempty(catalogue)
-        print(f"{catalogue}: finished {changed} non-empty translations")
+        print(f"{catalogue}: updated {changed} translation statuses")
     return 0
 
 

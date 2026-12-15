@@ -236,6 +236,8 @@ add_executable(OpenVegasEffects WIN32
     src/plugin/Plugin.h
     src/plugin/PluginManager.h
     src/plugin/PluginManager.cpp
+    src/plugin/OfxHost.h
+    src/plugin/OfxHost.cpp
     src/plugin/NativePlugin.h
     src/plugin/NativePlugin.cpp
     src/plugin/NativeEffectRender.h
@@ -245,6 +247,8 @@ add_executable(OpenVegasEffects WIN32
     src/media/MediaAsset.h
     src/media/MediaStreamInfo.h
     src/media/MediaAsset.cpp
+    src/media/PsdDocument.h
+    src/media/PsdDocument.cpp
     src/media/AudioCapture.h
     src/media/AudioPlayer.h
     src/media/AudioFormat.h
@@ -283,6 +287,8 @@ add_executable(OpenVegasEffects WIN32
     src/cache/CacheDB.cpp
     src/project/EffectPresets.h
     src/project/EffectPresets.cpp
+    src/project/PsdImport.h
+    src/project/PsdImport.cpp
     src/project/NativeEffectCatalog.h
     src/project/VegfxSerializer.h
     src/project/VegfxSerializer.cpp
@@ -467,7 +473,9 @@ src/ui/OptionsDialog.cpp
 # configures - the application then simply runs untranslated.
 find_package(Qt6 6.8 QUIET COMPONENTS LinguistTools)
 if(TARGET Qt6::lrelease)
+    # Avoid Qt's deferred call splitting absolute TS paths at spaces.
     qt_add_translations(OpenVegasEffects
+        SOURCE_TARGETS OpenVegasEffects
         TS_FILES
             translations/openvegaseffects_ru.ts
             translations/openvegaseffects_ja.ts
@@ -501,6 +509,8 @@ set_property(SOURCE src/ui/LayoutPanel.cpp APPEND PROPERTY OBJECT_DEPENDS
 target_include_directories(OpenVegasEffects PRIVATE src)
 
 target_include_directories(OpenVegasEffects PRIVATE thirdparty/vlc/include)
+# The OpenFX headers (the API only): the OpenFX host includes them.
+target_include_directories(OpenVegasEffects PRIVATE thirdparty/openfx/include)
 target_compile_definitions(OpenVegasEffects PRIVATE OPENVEGAS_VLC_RUNTIME_DIR="${OPENVEGAS_VLC_RUNTIME_DIR}")
 target_link_libraries(OpenVegasEffects PRIVATE
     Qt6::Core

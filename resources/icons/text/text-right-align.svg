@@ -1,4 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 32 32">
-<!-- VEGAS Effects resource: text-right-align@2x.png; SHA-1: 762bdf1e4c861a555aa5e890d2039c1045848545 -->
-<path fill="#CFCFCF" d="M6 4h24v1h-24zM6 5h24v1h-24zM10 8h20v1h-20zM10 9h20v1h-20zM6 12h24v1h-24zM6 13h24v1h-24zM10 16h20v1h-20zM10 17h20v1h-20zM6 20h24v1h-24zM6 21h24v1h-24zM10 24h20v1h-20zM10 25h20v1h-20z"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20">
+<rect x="3.81" y="2.5" width="14.75" height="1.25" rx="0" fill="#cfcfcf"/>
+<rect x="6.25" y="5" width="12.51" height="1.25" rx="0" fill="#cfcfcf"/>
+<rect x="3.81" y="7.5" width="14.75" height="1.25" rx="0" fill="#cfcfcf"/>
+<rect x="6.25" y="10" width="12.51" height="1.25" rx="0" fill="#cfcfcf"/>
+<rect x="3.81" y="12.5" width="14.75" height="1.25" rx="0" fill="#cfcfcf"/>
+<rect x="6.25" y="15" width="12.51" height="1.25" rx="0" fill="#cfcfcf"/>
 </svg>

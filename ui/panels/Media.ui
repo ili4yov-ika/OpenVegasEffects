@@ -26,11 +26,12 @@
       <item><spacer name="mediaHeaderSpacer"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>10</width><height>20</height></size></property></spacer></item>
       <item><widget class="QToolButton" name="toolButtonMediaOptions">
        <property name="toolTip"><string>List view</string></property><property name="autoRaise"><bool>true</bool></property>
-       <property name="checkable"><bool>true</bool></property><property name="checked"><bool>true</bool></property>
+       <property name="checkable"><bool>true</bool></property>
        <property name="minimumSize"><size><width>24</width><height>24</height></size></property><property name="maximumSize"><size><width>24</width><height>24</height></size></property>
       </widget></item>
       <item><widget class="QToolButton" name="toolButtonMediaThumbnails">
        <property name="toolTip"><string>Thumbnail view</string></property><property name="autoRaise"><bool>true</bool></property><property name="checkable"><bool>true</bool></property>
+       <property name="checked"><bool>true</bool></property>
        <property name="minimumSize"><size><width>24</width><height>24</height></size></property><property name="maximumSize"><size><width>24</width><height>24</height></size></property>
       </widget></item>
      </layout>
@@ -72,6 +73,7 @@
        <property name="toolButtonStyle"><enum>Qt::ToolButtonTextBesideIcon</enum></property>
       </widget></item>
       <item><widget class="QToolButton" name="MediaPanelTrashButton">
+       <property name="enabled"><bool>false</bool></property>
        <property name="text"><string>Remove</string></property><property name="toolTip"><string>Remove selected asset from the project</string></property><property name="autoRaise"><bool>true</bool></property>
        <property name="toolButtonStyle"><enum>Qt::ToolButtonTextBesideIcon</enum></property>
       </widget></item>

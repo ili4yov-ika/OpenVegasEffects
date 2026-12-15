@@ -78,7 +78,11 @@
 #include "render/LayerGeometry.h"
 #include "render/VideoEncoder.h"
 #include "plugin/NativePlugin.h"
+#include "plugin/OfxHost.h"
 #include "media/ProxyMedia.h"
+#include "media/PsdDocument.h"
+#include "project/PsdImport.h"
+#include "PsdTestWriter.h"
 #include <QProcess>
 #include <QDirIterator>
 #include <QMessageBox>
@@ -130,6 +134,131 @@ using namespace openvegas;
 static QString testArtifactPath(const QString& fileName)
 {
     return QDir(QDir::tempPath()).filePath(QStringLiteral("openvegas-") + fileName);
+}
+
+// The reference plug-ins a Photoshop import maps onto, with the parameters
+// they declare (by name and default), for importing without them installed.
+static plugin::EffectSpec psdTestSpec(const QString& identifier)
+{
+    static const QHash<QString, QStringList> parameters = {
+        {"com.FXHOME.HitFilm.DropShadow", {"angle=180", "distance=5", "distance_f=5", "shadowColor=#000000",
+                                           "opacity=0.5", "scale=1", "pivot=0,0", "radius=2", "radius_f=2",
+                                           "isShadowOnly=false"}},
+        {"com.FXHOME.HitFilm.OuterGlow", {"color=#808080", "opacity=0.5", "size=10", "spread=0", "offset=0,0"}},
+        {"com.FXHOME.HitFilm.InnerGlow", {"color=#808080", "opacity=0.5", "size=10", "spread=50", "offset=0,0"}},
+        {"com.FXHOME.HitFilm.Fill", {"fillColor=#ffffff", "blendAmount=100"}},
+        {"com.FXHOME.HitFilm.ColorGradient", {"startPoint=-300,200", "endPoint=200,-300", "startColor=#000000",
+                                              "endColor=#ffffff", "isRadial=false", "blendStrength=75",
+                                              "tansferMode=Add"}},
+        {"com.FXHOME.HitFilm.ExposurePro", {"exposure=0", "contrast=0", "shadows=0", "midtones=0", "highlights=0",
+                                            "whites=0", "blacks=0", "vibrance=0", "saturation=0"}},
+        {"com.FXHOME.HitFilm.Exposure", {"exposure=0", "offset=0", "gamma=1"}},
+        {"com.FXHOME.HitFilm.Dehaze", {"amount=0", "offset=0"}},
+        {"com.FXHOME.HitFilm.Blur", {"radius=5", "radius_f=5", "iterations=2"}},
+        {"com.FXHOME.HitFilm.LUT", {"lutFilePath=", "strength=100"}},
+        {"com.FXHOME.HitFilm.VignetteExposure", {"amount=0", "midpoint=50", "centerPoint=0,0",
+                                                 "centerPointUseLayer=00000000-0000-0000-0000-000000000000",
+                                                 "globalStretch=1", "horizontalStretch=1", "verticalStretch=1",
+                                                 "stretchRotation=0"}},
+        {"com.FXHOME.HitFilm.BrightnessContrast", {"brightness=0", "contrast=0"}},
+        {"com.FXHOME.HitFilm.Levels", {"channels=RGB", "inputBlack=0", "inputWhite=1", "gamma=1", "outputBlack=0",
+                                       "outputWhite=1", "redInputBlack=0", "redInputWhite=1", "redGamma=1",
+                                       "redOutputBlack=0", "redOutputWhite=1", "greenInputBlack=0",
+                                       "greenInputWhite=1", "greenGamma=1", "greenOutputBlack=0",
+                                       "greenOutputWhite=1", "blueInputBlack=0", "blueInputWhite=1", "blueGamma=1",
+                                       "blueOutputBlack=0", "blueOutputWhite=1"}},
+    };
+    plugin::EffectSpec spec;
+    if (!parameters.contains(identifier)) return spec;
+    spec.id = plugin::PluginId(identifier);
+    for (const QString& entry : parameters.value(identifier)) {
+        plugin::EffectParameterSpec parameter;
+        parameter.name = entry.section('=', 0, 0);
+        parameter.defaultValue = entry.section('=', 1);
+        spec.parameters.append(parameter);
+    }
+    return spec;
+}
+
+// An effect's value by its parameter name, for the spec above.
+static QString psdTestValue(const composition::Effect& effect, const QString& name)
+{
+    const plugin::EffectSpec spec = psdTestSpec(effect.pluginId.value());
+    for (int i = 0; i < spec.parameters.size(); ++i)
+        if (spec.parameters.at(i).name == name) return effect.parameterValues.value(i);
+    return {};
+}
+
+// A document with one of everything the import handles (200 x 100): see
+// photoshopDocumentReadsLayers for what each layer is.
+static QByteArray psdTestDocument(QString* sourceId = nullptr, const QColor& sourceColour = Qt::magenta)
+{
+    using namespace psdtest;
+    const QSize size(200, 100);
+    QVector<Layer> layers;
+    Layer background; background.name = "Background"; background.id = 1; background.rect = QRect(0, 0, 200, 100);
+    background.pixels = filled(background.rect.size(), Qt::red);
+    layers.append(background);
+    Layer multiply; multiply.name = "Multiply"; multiply.id = 2; multiply.rect = QRect(20, 10, 40, 30);
+    multiply.pixels = filled(multiply.rect.size(), Qt::blue); multiply.blend = "mul "; multiply.opacity = 128;
+    multiply.compression = 1;
+    layers.append(multiply);
+    Layer divider; divider.name = "</Layer group>"; divider.id = 3; divider.section = 3;
+    layers.append(divider);
+    Layer inside; inside.name = "Inside"; inside.id = 4; inside.rect = QRect(100, 20, 30, 30);
+    inside.pixels = filled(inside.rect.size(), Qt::green); inside.compression = 2;
+    const QVariantMap shadow{{"_class", "DrSh"}, {"enab", true}, {"uglg", false}, {"lagl", unit("#Ang", 90)},
+                             {"Dstn", unit("#Pxl", 10)}, {"blur", unit("#Pxl", 2)}, {"Opct", unit("#Prc", 75)},
+                             {"Clr ", rgb(Qt::black)}, {"Md  ", enumValue("BlnM", "Mltp")}};
+    const QVariantMap glow{{"_class", "OrGl"}, {"enab", true}, {"Clr ", rgb(Qt::yellow)}, {"Opct", unit("#Prc", 50)},
+                           {"blur", unit("#Pxl", 6)}, {"Ckmt", unit("#Prc", 0)}, {"Md  ", enumValue("BlnM", "Scrn")}};
+    const QVariantMap style{{"_class", "null"}, {"masterFXSwitch", true}, {"Scl ", unit("#Prc", 100)},
+                            {"DrSh", shadow}, {"OrGl", glow}};
+    inside.blocks.append({"lfx2", descriptorBlock(style)});
+    layers.append(inside);
+    Layer clipped; clipped.name = "Clipped"; clipped.id = 5; clipped.rect = QRect(90, 10, 60, 60);
+    clipped.pixels = QImage(clipped.rect.size(), QImage::Format_RGBA8888);
+    for (int y = 0; y < 60; ++y) for (int x = 0; x < 60; ++x) clipped.pixels.setPixelColor(x, y, QColor(x * 4, x * 4, x * 4));
+    clipped.clipping = true; clipped.compression = 3;
+    layers.append(clipped);
+    Layer group; group.name = QString::fromUtf8("Группа"); group.id = 6; group.section = 1; group.opacity = 128;
+    group.blend = "pass";
+    layers.append(group);
+    Layer exposure; exposure.name = "Exposure 1"; exposure.id = 7;
+    Bytes expA; expA.u16(1); expA.f32(1.0f); expA.f32(0.0f); expA.f32(1.0f);
+    exposure.blocks.append({"expA", expA.data});
+    layers.append(exposure);
+    const QString uid = "4a1f0c2e-0b8a-4c45-9b1e-7d1d2f9a3c11";
+    Layer photo; photo.name = "Photo"; photo.id = 8; photo.rect = QRect(10, 60, 60, 30);
+    photo.pixels = filled(photo.rect.size(), Qt::yellow);
+    const QVariantList corners{10.0, 60.0, 70.0, 60.0, 70.0, 90.0, 10.0, 90.0};
+    const QVariantMap cameraRaw{{"_class", "Adobe Camera Raw Filter"}, {"Ex12", 0.5}, {"Cr12", 10}, {"Vibr", 20}};
+    const QVariantMap filter{{"_class", "filterFX"}, {"Nm  ", "Camera Raw Filter..."}, {"enab", true},
+                             {"blendOptions", QVariantMap{{"_class", "blendOptions"}, {"Opct", unit("#Prc", 100)},
+                                                          {"Md  ", enumValue("BlnM", "Nrml")}}},
+                             {"Fltr", cameraRaw}};
+    const QVariantMap smart{{"_class", "null"}, {"Idnt", uid}, {"Trnf", corners}, {"nonAffineTransform", corners},
+                            {"filterFX", QVariantMap{{"_class", "filterFXStyle"}, {"enab", true},
+                                                     {"filterFXList", QVariantList{filter}}}}};
+    photo.blocks.append({"SoLd", descriptorBlock(smart, "soLD")});
+    layers.append(photo);
+    Layer masked; masked.name = "Masked"; masked.id = 9; masked.rect = QRect(150, 50, 40, 40);
+    masked.pixels = filled(masked.rect.size(), Qt::white); masked.maskRect = QRect(150, 50, 20, 40);
+    masked.mask = QImage(20, 40, QImage::Format_Grayscale8); masked.mask.fill(255); masked.maskDefault = 0;
+    layers.append(masked);
+    Layer vector; vector.name = QString::fromUtf8("Вектор Ü"); vector.id = 10; vector.rect = QRect(0, 0, 200, 100);
+    vector.pixels = filled(vector.rect.size(), Qt::cyan);
+    vector.vectorMask = rectangleVectorMask(QRectF(160, 5, 30, 20), size);
+    layers.append(vector);
+
+    QByteArray png;
+    {
+        QBuffer buffer(&png);
+        buffer.open(QIODevice::WriteOnly);
+        filled(QSize(30, 15), sourceColour).save(&buffer, "PNG");
+    }
+    if (sourceId) *sourceId = uid;
+    return document(size, layers, filled(size, Qt::red), {{"lnk2", linkedFiles(uid, "photo.png", "png ", png)}});
 }
 
 class TestPlugins : public plugin::PluginManager {
@@ -1471,6 +1600,1047 @@ private slots:
         QVERIFY(std::abs(fov - qRadiansToDegrees(2 * std::atan(canvas.height() / 2.0 / 2000.0))) < 1e-6);
         QCOMPARE(render::sceneCameraOf(&loaded, canvas, 10).nearPlane, 5.0);
     }
+    // A Photoshop document's layers as the specification lays them out:
+    // pixels in every compression (raw, RLE, ZIP, ZIP with prediction),
+    // blend keys, opacity, groups, clipping, a raster and a vector mask, a
+    // Unicode name, an adjustment layer, a smart object with its embedded
+    // source, and the flattened image.
+    void photoshopDocumentReadsLayers() {
+        QTemporaryDir dir; QVERIFY(dir.isValid());
+        QString uid;
+        const QString path = dir.filePath("layers.psd");
+        { QFile file(path); QVERIFY(file.open(QIODevice::WriteOnly)); file.write(psdTestDocument(&uid)); }
+        media::PsdDocument document;
+        QVERIFY2(document.load(path), qPrintable(document.errorString()));
+        QCOMPARE(document.size(), QSize(200, 100));
+        QCOMPARE(document.globalLightAngle(), 90);
+        const auto& layers = document.layers();
+        QCOMPARE(layers.size(), 10);
+        QCOMPARE(layers.at(1).blendKey, QString("mul "));
+        QCOMPARE(int(layers.at(1).opacity), 128);
+        QCOMPARE(layers.at(2).kind, media::PsdLayer::Kind::GroupEnd);
+        QCOMPARE(layers.at(5).kind, media::PsdLayer::Kind::GroupStart);
+        QCOMPARE(layers.at(5).name, QString::fromUtf8("Группа"));
+        QVERIFY(layers.at(4).clipping);
+        QCOMPARE(layers.at(6).kind, media::PsdLayer::Kind::Adjustment);
+        QCOMPARE(layers.at(6).adjustmentKey, QString("expA"));
+        QCOMPARE(layers.at(7).kind, media::PsdLayer::Kind::SmartObject);
+        QCOMPARE(layers.at(7).smartObject.value("Idnt").toString(), uid);
+        QVERIFY(layers.at(3).effects.contains("DrSh"));
+        QCOMPARE(layers.at(9).name, QString::fromUtf8("Вектор Ü"));
+        QVERIFY(layers.at(9).hasVectorMask);
+        QVERIFY(document.linkedFiles().contains(uid));
+
+        QCOMPARE(document.layerImage(1).pixelColor(5, 5), QColor(Qt::blue));          // RLE
+        QCOMPARE(document.layerImage(3).pixelColor(5, 5), QColor(Qt::green));         // ZIP
+        QCOMPARE(document.layerImage(4).pixelColor(10, 3).red(), 40);                 // ZIP with prediction
+        QCOMPARE(document.layerImage(4).pixelColor(59, 3).red(), 236);
+        const QImage masked = document.layerImage(8);
+        QCOMPARE(masked.pixelColor(5, 5).alpha(), 255);
+        QCOMPARE(masked.pixelColor(30, 5).alpha(), 0);
+        const QImage vector = document.layerImage(9);
+        QVERIFY(vector.pixelColor(175, 15).alpha() > 250);
+        QCOMPARE(vector.pixelColor(100, 50).alpha(), 0);
+        QCOMPARE(document.compositeImage().pixelColor(3, 3), QColor(Qt::red));
+
+        // Clipped: only where the layer below it is.
+        const QImage clipped = media::readStillImage(path + "#psdlayer:5:clip:4");
+        QCOMPARE(clipped.size(), QSize(60, 60));
+        QCOMPARE(clipped.pixelColor(5, 15).alpha(), 0);
+        QCOMPARE(clipped.pixelColor(20, 20).alpha(), 255);
+        const QImage source = media::readStillImage(path + "#psdsource:" + uid);
+        QCOMPARE(source.size(), QSize(30, 15));
+        QCOMPARE(source.pixelColor(3, 3), QColor(Qt::magenta));
+        QCOMPARE(media::stillImageSize(path + "#psdlayer:2"), QSize(40, 30));
+        QCOMPARE(media::stillImageSize(path), QSize(200, 100));
+        QCOMPARE(media::psdLayerName(path + "#psdlayer:10"), QString::fromUtf8("Вектор Ü"));
+        // A media item of a layer is a still of its own.
+        media::MediaAsset asset; asset.setFilePath(path + "#psdlayer:2");
+        QCOMPARE(int(asset.kind()), int(media::MediaKind::Image));
+        QCOMPARE(asset.frameSize(), QSize(40, 30));
+        QCOMPARE(asset.sourcePath(), path);
+        QCOMPARE(asset.fileName(), QString("layers.psd - Multiply"));
+    }
+
+    // The import builds a composite shot of the document's size with its
+    // layers in order: blend modes, opacity with the group's, a clipped
+    // layer, a Grade layer for the adjustment, layer style effects, and the
+    // smart object as its unfiltered source, placed where Photoshop has it,
+    // with Camera Raw as an Exposure Pro effect. The shot draws the layers
+    // where they are in the document.
+    void photoshopDocumentImportsAsCompositeShot() {
+        QTemporaryDir dir; QVERIFY(dir.isValid());
+        const QString path = dir.filePath("layers.psd");
+        { QFile file(path); QVERIFY(file.open(QIODevice::WriteOnly)); file.write(psdTestDocument()); }
+        auto media = std::make_shared<media::MediaManager>();
+        project::PsdImportOptions options; options.durationSeconds = 2.0;
+        const project::PsdImportResult result = project::importPsdComposition(path, *media, psdTestSpec, options);
+        QVERIFY2(result.shot, qPrintable(result.error));
+        const auto& shot = *result.shot;
+        QCOMPARE(shot.name(), QString("layers"));
+        QCOMPARE(QSize(shot.width(), shot.height()), QSize(200, 100));
+        QCOMPARE(result.layerCount, 8);
+        QStringList names;
+        for (const auto& layer : shot.layers()) names << layer.name;
+        // Top first, as the timeline lists them.
+        QCOMPARE(names, (QStringList{QString::fromUtf8("Вектор Ü"), "Masked", "Photo", "Exposure 1", "Clipped",
+                                     "Inside", "Multiply", "Background"}));
+        const auto& layers = shot.layers();
+        QCOMPARE(layers.at(7).transform.position, QPointF(0, 0));
+        QCOMPARE(layers.at(6).blendMode, QString("Multiply"));
+        QVERIFY(qAbs(layers.at(6).opacity - 128.0 / 255.0) < 1e-6);
+        QCOMPARE(layers.at(6).transform.position, QPointF(-60, 25));       // (40, 25) in the document
+        QVERIFY(qAbs(layers.at(5).opacity - 128.0 / 255.0) < 1e-6);        // its group's 50 %
+        const auto& insideEffects = layers.at(5).clips.first().effects;
+        QCOMPARE(insideEffects.size(), 2);
+        QCOMPARE(insideEffects.at(0).name, QString("Outer Glow"));
+        QCOMPARE(psdTestValue(insideEffects.at(0), "color"), QString("#ffff00"));
+        QCOMPARE(psdTestValue(insideEffects.at(0), "size"), QString("6"));
+        QCOMPARE(insideEffects.at(1).name, QString("Drop Shadow"));
+        QCOMPARE(psdTestValue(insideEffects.at(1), "distance_f"), QString("10"));
+        QCOMPARE(psdTestValue(insideEffects.at(1), "opacity"), QString("0.75"));
+        QCOMPARE(psdTestValue(insideEffects.at(1), "angle"), QString("180"));   // light from above: below
+        const media::MediaAsset clippedAsset = media->assetById(layers.at(4).clips.first().mediaId);
+        QVERIFY2(clippedAsset.filePath().endsWith("#psdlayer:5:clip:4"), qPrintable(clippedAsset.filePath()));
+        QCOMPARE(layers.at(3).kind, composition::LayerKind::Grade);
+        QCOMPARE(layers.at(3).clips.first().effects.first().pluginId.value(), QString("com.FXHOME.HitFilm.Exposure"));
+        QCOMPARE(psdTestValue(layers.at(3).clips.first().effects.first(), "exposure"), QString("1"));
+        const auto& photo = layers.at(2);
+        QVERIFY(media->assetById(photo.clips.first().mediaId).filePath().contains("#psdsource:"));
+        QCOMPARE(photo.transform.position, QPointF(-60, -25));
+        QCOMPARE(photo.transform.scalePercent, QPointF(200, 200));
+        QCOMPARE(photo.clips.first().effects.size(), 1);
+        const auto& raw = photo.clips.first().effects.first();
+        QCOMPARE(raw.name, QString("Camera Raw"));
+        QCOMPARE(psdTestValue(raw, "exposure"), QString("0.5"));
+        QCOMPARE(psdTestValue(raw, "contrast"), QString("10"));
+        QCOMPARE(psdTestValue(raw, "vibrance"), QString("20"));
+        QCOMPARE(psdTestValue(raw, "highlights"), QString("0"));
+        QVERIFY2(result.notes.isEmpty(), qPrintable(result.notes.join('\n')));
+
+        // Drawn without the plug-ins: the effects leave the pixels alone.
+        const QImage frame = render::renderCompositionFrame(result.shot, media, 0.5);
+        QCOMPARE(frame.size(), QSize(200, 100));
+        frame.save(testArtifactPath("psd-import.png"));
+        const auto near = [](const QColor& c, int r, int g, int b) {
+            return qAbs(c.red() - r) < 30 && qAbs(c.green() - g) < 30 && qAbs(c.blue() - b) < 30;
+        };
+        QVERIFY2(near(frame.pixelColor(5, 95), 255, 0, 0), qPrintable(frame.pixelColor(5, 95).name()));
+        // Blue multiplied over red at half opacity: half the red.
+        QVERIFY2(near(frame.pixelColor(30, 20), 128, 0, 0), qPrintable(frame.pixelColor(30, 20).name()));
+        // The smart object's source, not its yellow pixels, where it is placed.
+        QVERIFY2(near(frame.pixelColor(40, 75), 255, 0, 255), qPrintable(frame.pixelColor(40, 75).name()));
+        // The masked layer's left half, the vector-masked one's rectangle.
+        QVERIFY2(near(frame.pixelColor(160, 70), 255, 255, 255), qPrintable(frame.pixelColor(160, 70).name()));
+        QVERIFY2(near(frame.pixelColor(180, 70), 255, 0, 0), qPrintable(frame.pixelColor(180, 70).name()));
+        QVERIFY2(near(frame.pixelColor(175, 15), 0, 255, 255), qPrintable(frame.pixelColor(175, 15).name()));
+        QVERIFY2(near(frame.pixelColor(175, 40), 255, 0, 0), qPrintable(frame.pixelColor(175, 40).name()));
+        // Clipped to "Inside": a grey ramp over its green at half opacity only there.
+        const QColor outsideClip = frame.pixelColor(95, 25), insideClip = frame.pixelColor(125, 40);
+        QVERIFY2(near(outsideClip, 255, 0, 0), qPrintable(outsideClip.name()));
+        QVERIFY2(!near(insideClip, 255, 0, 0), qPrintable(insideClip.name()));
+
+        // What has no equivalent is listed, not dropped silently.
+        const project::PsdImportResult bare = project::importPsdComposition(path, *media, {}, options);
+        QVERIFY(bare.shot);
+        QVERIFY2(bare.notes.join('\n').contains("DropShadow"), qPrintable(bare.notes.join('\n')));
+    }
+
+    // The flattened image's first extra channel is its transparency only
+    // when the layer count is negative; with a positive count the extra
+    // channels are saved selections and the image is opaque (project_4's
+    // document has two, a shadow's, and is opaque in Photoshop).
+    void photoshopFlattenedImageTransparency() {
+        QImage flat(4, 2, QImage::Format_RGBA8888);
+        flat.fill(Qt::transparent);
+        flat.setPixelColor(0, 0, Qt::red);
+        psdtest::Layer layer; layer.name = "Layer"; layer.id = 1; layer.rect = QRect(0, 0, 4, 2); layer.pixels = flat;
+        QByteArray data = psdtest::document(QSize(4, 2), {layer}, flat);
+        // Four channels in the header: the writer puts the alpha plane after
+        // the colour planes.
+        qToBigEndian<quint16>(4, data.data() + 12);
+        const qint64 resources = qFromBigEndian<quint32>(data.constData() + 30);
+        const qint64 countAt = 26 + 4 + 4 + resources + 4 + 4;
+        QCOMPARE(qFromBigEndian<qint16>(data.constData() + countAt), qint16(-1));
+        media::PsdDocument document;
+        QVERIFY(document.loadData(data));
+        QCOMPARE(document.compositeImage().pixelColor(0, 0), QColor(Qt::red));
+        QCOMPARE(document.compositeImage().pixelColor(1, 0).alpha(), 0);
+        qToBigEndian<qint16>(1, data.data() + countAt);
+        QVERIFY(document.loadData(data));
+        QCOMPARE(document.compositeImage().pixelColor(0, 0), QColor(Qt::red));
+        QCOMPARE(document.compositeImage().pixelColor(1, 0).alpha(), 255);
+    }
+
+    // Camera Raw converts while it uses the tone controls Exposure Pro has
+    // (and Dehaze); any other setting off its neutral value - grain, a
+    // toned split, a bent point curve - keeps the pixels Photoshop
+    // filtered, and the note names the settings. Neutral ones (a hue whose
+    // saturation is zero, Color Grading's blending, a straight curve) do
+    // not count.
+    void photoshopCameraRawBeyondToneKeepsPixels() {
+        const auto run = [](const QVariantMap& extra, QStringList* notes) {
+            QVariantMap raw{{"_class", "Adobe Camera Raw Filter"}, {"Ex12", 0.5}, {"Cr12", 10}, {"Vibr", 20}};
+            for (auto it = extra.cbegin(); it != extra.cend(); ++it) raw.insert(it.key(), it.value());
+            const QVariantMap filter{{"_class", "filterFX"}, {"Nm  ", "Camera Raw Filter..."}, {"enab", true},
+                                     {"Fltr", raw}};
+            const QVariantMap smart{{"_class", "null"},
+                                    {"filterFX", QVariantMap{{"_class", "filterFXStyle"}, {"enab", true},
+                                                             {"filterFXList", QVariantList{filter}}}}};
+            bool complete = false;
+            const auto effects = project::psdSmartFilterEffects(smart, psdTestSpec, "Photo", &complete, notes);
+            return complete && effects.size() == 1;
+        };
+        QStringList notes;
+        QVERIFY(run({}, &notes));
+        QVERIFY(run({{"STSH", 30}, {"STSS", 0}, {"CgBl", 50}, {"CgMH", 120}, {"GRNS", 25}, {"PC_2", 51},
+                     {"Crv ", QVariantList{0, 0, 255, 255}}, {"CrVe", "13.4"}, {"PrVN", 5}}, &notes));
+        QVERIFY(notes.isEmpty());
+        QVERIFY(!run({{"GRNA", 20}}, &notes));
+        QVERIFY2(notes.join('\n').contains("Grain"), qPrintable(notes.join('\n')));
+        notes.clear();
+        QVERIFY(!run({{"CrvR", QVariantList{0, 0, 130, 150, 255, 255}}, {"STSS", 21}, {"Temp", 19}}, &notes));
+        const QString text = notes.join('\n');
+        QVERIFY2(text.contains("Point Curve") && text.contains("Split Toning") && text.contains("Temperature"),
+                 qPrintable(text));
+    }
+
+    // Masks, fills and clipping as the import carries them: an adjustment's
+    // vector mask becomes a freehand mask of its Grade layer and the white
+    // mask every new adjustment gets none; a Solid Color fill layer saved
+    // without pixels is a Plane of its colour, cut by its vector mask (a
+    // freehand mask) or its raster mask (one picture mask, "#psdmask:"); a
+    // layer clipped to a hidden base is hidden; Black & White is a look-up
+    // table by Photoshop's formula. The picture mask survives a save.
+    void photoshopMasksFillsAndClippingImport() {
+        using namespace psdtest;
+        const QSize size(200, 100);
+        const auto exposureBlock = [] {
+            Bytes b; b.u16(1); b.f32(1.0f); b.f32(0.0f); b.f32(1.0f); return b.data;
+        };
+        const auto fillBlock = [](const QColor& colour) {
+            Bytes b; b.u32(16); writeDescriptor(b, QVariantMap{{"_class", "null"}, {"Clr ", rgb(colour)}}); return b.data;
+        };
+        QVector<Layer> layers;
+        Layer background; background.name = "Background"; background.id = 1; background.rect = QRect(QPoint(0, 0), size);
+        background.pixels = filled(size, Qt::white);
+        layers.append(background);
+        Layer graded; graded.name = "Graded"; graded.id = 2;
+        graded.blocks.append({"expA", exposureBlock()});
+        graded.vectorMask = rectangleVectorMask(QRectF(60, 20, 80, 60), size);
+        layers.append(graded);
+        Layer whiteMasked; whiteMasked.name = "White Mask"; whiteMasked.id = 3;
+        whiteMasked.blocks.append({"expA", exposureBlock()});
+        whiteMasked.maskRect = QRect(QPoint(0, 0), size);
+        whiteMasked.mask = QImage(size, QImage::Format_Grayscale8); whiteMasked.mask.fill(255); whiteMasked.maskDefault = 255;
+        layers.append(whiteMasked);
+        Layer square; square.name = "Square"; square.id = 4;
+        square.blocks.append({"SoCo", fillBlock(Qt::blue)});
+        square.vectorMask = rectangleVectorMask(QRectF(10, 10, 30, 30), size);
+        layers.append(square);
+        Layer right; right.name = "Right"; right.id = 5;
+        right.blocks.append({"SoCo", fillBlock(Qt::green)});
+        right.maskRect = QRect(150, 0, 50, 100);
+        right.mask = QImage(right.maskRect.size(), QImage::Format_Grayscale8); right.mask.fill(255); right.maskDefault = 0;
+        layers.append(right);
+        Layer base; base.name = "Hidden Base"; base.id = 6; base.rect = QRect(0, 60, 40, 40);
+        base.pixels = filled(base.rect.size(), Qt::red); base.hidden = true;
+        layers.append(base);
+        Layer clipped; clipped.name = "Clipped"; clipped.id = 7; clipped.rect = QRect(0, 60, 40, 40);
+        clipped.pixels = filled(clipped.rect.size(), Qt::yellow); clipped.clipping = true;
+        layers.append(clipped);
+        Layer bw; bw.name = "Black & White"; bw.id = 8; bw.hidden = true;
+        {
+            Bytes b; b.u32(16);
+            writeDescriptor(b, QVariantMap{{"_class", "null"}, {"Rd  ", 40}, {"Yllw", 60}, {"Grn ", 40},
+                                           {"Cyn ", 60}, {"Bl  ", 20}, {"Mgnt", 80}, {"useTint", false}});
+            bw.blocks.append({"blwh", b.data});
+        }
+        layers.append(bw);
+
+        QTemporaryDir dir; QVERIFY(dir.isValid());
+        const QString path = dir.filePath("masks.psd");
+        { QFile file(path); QVERIFY(file.open(QIODevice::WriteOnly)); file.write(document(size, layers, filled(size, Qt::white))); }
+        auto media = std::make_shared<media::MediaManager>();
+        project::PsdImportOptions options;
+        options.lookDirectory = dir.filePath("looks");
+        const project::PsdImportResult result = project::importPsdComposition(path, *media, psdTestSpec, options);
+        QVERIFY(result.shot);
+        QVERIFY2(!result.notes.join('\n').contains("mask"), qPrintable(result.notes.join('\n')));
+        const auto layerNamed = [&result](const QString& name) -> const composition::Layer* {
+            for (const composition::Layer& layer : result.shot->layers()) if (layer.name == name) return &layer;
+            return nullptr;
+        };
+        const auto near = [](const QRectF& a, const QRectF& b) {
+            return std::abs(a.left() - b.left()) <= 1 && std::abs(a.top() - b.top()) <= 1
+                && std::abs(a.right() - b.right()) <= 1 && std::abs(a.bottom() - b.bottom()) <= 1;
+        };
+        const composition::Layer* gradedLayer = layerNamed("Graded");
+        QVERIFY(gradedLayer);
+        QCOMPARE(gradedLayer->kind, composition::LayerKind::Grade);
+        QCOMPARE(gradedLayer->masks.size(), 1);
+        QCOMPARE(gradedLayer->masks.first().shape, composition::MaskShape::Freehand);
+        QVERIFY(near(gradedLayer->masks.first().bounds, QRectF(60, 20, 80, 60)));
+        QVERIFY(layerNamed("White Mask") && layerNamed("White Mask")->masks.isEmpty());
+        const composition::Layer* squareLayer = layerNamed("Square");
+        QVERIFY(squareLayer);
+        QCOMPARE(squareLayer->kind, composition::LayerKind::Plane);
+        QCOMPARE(squareLayer->planeColor, QColor(Qt::blue));
+        QCOMPARE(squareLayer->masks.size(), 1);
+        QVERIFY(near(squareLayer->masks.first().bounds, QRectF(10, 10, 30, 30)));
+        const composition::Layer* rightLayer = layerNamed("Right");
+        QVERIFY(rightLayer);
+        QCOMPARE(rightLayer->masks.size(), 1);
+        QCOMPARE(rightLayer->masks.first().shape, composition::MaskShape::Image);
+        QVERIFY(rightLayer->masks.first().imagePath.contains("#psdmask:5"));
+        QVERIFY(layerNamed("Clipped") && !layerNamed("Clipped")->visible);
+        // Black & White: red is 40 % grey, yellow (red and green) 60 %.
+        const composition::Layer* bwLayer = layerNamed("Black & White");
+        QVERIFY(bwLayer && !bwLayer->clips.first().effects.isEmpty());
+        QFile cube(bwLayer->clips.first().effects.first().parameterValues.value(0));
+        QVERIFY(cube.open(QIODevice::ReadOnly));
+        QStringList entries;
+        for (const QByteArray& line : cube.readAll().split('\n'))
+            if (!line.isEmpty() && (std::isdigit(uchar(line.at(0))) || line.at(0) == '-')) entries << QString::fromLatin1(line);
+        QCOMPARE(entries.size(), 33 * 33 * 33);
+        QCOMPARE(entries.at(32).split(' ').first().toDouble(), 0.4);
+        QCOMPARE(entries.at(32 + 32 * 33).split(' ').first().toDouble(), 0.6);
+
+        // Drawn: the blue square, the green right side, nothing clipped to
+        // the hidden base.
+        const auto check = [](const QImage& frame) {
+            return frame.pixelColor(20, 20) == QColor(Qt::blue) && frame.pixelColor(175, 50) == QColor(Qt::green)
+                && frame.pixelColor(125, 50) == QColor(Qt::white) && frame.pixelColor(10, 80) == QColor(Qt::white);
+        };
+        const QImage frame = render::renderCompositionFrame(result.shot, media, 0.5);
+        QVERIFY2(check(frame), qPrintable(frame.pixelColor(20, 20).name() + " " + frame.pixelColor(175, 50).name() + " "
+                                          + frame.pixelColor(125, 50).name() + " " + frame.pixelColor(10, 80).name()));
+        for (const bool relative : {false, true}) {
+            const QString projectPath = dir.filePath(relative ? "relative.vegfx" : "absolute.vegfx");
+            project::ProjectSaveOptions save;
+            save.useRelativePaths = relative;
+            QVERIFY(project::VegfxSerializer::saveToFile(projectPath, *result.shot, *media, save).isSuccess());
+            auto loaded = std::make_shared<composition::Composition>();
+            auto loadedMedia = std::make_shared<media::MediaManager>();
+            QVERIFY(project::VegfxSerializer::loadFromFile(projectPath, loaded.get(), loadedMedia.get()).isSuccess());
+            QVERIFY(check(render::renderCompositionFrame(loaded, loadedMedia, 0.5)));
+        }
+    }
+
+    // A document saved without "maximize compatibility" has a blank
+    // flattened image (one colour all over): it is not taken for the
+    // document's picture.
+    void photoshopBlankFlattenedImage() {
+        using namespace psdtest;
+        const QSize size(40, 20);
+        Layer layer; layer.name = "Layer"; layer.id = 1; layer.rect = QRect(0, 0, 20, 20); layer.pixels = filled(layer.rect.size(), Qt::red);
+        media::PsdDocument blank;
+        QVERIFY(blank.loadData(document(size, {layer}, filled(size, Qt::white))));
+        QVERIFY(!blank.hasCompositeImage());
+        QImage picture = filled(size, Qt::white);
+        for (int y = 0; y < 20; ++y) for (int x = 0; x < 20; ++x) picture.setPixelColor(x, y, Qt::red);
+        media::PsdDocument saved;
+        QVERIFY(saved.loadData(document(size, {layer}, picture)));
+        QVERIFY(saved.hasCompositeImage());
+    }
+
+    // The sample documents Photoshop made (SAMPLES/vegfx_projects/project_*,
+    // kept out of git): every layer decodes, and the imported shot looks
+    // like Photoshop's own flattened image. project_4's is one smart object
+    // whose source is a 29-layer document under Camera Raw: that document
+    // becomes a shot of its own, its layers locked, and Camera Raw a LUT.
+    // With the reference plug-ins and OpenGL the effects draw; without them
+    // only documents without effects are compared.
+    void photoshopSamplesImportByLayers() {
+        const QString root = QStringLiteral(OPENVEGAS_SOURCE_DIR) + "/SAMPLES/vegfx_projects";
+        QStringList files;
+        QDirIterator it(root, {"*.psd", "*.psb"}, QDir::Files, QDirIterator::Subdirectories);
+        // OPENVEGAS_PSD_SAMPLES limits the run to the files whose path has it.
+        const QString only = qEnvironmentVariable("OPENVEGAS_PSD_SAMPLES");
+        while (it.hasNext()) {
+            const QString next = it.next();
+            if (only.isEmpty() || next.contains(only)) files << next;
+        }
+        if (files.isEmpty()) QSKIP("No sample PSD or PSB in SAMPLES/vegfx_projects");
+        // The reference plug-ins' own specs when they are there.
+        const QString pluginDir = QStringLiteral(OPENVEGAS_SOURCE_DIR) + "/SAMPLES/VEGAS_Effects/Plugins";
+        std::shared_ptr<plugin::PluginManager> manager;
+        bool nativeRuns = false;
+        if (QFileInfo::exists(pluginDir)) {
+            manager = plugin::createPluginManager();
+            manager->setPluginDirs({pluginDir});
+            QVERIFY(manager->scan().isSuccess());
+            QImage probe(8, 8, QImage::Format_RGBA8888);
+            probe.fill(Qt::gray);
+            const plugin::PluginId levels("com.FXHOME.HitFilm.BrightnessContrast");
+            nativeRuns = plugin::applyEffectToImage(probe, levels, {"10", "0"}, plugin::NativeFrameTime());
+        }
+        auto cleanup = qScopeGuard([] {
+            plugin::releaseNativeEffectThreadRenderer();
+            plugin::clearNativeEffectModules();
+        });
+        const project::EffectSpecLookup specOf = [&manager](const QString& identifier) {
+            if (manager) {
+                const plugin::EffectSpec spec = manager->spec(plugin::PluginId(identifier));
+                if (spec.id.isValid()) return spec;
+            }
+            return psdTestSpec(identifier);
+        };
+        QTemporaryDir looks;
+        QVERIFY(looks.isValid());
+        project::PsdImportOptions options;
+        options.lookDirectory = looks.path();
+        for (const QString& path : files) {
+            auto media = std::make_shared<media::MediaManager>();
+            options.renderShot = [media](const std::shared_ptr<composition::Composition>& shot) {
+                return render::renderCompositionFrame(shot, media, 0.0);
+            };
+            const auto document = media::openPsdDocument(path);
+            QVERIFY2(document, qPrintable(path));
+            for (int i = 0; i < document->layers().size(); ++i) {
+                const media::PsdLayer& layer = document->layers().at(i);
+                if (layer.rect.isEmpty() || layer.kind == media::PsdLayer::Kind::Adjustment) continue;
+                QVERIFY2(!document->layerImage(i).isNull(), qPrintable(path + ": " + layer.name));
+            }
+            const QImage flat = document->compositeImage();
+            QVERIFY2(!flat.isNull(), qPrintable(path));
+            const project::PsdImportResult result = project::importPsdComposition(path, *media, specOf, options);
+            QVERIFY2(result.shot && result.layerCount > 0, qPrintable(path + ": " + result.error));
+            qInfo().noquote() << QFileInfo(path).fileName() << "notes" << result.notes;
+            // Embedded documents: shots of their own, every layer locked;
+            // the document's own layers are not.
+            for (const composition::Layer& layer : result.shot->layers()) QVERIFY(!layer.locked);
+            for (const auto& nested : result.nestedShots) {
+                QVERIFY(!nested->layers().isEmpty());
+                for (const composition::Layer& layer : nested->layers()) QVERIFY2(layer.locked, qPrintable(layer.name));
+            }
+            bool usesEffects = false;
+            const auto scan = [&usesEffects](const composition::Composition& shot) {
+                for (const composition::Layer& layer : shot.layers())
+                    for (const composition::Clip& clip : layer.clips)
+                        if (!clip.effects.isEmpty()) usesEffects = true;
+            };
+            scan(*result.shot);
+            for (const auto& nested : result.nestedShots) scan(*nested);
+            // Whether an embedded document stays split depends on how it
+            // draws, so with the reference plug-ins only.
+            if (nativeRuns && QFileInfo(path).fileName().startsWith(QLatin1String("Slowed"))) {
+                // Its smart object's document is split; inside that, the
+                // mockup's "YOUR DESING HERE" - clipped to the cassette and
+                // masked - is cut out by one picture mask of both, its own
+                // document split only when that draws as Photoshop's picture.
+                const auto inner = std::find_if(result.nestedShots.cbegin(), result.nestedShots.cend(),
+                                                [](const auto& shot) { return shot->name() == QString::fromUtf8("Кривые 1"); });
+                QVERIFY(inner != result.nestedShots.cend());
+                bool designMasked = false;
+                for (const composition::Layer& layer : (*inner)->layers())
+                    if (layer.name == "YOUR DESING HERE") {
+                        QCOMPARE(layer.masks.size(), 1);
+                        QCOMPARE(layer.masks.first().shape, composition::MaskShape::Image);
+                        QVERIFY(layer.masks.first().imagePath.contains(":clip:"));
+                        QVERIFY(layer.clips.first().nestedComposition
+                                || result.notes.join('\n').contains("YOUR DESING HERE: its source document is not split"));
+                        designMasked = true;
+                    }
+                QVERIFY(designMasked);
+                // Camera Raw's vignette on top, the smart object below it.
+                QCOMPARE(result.shot->layers().size(), 2);
+                const composition::Layer& vignette = result.shot->layers().first();
+                QCOMPARE(vignette.kind, composition::LayerKind::Grade);
+                QCOMPARE(vignette.clips.first().effects.first().pluginId.value(),
+                         QString("com.FXHOME.HitFilm.VignetteExposure"));
+                const composition::Layer& smart = result.shot->layers().last();
+                QVERIFY(smart.clips.first().nestedComposition == *inner);
+                QCOMPARE((*inner)->displaySize(), QSize(6942, 6054));
+                QCOMPARE(smart.clips.first().effects.size(), 1);
+                QCOMPARE(smart.clips.first().effects.first().pluginId.value(), QString("com.FXHOME.HitFilm.LUT"));
+                QVERIFY(QFileInfo::exists(smart.clips.first().effects.first().parameterValues.value(0)));
+            }
+            if (usesEffects && !nativeRuns) {
+                qInfo().noquote() << QFileInfo(path).fileName() << "layers" << result.layerCount
+                                  << "not compared: its effects need the reference plug-ins and OpenGL";
+                continue;
+            }
+            const QImage frame = render::renderCompositionFrame(result.shot, media, 0.5);
+            QCOMPARE(frame.size(), flat.size());
+            frame.save(testArtifactPath(QStringLiteral("psd-%1.png").arg(QFileInfo(path).completeBaseName())));
+            flat.save(testArtifactPath(QStringLiteral("psd-%1-photoshop.png").arg(QFileInfo(path).completeBaseName())));
+            // The mean difference over the colour channels of 8 x 8 blocks'
+            // averages, on what Photoshop shows over white (its flattened
+            // image has no alpha where the document has a background): film
+            // grain - random, and Camera Raw's in project_4 is strong - is
+            // compared by its average, not grain by grain.
+            const auto over = [](const QImage& image) {
+                QImage white(image.size(), QImage::Format_RGBA8888);
+                white.fill(Qt::white);
+                QPainter painter(&white);
+                painter.drawImage(0, 0, image);
+                painter.end();
+                return white;
+            };
+            const QImage a = over(flat), b = over(frame);
+            double total = 0.0;
+            qint64 samples = 0;
+            for (int by = 0; by + 8 <= a.height(); by += 8) {
+                for (int bx = 0; bx + 8 <= a.width(); bx += 8) {
+                    double sa[3] = {0, 0, 0}, sb[3] = {0, 0, 0};
+                    for (int y = by; y < by + 8; ++y) {
+                        const uchar* pa = a.constScanLine(y) + bx * 4;
+                        const uchar* pb = b.constScanLine(y) + bx * 4;
+                        for (int x = 0; x < 8; ++x)
+                            for (int c = 0; c < 3; ++c) { sa[c] += pa[x * 4 + c]; sb[c] += pb[x * 4 + c]; }
+                    }
+                    for (int c = 0; c < 3; ++c) total += qAbs(sa[c] - sb[c]) / 64.0;
+                    samples += 3;
+                }
+            }
+            const double mean = total / qMax<qint64>(1, samples);
+            // A Camera Raw look fitted as a table, with a vignette layer
+            // whose strength is an estimate, comes close, not exactly.
+            const bool fitted = result.notes.join('\n').contains("look-up table fitted");
+            qInfo().noquote() << QFileInfo(path).fileName() << "layers" << result.layerCount << "mean difference"
+                              << mean << "notes" << result.notes;
+            QVERIFY2(mean < (fitted ? 9.0 : 6.0), qPrintable(QStringLiteral("%1: mean difference %2").arg(path).arg(mean)));
+        }
+    }
+
+    // A project of an imported document, saved and opened again (with
+    // absolute and with relative paths), shows the same layers from the
+    // .psd: the layers' marked paths survive, as do their effects.
+    void photoshopLayersSurviveSave() {
+        QTemporaryDir dir; QVERIFY(dir.isValid());
+        const QString path = dir.filePath("layers.psd");
+        { QFile file(path); QVERIFY(file.open(QIODevice::WriteOnly)); file.write(psdTestDocument()); }
+        auto media = std::make_shared<media::MediaManager>();
+        project::PsdImportOptions options; options.durationSeconds = 2.0;
+        const project::PsdImportResult result = project::importPsdComposition(path, *media, psdTestSpec, options);
+        QVERIFY(result.shot);
+        const QImage before = render::renderCompositionFrame(result.shot, media, 0.5);
+        for (const bool relative : {false, true}) {
+            const QString projectPath = dir.filePath(relative ? "relative.vegfx" : "absolute.vegfx");
+            project::ProjectSaveOptions save;
+            save.useRelativePaths = relative;
+            QVERIFY(project::VegfxSerializer::saveToFile(projectPath, *result.shot, *media, save).isSuccess());
+            auto loaded = std::make_shared<composition::Composition>();
+            auto loadedMedia = std::make_shared<media::MediaManager>();
+            QVERIFY(project::VegfxSerializer::loadFromFile(projectPath, loaded.get(), loadedMedia.get()).isSuccess());
+            QCOMPARE(loaded->layers().size(), result.shot->layers().size());
+            for (int i = 0; i < loaded->layers().size(); ++i) {
+                const auto& was = result.shot->layers().at(i);
+                const auto& now = loaded->layers().at(i);
+                QCOMPARE(now.name, was.name);
+                QCOMPARE(now.blendMode, was.blendMode);
+                QCOMPARE(now.clips.first().effects.size(), was.clips.first().effects.size());
+                if (!was.clips.first().mediaId.isValid()) continue;
+                const QString wasPath = media->assetById(was.clips.first().mediaId).filePath();
+                const QString nowPath = loadedMedia->assetById(now.clips.first().mediaId).filePath();
+                QCOMPARE(QFileInfo(media::psdFileOfPath(nowPath)).canonicalFilePath(),
+                         QFileInfo(media::psdFileOfPath(wasPath)).canonicalFilePath());
+                QCOMPARE(nowPath.mid(nowPath.indexOf('#')), wasPath.mid(wasPath.indexOf('#')));
+            }
+            const QImage after = render::renderCompositionFrame(loaded, loadedMedia, 0.5);
+            QCOMPARE(after.pixelColor(40, 75), before.pixelColor(40, 75));
+            QCOMPARE(after.pixelColor(175, 15), before.pixelColor(175, 15));
+            QCOMPARE(after.pixelColor(30, 20), before.pixelColor(30, 20));
+        }
+    }
+
+    // The reference LUT effect reads a .cube file through the host (it
+    // clears its persistent message, PluginHostAPI +0x2a0, on every render)
+    // and maps the frame's 8-bit values through the table as they are:
+    // an inverting table inverts, one that swaps red and blue swaps them.
+    void nativeLutReadsCubeFiles() {
+        const QString dir = QStringLiteral(OPENVEGAS_SOURCE_DIR) + "/SAMPLES/VEGAS_Effects";
+        const QString module = dir + "/Plugins/2D/LUT.hfpl";
+        if (!QFileInfo::exists(module)) QSKIP("The reference LUT.hfpl is not in SAMPLES");
+        const auto metadata = plugin::loadNativePluginMetadata(module, dir);
+        const core::Identifier id("com.FXHOME.HitFilm.LUT");
+        plugin::registerNativeEffectModule(id, module, dir, true, metadata.parameters);
+        auto cleanup = qScopeGuard([] { plugin::releaseNativeEffectThreadRenderer(); plugin::clearNativeEffectModules(); });
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        const auto cube = [&temp](const QString& name, const std::function<QVector3D(QVector3D)>& map) {
+            const int n = 17;
+            QByteArray text = "LUT_3D_SIZE 17\n";
+            for (int b = 0; b < n; ++b)
+                for (int g = 0; g < n; ++g)
+                    for (int r = 0; r < n; ++r) {
+                        const QVector3D out = map(QVector3D(r, g, b) / float(n - 1));
+                        text += QByteArray::number(out.x(), 'f', 6) + ' ' + QByteArray::number(out.y(), 'f', 6) + ' '
+                                + QByteArray::number(out.z(), 'f', 6) + '\n';
+                    }
+            const QString path = temp.filePath(name);
+            QFile file(path);
+            file.open(QIODevice::WriteOnly);
+            file.write(text);
+            return path;
+        };
+        const QString invert = cube("invert.cube", [](QVector3D c) { return QVector3D(1, 1, 1) - c; });
+        const QString swap = cube("swap.cube", [](QVector3D c) { return QVector3D(c.z(), c.y(), c.x()); });
+        QImage ramp(256, 4, QImage::Format_RGBA8888);
+        for (int x = 0; x < 256; ++x)
+            for (int y = 0; y < 4; ++y) ramp.setPixelColor(x, y, QColor(x, (x * 3) % 256, 255 - x));
+        QImage inverted = ramp;
+        if (!plugin::applyEffectToImage(inverted, id, {invert, "100"}, plugin::NativeFrameTime()))
+            QSKIP("No OpenGL 4.1 context for native modules on this platform");
+        QImage swapped = ramp;
+        QVERIFY(plugin::applyEffectToImage(swapped, id, {swap, "100"}, plugin::NativeFrameTime()));
+        int worst = 0;
+        for (int x = 0; x < 256; x += 5) {
+            const QColor in = ramp.pixelColor(x, 1), inv = inverted.pixelColor(x, 1), sw = swapped.pixelColor(x, 1);
+            worst = qMax(worst, qAbs(inv.red() - (255 - in.red())));
+            worst = qMax(worst, qAbs(inv.blue() - (255 - in.blue())));
+            worst = qMax(worst, qAbs(sw.red() - in.blue()));
+            worst = qMax(worst, qAbs(sw.blue() - in.red()));
+            if (x % 50 == 0)
+                qInfo().noquote() << x << in.name() << "inverted" << inv.name() << "swapped" << sw.name();
+        }
+        QVERIFY2(worst <= 8, qPrintable(QString::number(worst)));
+    }
+
+    // Camera Raw's settings work through the reference Exposure Pro on the
+    // smart object's source: +0.5 EV brightens a grey (OpenGL, the plug-in
+    // from SAMPLES).
+    void psdCameraRawRendersWithExposurePro() {
+        const QString dir = QStringLiteral(OPENVEGAS_SOURCE_DIR) + "/SAMPLES/VEGAS_Effects";
+        const QString module = dir + "/Plugins/2D/ExposurePro.hfpl";
+        if (!QFileInfo::exists(module)) QSKIP("The reference ExposurePro.hfpl is not in SAMPLES");
+        const auto metadata = plugin::loadNativePluginMetadata(module, dir);
+        const core::Identifier id("com.FXHOME.HitFilm.ExposurePro");
+        plugin::registerNativeEffectModule(id, module, dir, true, metadata.parameters);
+        auto cleanup = qScopeGuard([] { plugin::releaseNativeEffectThreadRenderer(); plugin::clearNativeEffectModules(); });
+        QTemporaryDir temp; QVERIFY(temp.isValid());
+        const QString path = temp.filePath("raw.psd");
+        { QFile file(path); QVERIFY(file.open(QIODevice::WriteOnly)); file.write(psdTestDocument(nullptr, QColor(100, 100, 100))); }
+        const auto specOf = [&](const QString& identifier) {
+            plugin::EffectSpec spec;
+            if (identifier != id.value()) return psdTestSpec(identifier);
+            spec.id = id;
+            spec.parameters = metadata.parameters;
+            return spec;
+        };
+        auto media = std::make_shared<media::MediaManager>();
+        const project::PsdImportResult result = project::importPsdComposition(path, *media, specOf, {});
+        QVERIFY(result.shot);
+        // The smart object alone, with and without its Camera Raw.
+        composition::Layer photo;
+        for (const auto& layer : result.shot->layers()) if (layer.name == "Photo") photo = layer;
+        QCOMPARE(photo.clips.first().effects.size(), 1);
+        auto shot = std::make_shared<composition::Composition>(*result.shot);
+        shot->setLayers({photo});
+        const QImage graded = render::renderCompositionFrame(shot, media, 0.5);
+        photo.clips.first().effects.clear();
+        shot->setLayers({photo});
+        const QImage plain = render::renderCompositionFrame(shot, media, 0.5);
+        graded.save(testArtifactPath("psd-camera-raw.png"));
+        const QColor a = plain.pixelColor(40, 75), b = graded.pixelColor(40, 75);
+        if (a == b && b.red() == 100) QSKIP("No OpenGL 4.1 context for native modules on this platform");
+        QVERIFY2(qAbs(a.red() - 100) <= 2, qPrintable(a.name()));
+        QVERIFY2(b.red() > a.red() + 15 && qAbs(b.red() - b.blue()) <= 4, qPrintable(a.name() + " " + b.name()));
+    }
+
+    // A drop shadow from a light above the layer falls below it: Photoshop's
+    // light angle turned into the reference Drop Shadow's own (OpenGL, the
+    // plug-in from SAMPLES).
+    void psdDropShadowFallsAwayFromTheLight() {
+        const QString dir = QStringLiteral(OPENVEGAS_SOURCE_DIR) + "/SAMPLES/VEGAS_Effects";
+        const QString module = dir + "/Plugins/2D/DropShadow.hfpl";
+        if (!QFileInfo::exists(module)) QSKIP("The reference DropShadow.hfpl is not in SAMPLES");
+        const auto metadata = plugin::loadNativePluginMetadata(module, dir);
+        const core::Identifier id("com.FXHOME.HitFilm.DropShadow");
+        plugin::registerNativeEffectModule(id, module, dir, true, metadata.parameters);
+        auto cleanup = qScopeGuard([] { plugin::releaseNativeEffectThreadRenderer(); plugin::clearNativeEffectModules(); });
+        const auto specOf = [&](const QString& identifier) {
+            plugin::EffectSpec spec;
+            if (identifier != id.value()) return spec;
+            spec.id = id;
+            spec.parameters = metadata.parameters;
+            return spec;
+        };
+        QStringList seen;
+        bool right = true;
+        for (const double light : {90.0, 0.0}) {
+            const QVariantMap shadow{{"_class", "DrSh"}, {"enab", true}, {"uglg", false},
+                                     {"lagl", QVariantMap{{"_unit", "#Ang"}, {"value", light}}},
+                                     {"Dstn", QVariantMap{{"_unit", "#Pxl"}, {"value", 20.0}}},
+                                     {"blur", QVariantMap{{"_unit", "#Pxl"}, {"value", 0.0}}},
+                                     {"Opct", QVariantMap{{"_unit", "#Prc"}, {"value", 100.0}}}};
+            QStringList notes;
+            const auto effects = project::psdLayerStyleEffects(
+                QVariantMap{{"_class", "null"}, {"DrSh", shadow}}, 120, QSizeF(20, 20), specOf, "Square", &notes);
+            QCOMPARE(effects.size(), 1);
+            QImage image(160, 120, QImage::Format_RGBA8888);
+            image.fill(Qt::transparent);
+            for (int y = 50; y < 70; ++y) for (int x = 70; x < 90; ++x) image.setPixelColor(x, y, Qt::white);
+            plugin::NativeFrameTime time; time.frame = 0; time.layerFrame = 0; time.layerFrames = 60;
+            if (!plugin::applyEffectToImage(image, id, effects.first().parameterValues, time))
+                QSKIP("No OpenGL 4.1 context for native modules on this platform");
+            image.save(testArtifactPath(QStringLiteral("psd-drop-shadow-%1.png").arg(light)));
+            // Light from above (90): the shadow below; from the right (0): to the left.
+            const QPoint shadowAt = light == 90.0 ? QPoint(80, 80) : QPoint(60, 60);
+            const QPoint awayAt = light == 90.0 ? QPoint(80, 40) : QPoint(100, 60);
+            const auto side = [&image](const QPoint& at) { return image.pixelColor(at).alpha(); };
+            seen << QStringLiteral("light %1 (angle %2): below %3 above %4 left %5 right %6")
+                        .arg(light).arg(effects.first().parameterValues.value(0))
+                        .arg(side({80, 80})).arg(side({80, 40})).arg(side({60, 60})).arg(side({100, 60}));
+            right = right && side(shadowAt) > 128 && side(awayAt) < 30;
+        }
+        QVERIFY2(right, qPrintable(seen.join("; ")));
+    }
+
+    // OpenFX plug-ins in the OpenFX folders (OFX_PLUGIN_PATH here: the test
+    // bundles, OpenVegasTest with a filter and a transition, OpenVegasCrash
+    // with one that faults in describe) are listed as effects and
+    // transitions with their controls, groups, FXIDs and the plug-in cache;
+    // the faulting one is left out and the scan survives it.
+    void ofxPluginsAreListedAsEffectsAndTransitions() {
+        QStandardPaths::setTestModeEnabled(true);
+        const QByteArray oldPath = qgetenv("OFX_PLUGIN_PATH");
+        qputenv("OFX_PLUGIN_PATH", QByteArray(OFX_TEST_ROOT));
+        auto restore = qScopeGuard([&] {
+            plugin::deleteOfxPluginCache();
+            qputenv("OFX_PLUGIN_PATH", oldPath);
+            QStandardPaths::setTestModeEnabled(false);
+        });
+        QVERIFY(plugin::deleteOfxPluginCache());
+        QCOMPARE(plugin::findOfxBinaries(plugin::ofxPluginSearchPaths()).size(), 2);
+        for (int pass = 0; pass < 2; ++pass) {
+            auto manager = plugin::createPluginManager();
+            QVERIFY(manager->scan().isSuccess());
+            const plugin::EffectSpec gain = manager->spec(plugin::ofxEffectId("org.openvegas.test.Gain", false));
+            QCOMPARE(gain.kind, plugin::PluginKind::Effect2D);
+            QCOMPARE(gain.displayName, QString("Test Gain"));
+            QCOMPARE(gain.category, QString("OpenVegas Tests"));
+            QCOMPARE(gain.subCategory, QString("Colour"));
+            QCOMPARE(gain.version.major(), 2);
+            QVERIFY(gain.renderable);
+            QCOMPARE(gain.guid, QString("5e591edf-a450-aa56-d6cf-f8203ed1c9fa"));
+            QCOMPARE(gain.guid, plugin::ofxPluginGuid("org.openvegas.test.Gain", 2, false));
+            QStringList names, types, defaults;
+            for (const auto& p : gain.parameters) { names << p.name; types << p.type; defaults << p.defaultValue; }
+            QCOMPARE(names, QStringList({"gain", "mode", "tint", "keepAlpha", "offset"}));
+            QCOMPARE(types, QStringList({"double", "int", "color", "bool", "point2d"}));
+            QCOMPARE(defaults, QStringList({"1", "0", "#ffffff", "true", "0.5,0.5"}));
+            QCOMPARE(gain.parameters[0].group, QString("Adjust"));
+            QCOMPARE(gain.parameters[0].maximum, 2.0);
+            QCOMPARE(gain.parameters[1].choices, QStringList({"Multiply", "Invert"}));
+            QCOMPARE(gain.parameters[1].choiceValues, QStringList({"0", "1"}));
+            // A filter only: no transition of it.
+            QVERIFY(!manager->spec(plugin::ofxEffectId("org.openvegas.test.Gain", true)).id.isValid());
+            const plugin::EffectSpec wipe = manager->spec(plugin::ofxEffectId("org.openvegas.test.Wipe", true));
+            QCOMPARE(wipe.kind, plugin::PluginKind::VideoTransition);
+            QCOMPARE(wipe.guid, QString("b8fa77dc-78f1-ca57-d7c8-25f76f6b5131"));
+            // The host drives Transition; Reverse is the plug-in's own.
+            QCOMPARE(wipe.parameters.size(), 1);
+            QCOMPARE(wipe.parameters[0].name, QString("reverse"));
+            QVERIFY(!manager->spec(plugin::ofxEffectId("org.openvegas.test.Wipe", false)).id.isValid());
+            QVERIFY(!manager->spec(plugin::ofxEffectId("org.openvegas.test.Crash", false)).id.isValid());
+            QVERIFY(QFile::exists(plugin::ofxPluginCachePath()));
+            if (pass == 0) {
+                QFile cache(plugin::ofxPluginCachePath());
+                QVERIFY(cache.open(QIODevice::ReadOnly));
+                const QByteArray json = cache.readAll();
+                QVERIFY(json.contains("org.openvegas.test.Gain"));
+                QVERIFY(json.contains("faulted"));
+            }
+        }
+    }
+
+    // A filter renders through the host: values in the spec's order reach
+    // the plug-in's parameters (a choice by index, a colour, a boolean, a
+    // normalised default in pixels, bottom-left origin), pictures go in and
+    // out premultiplied, and each clip's effect has an instance of its own.
+    void ofxEffectRendersThroughTheHost() {
+        QStandardPaths::setTestModeEnabled(true);
+        const QByteArray oldPath = qgetenv("OFX_PLUGIN_PATH");
+        qputenv("OFX_PLUGIN_PATH", QByteArray(OFX_TEST_ROOT));
+        auto restore = qScopeGuard([&] {
+            plugin::deleteOfxPluginCache();
+            qputenv("OFX_PLUGIN_PATH", oldPath);
+            QStandardPaths::setTestModeEnabled(false);
+        });
+        auto manager = plugin::createPluginManager();
+        QVERIFY(manager->scan().isSuccess());
+        const core::Identifier id = plugin::ofxEffectId("org.openvegas.test.Gain", false);
+        QVERIFY(plugin::isOfxPlugin(id));
+        const auto run = [&](const QStringList& values, const QColor& colour) {
+            QImage image(8, 8, QImage::Format_RGBA8888);
+            image.fill(colour);
+            plugin::NativeFrameTime time; time.layerFrame = 3; time.layerFrames = 10;
+            const bool ok = plugin::applyEffectToImage(image, id, values, time);
+            return ok ? image : QImage();
+        };
+        const auto near = [](const QColor& a, const QColor& b) {
+            return std::abs(a.red() - b.red()) <= 2 && std::abs(a.green() - b.green()) <= 2
+                && std::abs(a.blue() - b.blue()) <= 2 && std::abs(a.alpha() - b.alpha()) <= 2;
+        };
+        QImage out = run({"0.5", "0", "#ffffff", "true", "0.5,0.5"}, QColor(200, 100, 50));
+        QVERIFY(!out.isNull());
+        QVERIFY2(near(out.pixelColor(0, 0), QColor(100, 50, 25)), qPrintable(out.pixelColor(0, 0).name()));
+        // The normalised default (0.5, 0.5) is pixel (4, 4) from the bottom.
+        QCOMPARE(out.pixelColor(4, 8 - 1 - 4), QColor(Qt::white));
+        QVERIFY(out.pixelColor(4, 4) != QColor(Qt::white));
+        out = run({"1", "1", "#ffffff", "true", "-1,-1"}, QColor(200, 100, 50));
+        QVERIFY(near(out.pixelColor(0, 0), QColor(55, 155, 205)));
+        out = run({"1", "Invert", "#ffffff", "true", "-1,-1"}, QColor(200, 100, 50));
+        QVERIFY(near(out.pixelColor(0, 0), QColor(55, 155, 205)));
+        out = run({"1", "0", "#ff0000", "true", "-1,-1"}, QColor(200, 100, 50));
+        QVERIFY(near(out.pixelColor(0, 0), QColor(200, 0, 0)));
+        // Half transparent: unchanged with Keep Alpha, its premultiplied
+        // colour over opaque without.
+        out = run({"1", "0", "#ffffff", "true", "-1,-1"}, QColor(200, 100, 50, 128));
+        QVERIFY(near(out.pixelColor(0, 0), QColor(200, 100, 50, 128)));
+        out = run({"1", "0", "#ffffff", "false", "-1,-1"}, QColor(200, 100, 50, 128));
+        QVERIFY(near(out.pixelColor(0, 0), QColor(100, 50, 25)));
+
+        // In a shot: the renderer's clip effects go through the host too.
+        auto shot = std::make_shared<composition::Composition>();
+        shot->setSize(16, 16); shot->setDurationSeconds(1);
+        auto media = std::make_shared<media::MediaManager>();
+        QTemporaryDir dir; QVERIFY(dir.isValid());
+        QImage still(16, 16, QImage::Format_RGBA8888); still.fill(QColor(200, 100, 50));
+        QVERIFY(still.save(dir.filePath("still.png")));
+        QVERIFY(media->importFile(dir.filePath("still.png")).isSuccess());
+        {
+            auto& layer = shot->addLayer("Still");
+            composition::Clip clip; clip.durationSeconds = 1;
+            clip.mediaId = media->assetByFilePath(QFileInfo(dir.filePath("still.png")).absoluteFilePath()).id();
+            composition::Effect fx; fx.pluginId = id; fx.name = "Test Gain";
+            fx.parameterValues = {"0.5", "0", "#ffffff", "true", "-1,-1"};
+            clip.effects.append(fx);
+            layer.clips.append(clip);
+        }
+        const QImage frame = render::renderCompositionFrame(shot, media, 0.5);
+        QVERIFY2(near(frame.pixelColor(8, 8), QColor(100, 50, 25)), qPrintable(frame.pixelColor(8, 8).name()));
+
+        // Saved and opened again: the effect is an <Instance> of the
+        // plug-in's FXID with its values by name.
+        const QString projectPath = dir.filePath("ofx.vegfx");
+        QVERIFY(project::VegfxSerializer::saveToFile(projectPath, *shot, *media, {}).isSuccess());
+        QFile saved(projectPath);
+        QVERIFY(saved.open(QIODevice::ReadOnly));
+        QVERIFY(saved.readAll().contains("5e591edf-a450-aa56-d6cf-f8203ed1c9fa"));
+        auto loaded = std::make_shared<composition::Composition>();
+        auto loadedMedia = std::make_shared<media::MediaManager>();
+        QVERIFY(project::VegfxSerializer::loadFromFile(projectPath, loaded.get(), loadedMedia.get()).isSuccess());
+        const composition::Effect& back = loaded->layers().first().clips.first().effects.first();
+        QCOMPARE(back.pluginId, id);
+        QCOMPARE(back.parameterValues.size(), 5);
+        QCOMPARE(back.parameterValues.first().toDouble(), 0.5);
+        const QImage again = render::renderCompositionFrame(loaded, loadedMedia, 0.5);
+        QVERIFY(near(again.pixelColor(8, 8), QColor(100, 50, 25)));
+    }
+
+    // A transition plug-in mixes SourceFrom and SourceTo by the Transition
+    // position the host gives it, on the timeline as well as directly.
+    void ofxTransitionMixesBothClips() {
+        QStandardPaths::setTestModeEnabled(true);
+        const QByteArray oldPath = qgetenv("OFX_PLUGIN_PATH");
+        qputenv("OFX_PLUGIN_PATH", QByteArray(OFX_TEST_ROOT));
+        auto restore = qScopeGuard([&] {
+            plugin::deleteOfxPluginCache();
+            qputenv("OFX_PLUGIN_PATH", oldPath);
+            QStandardPaths::setTestModeEnabled(false);
+        });
+        auto manager = plugin::createPluginManager();
+        QVERIFY(manager->scan().isSuccess());
+        const core::Identifier id = plugin::ofxEffectId("org.openvegas.test.Wipe", true);
+        QImage from(8, 4, QImage::Format_RGBA8888); from.fill(Qt::red);
+        QImage to(8, 4, QImage::Format_RGBA8888); to.fill(Qt::blue);
+        QImage out;
+        QVERIFY(plugin::applyOfxTransition(out, from, to, 0.25, id, {"false"}));
+        QCOMPARE(out.pixelColor(1, 0), QColor(Qt::blue));
+        QCOMPARE(out.pixelColor(2, 3), QColor(Qt::red));
+        QVERIFY(plugin::applyOfxTransition(out, from, to, 0.25, id, {"true"}));
+        QCOMPARE(out.pixelColor(6, 0), QColor(Qt::blue));
+        QCOMPARE(out.pixelColor(5, 0), QColor(Qt::red));
+
+        // Between two clips on a layer, halfway through the window.
+        auto shot = std::make_shared<composition::Composition>();
+        shot->setSize(16, 8); shot->setFrameRate(30, 1); shot->setDurationSeconds(4);
+        auto media = std::make_shared<media::MediaManager>();
+        QTemporaryDir dir; QVERIFY(dir.isValid());
+        QVERIFY(from.scaled(16, 8).save(dir.filePath("red.png")));
+        QVERIFY(to.scaled(16, 8).save(dir.filePath("blue.png")));
+        QVERIFY(media->importFile(dir.filePath("red.png")).isSuccess());
+        QVERIFY(media->importFile(dir.filePath("blue.png")).isSuccess());
+        const auto assetId = [&](const char* name) {
+            return media->assetByFilePath(QFileInfo(dir.filePath(name)).absoluteFilePath()).id();
+        };
+        {
+            auto& layer = shot->addLayer("Clips");
+            composition::Clip first; first.mediaId = assetId("red.png"); first.durationSeconds = 2;
+            composition::Clip second; second.mediaId = assetId("blue.png");
+            second.startSeconds = 2; second.durationSeconds = 2;
+            layer.clips.append(first);
+            layer.clips.append(second);
+            ui::addEffectToClip(layer.clips[1], manager->spec(id), 2.0);
+        }
+        const composition::Effect& wipe = shot->layers().first().clips[1].effects.first();
+        QCOMPARE(wipe.transitionEdge, composition::TransitionEdge::In);
+        const auto windows = composition::transitionWindows(shot->layers().first(), 0.5 / 30.0, {});
+        QCOMPARE(windows.size(), 1);
+        const double middle = (windows.first().start + windows.first().end) / 2;
+        const QImage frame = render::renderCompositionFrame(shot, media, middle);
+        QCOMPARE(frame.pixelColor(2, 4), QColor(Qt::blue));
+        QCOMPARE(frame.pixelColor(13, 4), QColor(Qt::red));
+    }
+
+    // Describing out of process: the sandbox gives the same records, and a
+    // plug-in that faults in describe is reported as unusable - the host's
+    // exception guard fails just that call, in the sandbox and in this
+    // process alike.
+    void ofxSandboxDescribesPlugins() {
+        const QString root = QStringLiteral(OFX_TEST_ROOT);
+        const QStringList binaries = plugin::findOfxBinaries({root});
+        QCOMPARE(binaries.size(), 2);
+        const QString test = binaries.filter("OpenVegasTest").value(0);
+        const QString crash = binaries.filter("OpenVegasCrash").value(0);
+        QVERIFY(!test.isEmpty() && !crash.isEmpty());
+        const QVector<plugin::OfxPluginRecord> here = plugin::describeOfxBinary(test);
+        plugin::setOfxSandboxExecutable(QStringLiteral(OFX_SANDBOX_EXECUTABLE));
+        auto restore = qScopeGuard([] { plugin::setOfxSandboxExecutable(QString()); });
+        QString error;
+        const QVector<plugin::OfxPluginRecord> there = plugin::describeOfxBinarySafely(test, &error);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        QCOMPARE(there.size(), 2);
+        QCOMPARE(plugin::ofxRecordsToJson(there), plugin::ofxRecordsToJson(here));
+        QVERIFY(there.first().isValid());
+        QCOMPARE(there.first().context, QString("OfxImageEffectContextFilter"));
+        QVERIFY(there.last().transition);
+        const QVector<plugin::OfxPluginRecord> crashed = plugin::describeOfxBinarySafely(crash, &error);
+        QVERIFY(crashed.isEmpty() || !crashed.first().isValid());
+        plugin::setOfxSandboxExecutable(QString());
+        const QVector<plugin::OfxPluginRecord> guarded = plugin::describeOfxBinary(crash);
+        QCOMPARE(guarded.size(), 1);
+        QVERIFY(guarded.first().error.contains("faulted"));
+    }
+
+    // The Media panel's thumbnail view, as the reference's: each row a
+    // framed preview with the name and the detail lines beside it - a still
+    // at once, a video's frame once a worker has read it (its placeholder
+    // until then), the reference's placeholders for sound and missing files.
+    // An imported Photoshop document is its composite shot, shown with the
+    // document's picture; its layers' own media items are not listed.
+    void mediaPanelShowsPreviewsAsTheReference() {
+        // Item data of the thumbnail view (MediaPanel.cpp).
+        const int nameRole = Qt::UserRole + 4, detailRole = Qt::UserRole + 5;
+        const int previewRole = Qt::UserRole + 6, placeholderRole = Qt::UserRole + 7;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QImage still(320, 180, QImage::Format_RGBA8888);
+        still.fill(QColor(30, 160, 90));
+        QVERIFY(still.save(dir.filePath("still.png")));
+        const QString psd = dir.filePath("layers.psd");
+        { QFile file(psd); QVERIFY(file.open(QIODevice::WriteOnly)); file.write(psdTestDocument()); }
+        media::MediaManager media;
+        QVERIFY(media.importFile(dir.filePath("still.png")).isSuccess());
+        const project::PsdImportResult imported = project::importPsdComposition(psd, media, psdTestSpec, {});
+        QVERIFY(imported.shot);
+        // A private copy of the colour bars clip keeps the pixmap cache cold on every run.
+        const bool withVideo = media::vlc().available;
+        if (withVideo) {
+            const QString video = dir.filePath("preview.mp4");
+            QVERIFY(QFile::copy(QStringLiteral(OPENVEGAS_SOURCE_DIR) + "/tests/data/preview.mp4", video));
+            QVERIFY(media.importFile(video).isSuccess());
+        }
+        media.registerMissingFile(dir.filePath("gone.wav"));
+
+        ui::MediaPanel panel;
+        panel.setMediaManager(&media);
+        ui::MediaPanel::CompositeShotEntry shot;
+        shot.id = imported.shot->id().value();
+        shot.name = imported.shot->name();
+        shot.size = QSize(200, 100);
+        shot.durationSeconds = 5;
+        shot.previewPath = psd;
+        panel.setCompositeShots({shot});
+        auto* list = panel.findChild<QListWidget*>("listView");
+        QVERIFY(list);
+        const auto row = [list](const QString& name) -> QListWidgetItem* {
+            for (int i = 0; i < list->count(); ++i)
+                if (list->item(i)->data(Qt::UserRole + 4).toString() == name) return list->item(i);
+            return nullptr;
+        };
+        // The document's layers are its shot's, not rows of their own, and
+        // not counted: the shot, the still, the missing sound (the video).
+        for (int i = 0; i < list->count(); ++i)
+            QVERIFY2(!list->item(i)->text().contains("#psd"), qPrintable(list->item(i)->text()));
+        QCOMPARE(panel.findChild<QLabel*>("media-panel-count")->text(),
+                 QStringLiteral("%1 item(s)").arg(withVideo ? 4 : 3));
+        // Imported as separate layers (no shot of the document), they are.
+        panel.setCompositeShots({});
+        bool layersListed = false;
+        for (int i = 0; i < list->count(); ++i) layersListed = layersListed || list->item(i)->toolTip().contains("#psdlayer:");
+        QVERIFY(layersListed);
+        panel.setCompositeShots({shot});
+        QListWidgetItem* shotRow = row(imported.shot->name());
+        QVERIFY(shotRow);
+        QVERIFY(!shotRow->data(previewRole).value<QPixmap>().isNull());
+        QCOMPARE(shotRow->data(detailRole).toStringList().value(0), QString("200 x 100 pixels"));
+        QCOMPARE(shotRow->data(detailRole).toStringList().value(1), QString("00:00:05:00 @ 30fps"));
+        QListWidgetItem* stillRow = row("still.png");
+        QVERIFY(stillRow);
+        const QImage preview = stillRow->data(previewRole).value<QPixmap>().toImage();
+        QVERIFY(!preview.isNull());
+        QCOMPARE(preview.pixelColor(preview.width() / 2, preview.height() / 2), QColor(30, 160, 90));
+        QCOMPARE(stillRow->data(detailRole).toStringList().value(0), QString("320 x 180 pixels"));
+        QListWidgetItem* gone = row("gone.wav");
+        QVERIFY(gone);
+        QCOMPARE(gone->data(placeholderRole).toString(), QString(":/icons/media/file-offline-preview.svg"));
+        QVERIFY(!QIcon(gone->data(placeholderRole).toString()).pixmap(QSize(106, 60)).isNull());
+        QCOMPARE(list->visualItemRect(stillRow).height(), 66);
+        if (withVideo) {
+            QListWidgetItem* videoRow = row("preview.mp4");
+            QVERIFY(videoRow);
+            QCOMPARE(videoRow->data(placeholderRole).toString(), QString(":/icons/media/file-video-preview.svg"));
+            QVERIFY(videoRow->data(detailRole).toStringList().value(1).contains("fps"));
+            // setCompositeShots replaced the rows while the decode was pending.
+            // Finishing it must update the new video row without resetting the list.
+            list->setCurrentItem(stillRow);
+            const QPersistentModelIndex videoIndex(list->indexFromItem(videoRow));
+            QSignalSpy resets(list->model(), &QAbstractItemModel::modelReset);
+            QTRY_VERIFY_WITH_TIMEOUT(!videoIndex.isValid()
+                                         || !videoIndex.data(previewRole).value<QPixmap>().isNull(), 20000);
+            QCOMPARE(resets.count(), 0);
+            QVERIFY(videoIndex.isValid());
+            QCOMPARE(list->currentItem(), stillRow);
+        }
+        panel.resize(340, 420);
+        panel.show();
+        QTest::qWait(50);
+        QVERIFY(panel.grab().save(testArtifactPath(QStringLiteral("media-previews.png"))));
+    }
+
+    // Sound files are audio by their extension - FLAC, Ogg, Opus, M4A and
+    // AIFF were taken for video, so a video decoder was opened on project_3's
+    // MakeMe.flac, and its muting silenced the whole application on Windows -
+    // and a file of an unknown extension with sound and no picture is audio
+    // once probed.
+    void soundFilesAreAudio() {
+        for (const char* name : {"a.flac", "a.ogg", "a.opus", "a.m4a", "a.aiff", "a.wav", "a.mp3"}) {
+            media::MediaAsset asset; asset.setFilePath(QDir::temp().filePath(QString::fromLatin1(name)));
+            QCOMPARE(int(asset.kind()), int(media::MediaKind::Audio));
+        }
+        for (const char* name : {"a.mp4", "a.m4v", "a.mts", "a.wmv"}) {
+            media::MediaAsset asset; asset.setFilePath(QDir::temp().filePath(QString::fromLatin1(name)));
+            QCOMPARE(int(asset.kind()), int(media::MediaKind::Video));
+        }
+        const QString flac = QStringLiteral(OPENVEGAS_SOURCE_DIR)
+            + "/SAMPLES/vegfx_projects/project_3/TameAnderson - MakeMe.flac";
+        if (!QFileInfo::exists(flac)) QSKIP("project_3's FLAC is not in SAMPLES");
+        media::MediaManager manager;
+        QVERIFY(manager.importFile(flac).isSuccess());
+        QCOMPARE(int(manager.assetByFilePath(flac).kind()), int(media::MediaKind::Audio));
+        // The same sound under an extension the lists do not know.
+        QTemporaryDir dir;
+        const QString unknown = dir.filePath(QStringLiteral("song.sound"));
+        QVERIFY(QFile::copy(flac, unknown));
+        QVERIFY(manager.importFile(unknown).isSuccess());
+        if (!manager.assetByFilePath(unknown).fileStreams().audio.isEmpty())
+            QCOMPARE(int(manager.assetByFilePath(unknown).kind()), int(media::MediaKind::Audio));
+    }
+
     // Layers are reordered by dragging their rows in the timeline's tree, as
     // the reference's TreeDropDelegate does with one MoveLayerCmd per layer
     // ("Move Layer(s)"): the dragged layers keep their order and go before the
@@ -3010,7 +4180,8 @@ private slots:
         QTranslator app, plugins, qt;
         QVERIFY(app.load(QStringLiteral(TRANSLATION_TEST_ROOT) + "/" + locale + "/openvegaseffects_" + locale + ".qm"));
         QVERIFY(plugins.load(QStringLiteral(TRANSLATION_TEST_ROOT) + "/" + locale + "/openvegaseffects_plugins_" + locale + ".qm"));
-        qt.load(QStringLiteral("qt_") + locale, QLibraryInfo::path(QLibraryInfo::TranslationsPath));
+        // Qt's own catalog is optional: not every Qt installation ships it.
+        (void)qt.load(QStringLiteral("qt_") + locale, QLibraryInfo::path(QLibraryInfo::TranslationsPath));
         qApp->installTranslator(&app); qApp->installTranslator(&plugins); qApp->installTranslator(&qt);
         auto cleanup = qScopeGuard([&] { qApp->removeTranslator(&app); qApp->removeTranslator(&plugins); qApp->removeTranslator(&qt); });
         // The project's own names, file names and template names.
@@ -5972,12 +7143,18 @@ private slots:
         QSignalSpy openSpy(&start, &ui::StartPanel::openProjectRequested);
         importFile->click(); newProject->click(); openProject->click();
         QCOMPARE(importSpy.count(), 1); QCOMPARE(newSpy.count(), 1); QCOMPARE(openSpy.count(), 1);
-        // Create New shows the project file's icon beside its label.
-        QVERIFY(!newProject->icon().pixmap(QSize(16, 16)).isNull());
-        QCOMPARE(newProject->toolButtonStyle(), Qt::ToolButtonTextBesideIcon);
-        const QImage icon = newProject->icon().pixmap(QSize(32, 32)).toImage();
-        QCOMPARE(icon.pixelColor(icon.width() / 4, icon.height() * 3 / 4).rgb(), QColor(0x01, 0xC5, 0x5B).rgb());
+        // Create New is text only, like Open and Clear Recents.
+        QVERIFY(newProject->icon().isNull());
         start.resize(900, 520); start.show(); QTest::qWait(20);
+        // The four entry points share one width (the widest one's).
+        QSet<int> widths;
+        for (const char* name : {"toolButtonNewComp", "toolButtonNewCompsFromMedia", "AddMedia", "toolButtonEditScreen"}) {
+            auto* button = start.findChild<QToolButton*>(QString::fromLatin1(name));
+            QVERIFY(button);
+            widths.insert(button->width());
+            QVERIFY(button->width() >= button->sizeHint().width());
+        }
+        QCOMPARE(widths.size(), 1);
         QVERIFY(start.grab().save(testArtifactPath(QStringLiteral("start-panel.png"))));
     }
     // .vegfx files get the project icon - the executable's icon 1 - through
@@ -6048,6 +7225,59 @@ private slots:
         QVERIFY(composite);
         QSignalSpy compositeSpy(&mediaPanel, &ui::MediaPanel::newCompositeShotRequested);
         composite->click(); QCOMPARE(compositeSpy.count(), 1);
+    }
+
+    void mediaGroupingSearchAndSelection() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        media::MediaManager manager;
+        const QString first = dir.filePath("A/alpha.png");
+        const QString last = dir.filePath("A/charlie.png");
+        manager.registerMissingFile(first);
+        manager.registerMissingFile(dir.filePath("B/bravo.wav"));
+        manager.registerMissingFile(last);
+        ui::MediaPanel panel;
+        panel.setMediaManager(&manager);
+        auto* list = panel.findChild<QListWidget*>("listView");
+        auto* search = panel.findChild<QLineEdit*>("media-panel-search");
+        auto* count = panel.findChild<QLabel*>("media-panel-count");
+        auto* remove = panel.findChild<QToolButton*>("MediaPanelTrashButton");
+        auto* compact = panel.findChild<QToolButton*>("toolButtonMediaOptions");
+        auto* thumbnails = panel.findChild<QToolButton*>("toolButtonMediaThumbnails");
+        QVERIFY(list && search && count && remove && compact && thumbnails);
+        QVERIFY(thumbnails->isChecked() && !compact->isChecked());
+        QVERIFY(!remove->isEnabled());
+        QCOMPARE(list->count(), 5);
+        QCOMPARE(list->item(0)->text(), QString("A"));
+        QCOMPARE(list->item(1)->toolTip(), first);
+        QCOMPARE(list->item(2)->toolTip(), last);
+        QCOMPARE(list->item(3)->text(), QString("B"));
+        QCOMPARE(count->text(), QString("3 item(s)"));
+
+        list->setCurrentRow(2);
+        QVERIFY(remove->isEnabled());
+        compact->click();
+        QVERIFY(compact->isChecked() && !thumbnails->isChecked());
+        QCOMPARE(panel.selectedFilePath(), last);
+        const QPersistentModelIndex selected(list->currentIndex());
+        compact->click();
+        QVERIFY(selected.isValid());
+        manager.removeAsset(manager.assetByFilePath(first).id());
+        panel.refresh();
+        QCOMPARE(panel.selectedFilePath(), last);
+        search->setText("  CHARLIE ");
+        QCOMPARE(list->count(), 1);
+        QCOMPARE(count->text(), QString("1 item(s)"));
+        QCOMPARE(panel.selectedFilePath(), last);
+        search->setText("unmatched");
+        QCOMPARE(list->count(), 0);
+        QCOMPARE(count->text(), QString("0 item(s)"));
+        QVERIFY(!remove->isEnabled());
+        search->clear();
+        QCOMPARE(count->text(), QString("2 item(s)"));
+        panel.setMediaManager(nullptr);
+        QCOMPARE(list->count(), 0);
+        QVERIFY(count->text().isEmpty());
     }
 
     void mediaLabelsUndoAndOfflineRoundTrip() {
@@ -11914,6 +13144,25 @@ private slots:
         request.layer->clips[0].durationSeconds = 1.5;
         QVERIFY(cache.pathFor(request) != made);
         QVERIFY(cache.readyFor(request).isEmpty());
+    }
+
+    // A module and its dependency folder given as relative paths load as
+    // absolute ones do: LoadLibraryExW's LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR and
+    // AddDllDirectory refuse relative paths, which made a relative
+    // OPENVEGAS_HFPL_BALANCE fail the native audio tests.
+    void nativeModulesLoadFromRelativePaths() {
+        const QString root = QStringLiteral(OPENVEGAS_SOURCE_DIR) + "/SAMPLES/VEGAS_Effects";
+        const QString balance = root + "/Plugins/Audio/Balance.hfpl";
+        if (!QFileInfo::exists(balance)) QSKIP("the reference's Balance.hfpl is not in SAMPLES");
+        const QDir here = QDir::current();
+        if (QFileInfo(here.relativeFilePath(balance)).isAbsolute())
+            QSKIP("the sources are on another drive than the working folder");
+        const auto relative = plugin::loadNativePluginMetadata(here.relativeFilePath(balance),
+                                                               here.relativeFilePath(root));
+        const auto absolute = plugin::loadNativePluginMetadata(balance, root);
+        QVERIFY2(absolute.lifecycleCompatible, qPrintable(absolute.metadataError + absolute.lifecycleError));
+        QVERIFY2(relative.lifecycleCompatible, qPrintable(relative.metadataError + relative.lifecycleError));
+        QCOMPARE(relative.parameters.size(), absolute.parameters.size());
     }
 
     void nestedAudioNativeDspAndTransitions() {

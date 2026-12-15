@@ -24,10 +24,14 @@
 Из корня репозитория, с Qt для MSVC (другие киты — так же):
 
 ```powershell
-cmake -S tests -B build/ci-local-test -DCMAKE_PREFIX_PATH=C:/Qt/6.9.3/msvc2022_64
-cmake --build build/ci-local-test --config Release --parallel
-ctest --test-dir build/ci-local-test -C Release --output-on-failure --timeout 120
+cmake -S tests -B build/Windows_MSVC-x64-Release-Tests -DCMAKE_PREFIX_PATH=C:/Qt/6.9.3/msvc2022_64
+cmake --build build/Windows_MSVC-x64-Release-Tests --config Release --parallel
+ctest --test-dir build/Windows_MSVC-x64-Release-Tests -C Release --output-on-failure --timeout 900
 ```
+
+Или все три шага разом, с загруженным окружением Visual Studio и без звука:
+`tools\msvc_build.cmd tests`. Дерево сборки - `build/<ОС>_<компилятор>-<архитектура>-<конфигурация>-Tests`,
+как и у всех сборок.
 
 CTest запускает наборы на платформе `offscreen`. Под CTest `timeline_regression` также пишет
 свой журнал в `timeline_ctest.txt` рядом со сборкой: его стандартный вывод не попадает в
@@ -39,7 +43,7 @@ CTest запускает наборы на платформе `offscreen`. По�
 
 ```powershell
 $env:QT_QPA_PLATFORM = 'windows'
-build/ci-local-test/Release/timeline_regression.exe nativeEffectsMoveWithTime everyShippedModuleRuns
+build/Windows_MSVC-x64-Release-Tests/Release/timeline_regression.exe nativeEffectsMoveWithTime everyShippedModuleRuns
 ```
 
 ### Что нужно некоторым тестам
@@ -478,6 +482,21 @@ Motion Blur читать поворот по ключам в своих подв
 в форме настроек эталона (группа Plugins, QDataStream с int 0, счётчик и ID), пять недавних с
 самым новым в конце и строки Favorites/Recents панели над категориями.
 
+## Плагины OpenFX
+
+Тесты собирают свои плагины OpenFX на голом C API (`tests/ofx/TestOfxPlugins.cpp`) как
+бандлы в `build/.../ofx-plugins`: OpenVegasTest с фильтром (Gain, выбор Mode, цвет Tint,
+Keep Alpha, Offset с нормализованным значением по умолчанию) и переходом (Wipe) и
+OpenVegasCrash, который падает в describe; `ofx_describe_sandbox` описывает плагины в
+отдельном процессе. `ofxPluginsAreListedAsEffectsAndTransitions` находит их через
+`OFX_PLUGIN_PATH` и проверяет описания (категория из grouping, параметры и группы, FXID,
+отсутствие Crash) и кэш плагинов при втором сканировании. `ofxEffectRendersThroughTheHost`
+рисует фильтр напрямую и в композиции (выбор по индексу и по названию, цвет, флажок,
+premultiplied-альфа, нормализованное значение в пикселях от нижнего левого угла), сохраняет
+и открывает композицию с FXID плагина. `ofxTransitionMixesBothClips` проверяет Wipe напрямую
+и между двумя клипами. `ofxSandboxDescribesPlugins` сравнивает записи из песочницы с
+полученными в процессе и проверяет, что о падающем плагине только сообщается.
+
 ## Behavior, трекинг и стабилизация
 
 `simulatedBehaviorsMoveInTheWorld` (OpenGL, Gravity.hfpl эталона) делает падающую плоскость
@@ -520,6 +539,47 @@ AutomaticStabilizer (точечный слой с ключами сверху, �
 движения), каждое — один шаг `layersEdited`.
 
 ## Медиа, кэши, прокси и предрендеры
+
+Документы Photoshop: `photoshopDocumentReadsLayers` пишет документ по спецификации формата
+(`tests/PsdTestWriter.h`) и читает его слои - каналы без сжатия, RLE, ZIP и ZIP с
+предсказанием, ключи режимов наложения, непрозрачность, группу, обтравку, растровую и
+векторную маски, имя в Юникоде, корректирующий слой «Экспозиция», смарт-объект со
+встроенным PNG и плоское изображение. `photoshopDocumentImportsAsCompositeShot`
+импортирует его как композицию (слои сверху вниз, непрозрачность группы, слой Grade,
+внешнее свечение и тень из стиля слоя, смарт-объект как его исходник, размещённый по
+углам, с Camera Raw как Exposure Pro) и рисует её. `photoshopSamplesImportByLayers`
+импортирует PSD из `SAMPLES/vegfx_projects/project_*` (сделаны в Photoshop, не в git) и
+сравнивает композицию с плоским изображением самого Photoshop по блокам 8 x 8, чтобы зерно
+учитывалось по среднему (`psd-<имя>.png`, `psd-<имя>-photoshop.png`). Документ project_4 -
+один смарт-объект, исходник которого - документ из 29 слоёв под полным образом Camera Raw:
+этот документ становится отдельной композицией со всеми слоями заблокированными, Camera Raw -
+таблицей LUT, подобранной по результату Photoshop (с плагинами эталона и OpenGL композиция
+сравнивается; без них сравниваются только документы без эффектов).
+`photoshopMasksFillsAndClippingImport` проверяет векторную маску корректирующего слоя как
+маску Freehand его слоя Grade, белую маску нового корректирующего слоя как отсутствие маски,
+слой заливки цветом без пикселей как Plane, обрезанный векторной или растровой маской (одна
+маска-изображение `#psdmask:`, переживающая сохранение с абсолютными и относительными путями),
+слой, обтравленный по скрытой основе, как скрытый, и «Черно-белое» как LUT по формуле Photoshop;
+`photoshopBlankFlattenedImage` - что пустое плоское изображение (сохранённое без «максимальной
+совместимости») не принимается за картинку документа. С плагинами эталона вложенный документ
+остаётся разложенным, только если рисуется в пределах 6 уровней от картинки Photoshop.
+`photoshopFlattenedImageTransparency` проверяет, что дополнительный канал плоского
+изображения - его прозрачность только при отрицательном числе слоёв (иначе это сохранённое
+выделение), а `photoshopCameraRawBeyondToneKeepsPixels` - что Camera Raw сверх тоновых
+настроек оставляет пиксели, обработанные Photoshop, и называет эти настройки, а нейтральные
+значения не учитываются. `photoshopLayersSurviveSave` сохраняет и открывает её с
+абсолютными и относительными путями. С OpenGL и плагинами эталона
+`psdDropShadowFallsAwayFromTheLight` проверяет перевод угла света в угол Drop Shadow, а
+`psdCameraRawRendersWithExposurePro` - что +0.5 EV осветляет исходник смарт-объекта.
+`nativeLutReadsCubeFiles` прогоняет эффект LUT эталона по градиенту с инвертирующим и
+меняющим каналы `.cube` (при каждом рендере он вызывает ClearPersistentMessage хоста, API
++0x2a0).
+
+`mediaPanelShowsPreviewsAsTheReference` проверяет вид миниатюр панели «Медиа»: превью в
+рамке с именем и строками сведений («320 x 180 pixels», «00:00:05:00 @ 30fps»), кадр видео,
+прочитанный в рабочем потоке (`tests/data/preview.mp4`) без сброса списка, заглушки для пропавших
+файлов, импортированный документ Photoshop как его композицию с картинкой документа, причём
+медиа его слоёв не перечисляются и не считаются (`media-previews.png`).
 
 `mediaOverridesReinterpretFrames` проверяет остальные Media Properties: переопределение
 15 к/с для файла 30 к/с (время и длина источника), частоты NTSC, Computer (Full), сжимающий

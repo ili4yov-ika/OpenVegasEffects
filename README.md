@@ -1,4 +1,4 @@
-# OpenVegas Effects
+<h1 align="center">OpenVegas Effects</h1>
 
 <p align="center">
   <a href="README.md">English</a> |
@@ -7,7 +7,9 @@
   <a href="README.ru.md">Русский</a>
 </p>
 
-![Main Interface](docs/main_ui.png)
+[![CI](https://github.com/ili4yov-ika/OpenVegasEffects/actions/workflows/ci.yml/badge.svg)](https://github.com/ili4yov-ika/OpenVegas/actions/workflows/ci.yml)
+
+![Main window](docs/main_ui.png)
 
 An open (clean-room) reimplementation of a compositing / effects application in the
 style of **VEGAS Effects**, written in **C++17 / Qt 6** and licensed under **GNU GPL v3**.
@@ -33,9 +35,11 @@ plugins of VEGAS Effects, audio and export. Open items are listed in
 | Projects: the reference's `.vegfx` format (read and write), relative paths, auto save and recovery | Done |
 | Timeline: composite shots, nested shots in tabs, 2D/3D layers, clips, slices and rate stretch, keyframes and the value graph, transitions | Done |
 | Native `.hfpl` plugins of VEGAS Effects: all 321 modules run (241 2D effects, 43 Behaviors, 16 audio effects, 15 video transitions, 4 Geometry, 2 audio transitions); their controls, custom viewer UI and `.hfpr` presets | Done |
+| OpenFX plug-ins: an OpenFX 1.4 host (`OFX_PLUGIN_PATH`, `Common Files\OFX\Plugins`), filters and transitions in the Effects panel, the plug-in cache and an out-of-process describe, saved in `.vegfx` under the reference's FXIDs | Done; not yet tried with commercial plug-ins |
 | Text layers: styles, 3D extrusion, per-glyph Behaviors, the Text panel | Done |
 | 3D: models (OBJ, FBX with skins and blend shapes, glTF, 3DS, LWO, Alembic optional), cameras, lights, shadows, depth per pixel | Done |
 | Masks, motion tracking (MotionTrack), stabilisation | Done |
+| Photoshop documents (`.psd`, `.psb`) by layers: blend modes, groups, masks, clipping, layer styles, adjustment layers, smart objects with Camera Raw and Gaussian Blur smart filters as editable effects; a smart object whose source is a Photoshop document becomes that document's own shot with its layers locked (kept as pixels when, split, it would draw differently); vector masks as masks, raster masks and clipping as picture masks; Solid Color fill layers; Curves, Black & White and Camera Raw looks as LUTs. On import: one composite shot, separate layers or one flattened image | Done |
 | Viewer with overlays and reduced previews, 360 viewer, Layer, Trimmer and Layout panels | Done |
 | Audio: libVLC playback, the master mix, Audio Meters, native audio effects in real time, voiceover recording | Done on Windows |
 | Export: video, image sequences and audio through FFmpeg, the export queue and presets, OpenEXR (optional) | Done |
@@ -65,6 +69,9 @@ reverse-engineering notes in [`MARKDOWN/`](MARKDOWN/).
 ---
 
 ## Building and running
+
+After cloning, run `git submodule update --init thirdparty/openfx` from the repository
+root. The application and tests both use the OpenFX headers from this submodule.
 
 **Qt 6.8+** is required (Core/Gui/Widgets/OpenGLWidgets/Sql/Svg/Xml; LinguistTools for
 the translations). Qt WebEngine is not needed. Before rebuilding on Windows, close
@@ -128,12 +135,20 @@ the new top-level Makefile is already in place.
 
 The presets in [`CMakePresets.json`](CMakePresets.json) are the single source of truth for the IDEs:
 
+Every build goes into `build/<OS>_<compiler>-<arch>-<configuration>/`:
+
 | Preset | Toolchain | Directory |
 |--------|-----------|-----------|
-| `windows-msvc-debug` | MSVC v143 (VS 2022) + Qt `msvc2022_64` | `build/Windows_MSVC-x64/` |
-| `windows-msvc-release` | same, RelWithDebInfo | `build/Windows_MSVC-x64-Release/` |
-| `windows-mingw-debug` / `-release` | MinGW GCC + Qt `mingw_64` | `build/Windows_MinGW-x64/` |
-| `linux-debug` / `-release`, `macos-debug` / `-release` | system compiler + Ninja | `build/linux/`, `build/macos/` |
+| `windows-msvc-debug` / `-release` | MSVC v143 (VS 2022) + Qt `msvc2022_64`; Release is RelWithDebInfo | `build/Windows_MSVC-x64-Debug/`, `build/Windows_MSVC-x64-Release/` |
+| `windows-mingw-debug` / `-release` | MinGW GCC + Qt `mingw_64` | `build/Windows_MinGW-x64-Debug/`, `-Release/` |
+| `windows-llvm-debug` / `-release` | LLVM-MinGW Clang + Qt `llvm-mingw_64` | `build/Windows_LLVM-x64-Debug/`, `-Release/` |
+| `linux-debug` / `-release` | GCC + system Qt | `build/Linux_GCC-x64-Debug/`, `-Release/` |
+| `linux-llvm-debug` / `-release` | Clang + system Qt | `build/Linux_LLVM-x64-Debug/`, `-Release/` |
+| `macos-debug` / `-release`, `macos-x64-debug` / `-release` | Apple Clang, Apple silicon / Intel | `build/macOS_LLVM-arm64-Debug/`, `build/macOS_LLVM-x64-Debug/`, ... |
+
+Beside them: the regression tests `build/Windows_MSVC-x64-Release-Tests/`
+([`tests/`](tests/)), the installer staging `build/Windows_MSVC-x64-Release-Installer/`,
+Qt Creator's qmake builds `build/Windows_MSVC-x64-Debug-qmake/` and the like.
 
 From an **x64 Native Tools Command Prompt for VS 2022** window:
 
@@ -171,7 +186,10 @@ cmake --build build -j 8
 (`.deb` through dpkg-buildpackage, `.rpm` through rpmbuild); the package ships the
 application, its desktop entry and icon. On macOS `tools/setup_macos.sh` installs
 Qt 6, CMake and Ninja through Homebrew, and `tools/macos_build.sh [debug|release]
-[test] [deploy]` builds with the presets. These paths are not verified yet.
+[test] [deploy]` builds with the presets (`test` builds and runs the regression tests
+beside it, in `...-Tests`). The package trees are `build/Linux_GCC-x64-Release-Package/`
+(where the `.deb` ends up) and `build/Linux_GCC-x64-Release-RPM/` (rpmbuild's `_topdir`,
+the `.rpm` under `RPMS/`). These paths are not verified yet.
 
 ### Windows installer
 
@@ -182,9 +200,9 @@ tools\build_windows_installer.bat
 ```
 
 It finds Visual Studio 2022 (vswhere) and the Qt `msvc2022_64` kit itself, builds
-Release with Ninja in `build\windows-installer`, installs it into a fresh prefix,
+Release with Ninja in `build\Windows_MSVC-x64-Release-Installer`, installs it into a fresh prefix,
 deploys Qt with windeployqt, copies the MSVC runtime DLLs next to the EXE and writes
-`tools\OpenVegasEffects_Setup.exe`. `CMAKE_PREFIX_PATH` chooses another Qt kit and
+`build\Windows_MSVC-x64-Release-Installer\OpenVegasEffects_Setup.exe`. `CMAKE_PREFIX_PATH` chooses another Qt kit and
 `OPENVEGAS_VLC_RUNTIME_DIR` another libVLC runtime; a build tree configured with
 another generator, compiler or Qt kit is started over.
 
@@ -193,10 +211,10 @@ VS 2022, which sets `VCToolsRedistDir`). From the project root:
 
 ```bat
 tools\msvc_build.cmd buildall windows-msvc-release
-cmake --install build\Windows_MSVC-x64-Release --prefix build\installer-stage
-"C:\Qt\6.9.3\msvc2022_64\bin\windeployqt.exe" --release --no-compiler-runtime build\installer-stage\bin\OpenVegasEffects.exe
-copy "%VCToolsRedistDir%x64\Microsoft.VC143.CRT\*.dll" build\installer-stage\bin\
-"C:\Program Files (x86)\NSIS\makensis.exe" /DBUILD_DIR=build\installer-stage /DOUTPUT_FILE=build\OpenVegasEffects_Setup.exe tools\nsis_installer.nsi
+cmake --install build\Windows_MSVC-x64-Release --prefix build\Windows_MSVC-x64-Release-Installer\install
+"C:\Qt\6.9.3\msvc2022_64\bin\windeployqt.exe" --release --no-compiler-runtime build\Windows_MSVC-x64-Release-Installer\install\bin\OpenVegasEffects.exe
+copy "%VCToolsRedistDir%x64\Microsoft.VC143.CRT\*.dll" build\Windows_MSVC-x64-Release-Installer\install\bin\
+"C:\Program Files (x86)\NSIS\makensis.exe" /DBUILD_DIR=build\Windows_MSVC-x64-Release-Installer\install /DOUTPUT_FILE=build\Windows_MSVC-x64-Release-Installer\OpenVegasEffects_Setup.exe tools\nsis_installer.nsi
 ```
 
 NSIS requires a prepared `bin` containing the application and `platforms\qwindows.dll`.
@@ -274,7 +292,7 @@ once to refresh the Ninja rules. The launcher also enables UTF-8 (`chcp 65001`):
 otherwise localized `/showIncludes` lines may not match CMake's prefix, Ninja will miss
 header dependencies and mix incompatible object files after class changes. If the
 directory was already built with the wrong code page, after configure run
-`cmake --build build/Windows_MSVC-x64 --target clean` and a full rebuild.
+`cmake --build build/Windows_MSVC-x64-Debug --target clean` and a full rebuild.
 
 - **VS Code** — [`.vscode/`](.vscode/): `launch.json` (`cppvsdbg` debugger, reads MSVC
   PDBs; Debug / RelWithDebInfo / attach configurations), `tasks.json` (configure /
@@ -282,7 +300,7 @@ directory was already built with the wrong code page, after configure run
   the debugger). Extensions are listed in `extensions.json`. F5 builds and runs.
 - **Zed** — [`.zed/debug.json`](.zed/debug.json) (CodeLLDB adapter, PDB next to the
   exe) and [`.zed/tasks.json`](.zed/tasks.json) with the same presets. `clangd` indexes
-  `build/Windows_MSVC-x64/compile_commands.json`.
+  `build/Windows_MSVC-x64-Debug/compile_commands.json`.
 
 Running outside an IDE — add Qt's `bin` to PATH:
 
