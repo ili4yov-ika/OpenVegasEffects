@@ -16205,6 +16205,157 @@ private slots:
         QCOMPARE(referenceActions.size(), 29);
         for (const QString& name : referenceActions) QVERIFY2(actions.contains(name), qPrintable(name));
     }
+    void generatedTextDoesNotWaitForVideo() {
+        auto shot = std::make_shared<composition::Composition>();
+        shot->setSize(160, 90);
+        composition::TextStyle style;
+        style.text = "Title";
+        composition::Effect text;
+        text.pluginId = core::Identifier("text");
+        text.parameterValues = composition::textStyleToParameters(style);
+        composition::Clip clip;
+        clip.durationSeconds = 1;
+        clip.effects.append(text);
+        shot->addLayer("Title").clips.append(clip);
+        clip.mediaId = core::Identifier("media:text");
+        shot->addLayer("Loaded title").clips.append(clip);
+        auto media = std::make_shared<media::MediaManager>();
+        render::RenderManager renderer;
+        renderer.setComposition(shot);
+        renderer.setMediaManager(media);
+        QSignalSpy frames(&renderer, &render::RenderManager::frameReady);
+        renderer.requestFrame(1, 0, {160, 90});
+        QTRY_COMPARE(frames.size(), 1);
+        core::Identifier id;
+        int milliseconds;
+        QVERIFY(!media->takeVideoRequest(&id, &milliseconds));
+        QVERIFY(renderer.lastFrameComplete());
+        QCOMPARE(renderer.cachedFrameCount(), 1);
+    }
+
+    void previewSharesPixelsUntilEdited() {
+        QByteArray cached = QByteArray::fromHex("ff0000ff00ff00ff");
+        QVERIFY(render::imageFromFrame(cached, {}).isNull());
+        QVERIFY(render::imageFromFrame(cached, {3, 1}).isNull());
+        QImage image = render::imageFromFrame(cached, {2, 1});
+        QCOMPARE(image.constBits(), reinterpret_cast<const uchar*>(cached.constData()));
+        image.fill(Qt::blue);
+        QCOMPARE(cached, QByteArray::fromHex("ff0000ff00ff00ff"));
+        image = render::imageFromFrame(cached, {2, 1});
+        cached.clear();
+        QCOMPARE(image.pixelColor(0, 0), QColor(Qt::red));
+        QCOMPARE(image.pixelColor(1, 0), QColor(Qt::green));
+    }
+
+    void playbackKeepsOnlyLatestPendingPreview() {
+        using render::FramePurpose;
+        auto shot = std::make_shared<composition::Composition>();
+        shot->setSize(64, 36);
+        render::RenderManager renderer;
+        renderer.setComposition(shot);
+        QVector<int> frames;
+        connect(&renderer, &render::RenderManager::frameReady, this,
+                [&](int index, const QByteArray&, QSize) { frames.append(index); });
+
+        // No event processing between ticks, even a fast worker can't deliver
+        // its first frame until the entire burst has been requested.
+        for (int i = 0; i < 30; ++i)
+            renderer.requestFrame(i, i / 30.0, {32, 18}, true, false, FramePurpose::Playback);
+        QTRY_VERIFY(frames.contains(29));
+        QCOMPARE(frames, QVector<int>({0, 29}));
+        QCOMPARE(renderer.cachedFrameCount(), 2);
+
+        // A cached result is also queued. Pause at a different resolution
+        // before it arrives, then scrub again before the event loop runs.
+        frames.clear();
+        renderer.requestFrame(30, 0, {32, 18}, true, false, FramePurpose::Playback);
+        renderer.requestFrame(31, 1, {32, 18}, true, false, FramePurpose::Playback);
+        renderer.requestFrame(32, 1, {64, 36}, true, false, FramePurpose::PausedPreview);
+        renderer.requestFrame(33, 2, {64, 36}, true, false, FramePurpose::PausedPreview);
+        QTRY_VERIFY(frames.contains(33));
+        QCOMPARE(frames, QVector<int>{33});
+        QCOMPARE(renderer.cachedFrameCount(), 3);
+        QVERIFY(renderer.lastFrameComplete());
+        QCOMPARE(renderer.state(), render::RenderState::Done);
+    }
+
+    void stopDiscardsPreviewsButPreservesRegularRequests() {
+        using render::FramePurpose;
+        auto shot = std::make_shared<composition::Composition>();
+        shot->setSize(64, 36);
+        render::RenderManager renderer;
+        renderer.setComposition(shot);
+        QSignalSpy frames(&renderer, &render::RenderManager::frameReady);
+        renderer.requestFrame(1, 1, {32, 18}, true, false, FramePurpose::Playback);
+        renderer.requestFrame(2, 2, {32, 18}, true, false, FramePurpose::Playback);
+        renderer.cancelPreview();
+        renderer.requestFrame(3, 0, {64, 36}, true, false, FramePurpose::PausedPreview);
+        QTRY_COMPARE(frames.size(), 1);
+        QCOMPARE(frames.first()[0].toInt(), 3);
+        QCOMPARE(frames.first()[2].toSize(), QSize(64, 36));
+        QCOMPARE(renderer.cachedFrameCount(), 1);
+
+        // Reusing an index after cancellation must not revive the cached callback.
+        frames.clear();
+        renderer.requestFrame(4, 0, {64, 36}, true, false, FramePurpose::Playback);
+        renderer.cancelAll();
+        renderer.requestFrame(4, 1, {32, 18});
+        renderer.requestFrame(5, 2, {32, 18});
+        renderer.requestFrame(6, 3, {32, 18});
+        QTRY_COMPARE(frames.size(), 3);
+        QCOMPARE(frames.first()[2].toSize(), QSize(32, 18));
+        for (int i = 0; i < 3; ++i) QCOMPARE(frames[i][0].toInt(), i + 4);
+    }
+
+    void project3PlaybackPause() {
+        if (!qEnvironmentVariableIsSet("OPENVEGAS_PROJECT3_PLAYBACK"))
+            QSKIP("Set OPENVEGAS_PROJECT3_PLAYBACK to measure the local project_3 preview");
+        const QString samples = QStringLiteral(OPENVEGAS_SOURCE_DIR) + "/SAMPLES";
+        auto plugins = plugin::createPluginManager();
+        plugins->setPluginDirs({samples + "/VEGAS_Effects/Plugins"});
+        QVERIFY(plugins->scan().isSuccess());
+        auto cleanup = qScopeGuard([] {
+            plugin::releaseNativeEffectThreadRenderer();
+            plugin::clearNativeEffectModules();
+        });
+        auto shot = std::make_shared<composition::Composition>();
+        auto media = std::make_shared<media::MediaManager>();
+        const QString path = samples + "/vegfx_projects/project_3/Project.vegfx";
+        QVERIFY(project::VegfxSerializer::loadFromFile(path, shot.get(), media.get()).isSuccess());
+        const QSize size(shot->width(), shot->height());
+        render::RenderManager renderer;
+        renderer.setComposition(shot);
+        renderer.setMediaManager(media);
+        QVector<int> frames;
+        QImage displayed;
+        connect(&renderer, &render::RenderManager::frameReady, this,
+                [&](int index, QByteArray pixels, QSize frameSize) {
+                    displayed = render::imageFromFrame(std::move(pixels), frameSize);
+                    frames.append(index);
+                });
+        // A short cold start, then a longer run from the cached pause frame.
+        double start = 3.0;
+        for (const int ticks : {12, 48}) {
+            frames.clear();
+            QElapsedTimer clock;
+            clock.start();
+            for (int i = 0; i < ticks; ++i) {
+                if (i) QTest::qWait(80);
+                renderer.requestFrame(i, start + i * 0.08, size, true, false, render::FramePurpose::Playback);
+            }
+            const int before = frames.size();
+            const auto pause = clock.elapsed();
+            start += (ticks - 1) * 0.08;
+            renderer.requestFrame(ticks, start, size, true, false, render::FramePurpose::PausedPreview);
+            QVERIFY(QTest::qWaitFor([&] { return frames.contains(ticks); }, 90000));
+            qInfo() << "project_3" << size << "playback ms" << pause << "frames before pause" << before
+                    << "after pause" << frames.mid(before) << "settled in ms" << clock.elapsed() - pause;
+            QCOMPARE(frames.mid(before), QVector<int>{ticks});
+            QCOMPARE(displayed.size(), size);
+            QVERIFY(renderer.lastFrameComplete());
+        }
+    }
+
     void playbackCache() {
         auto scene = std::make_shared<composition::Composition>(); scene->setSize(24, 24); scene->setFrameRate(4, 1); scene->setDurationSeconds(1);
         auto& layer = scene->addLayer("Plane"); layer.kind = composition::LayerKind::Plane; layer.planeColor = Qt::red;
