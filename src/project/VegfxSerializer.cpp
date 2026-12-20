@@ -1730,6 +1730,10 @@ void appendProperty(QDomDocument& doc, QDomElement& propertyManager, const proje
     const bool spatial = type == QLatin1String("point2d") || type == QLatin1String("point3d");
     const bool interpolates = smooth || (type == QLatin1String("int") && p.choices.isEmpty());
     QDomElement element = prop(doc, propertyManager, p.name, smooth ? 0 : 1, spatial, interpolates);
+    QDomElement fallback = doc.createElement(QStringLiteral("Default"));
+    fallback.setAttribute(QStringLiteral("V"), 4);
+    writeValue(doc, fallback, p, p.defaultValue);
+    element.appendChild(fallback);
     QDomElement stat = holder(doc, element);
     writeValue(doc, stat, p, value);
     const auto curve = effect.animation.constFind(index);
@@ -3692,7 +3696,8 @@ static QDomDocument projectDocument(const QString& filePath,
             const bool gradeLayer = layer.kind == composition::LayerKind::Grade;
             wrapper.setAttribute(QStringLiteral("Version"), text ? 13 : modelLayer ? 9 : gradeLayer ? 1
                                  : layer.kind == composition::LayerKind::Light ? 4
-                                 : layer.kind == composition::LayerKind::Camera ? 5 : 17);
+                                 : layer.kind == composition::LayerKind::Camera ? 5
+                                 : layer.kind == composition::LayerKind::Point ? 2 : 17);
             if (modelLayer || gradeLayer) {
                 addText(doc, wrapper, QStringLiteral("Width"), QString::number(shot.width()));
                 addText(doc, wrapper, QStringLiteral("Height"), QString::number(shot.height()));
@@ -3707,6 +3712,7 @@ static QDomDocument projectDocument(const QString& filePath,
             if (layer.kind == composition::LayerKind::Camera) {
                 // CameraLayer's own elements: depth of field, clipping, film.
                 addText(doc, wrapper, QStringLiteral("Dimensions"), QStringLiteral("1"));
+                addText(doc, wrapper, QStringLiteral("FocusDistanceLayer"), nativefx::kZeroId);
                 addText(doc, wrapper, QStringLiteral("HasDoF"), layer.camera.depthOfField ? QStringLiteral("1") : QStringLiteral("0"));
                 addText(doc, wrapper, QStringLiteral("NearClip"), QString::number(layer.camera.nearClip, 'g', 9));
                 addText(doc, wrapper, QStringLiteral("FarClip"), QString::number(layer.camera.farClip, 'g', 9));
@@ -3925,7 +3931,7 @@ static QDomDocument projectDocument(const QString& filePath,
             }
             if (text || layer.kind == composition::LayerKind::Media
                 || layer.kind == composition::LayerKind::Plane
-                || layer.kind == composition::LayerKind::Grade) {
+                || layer.kind == composition::LayerKind::Grade || layer.kind == composition::LayerKind::Point) {
                 addText(doc, wrapper, QStringLiteral("Dimensions"),
                         layer.dimension == composition::LayerDimension::ThreeD ? QStringLiteral("1")
                                                                                : QStringLiteral("0"));
@@ -3999,7 +4005,7 @@ static QDomDocument projectDocument(const QString& filePath,
                                              shot.id().value(), layerSize, shotFps);
                 }
             }
-            if (layer.kind == composition::LayerKind::Media)
+            if (element == QLatin1String("AssetLayer"))
                 addText(doc, wrapper, QStringLiteral("WaveformIsVisible"), layer.showWaveform ? QStringLiteral("1") : QStringLiteral("0"));
             wrapper.appendChild(effectsList);
             if (text || !geometryList.firstChildElement().isNull()) wrapper.appendChild(geometryList);
@@ -4162,15 +4168,22 @@ static QDomDocument projectDocument(const QString& filePath,
                 appendColorProp(doc, pmEl, QStringLiteral("matEmissiveColor"), surface.emissive, surface.emissiveCurve,
                                 shotFps);
             }
-            if (layer.kind == composition::LayerKind::Media) {
+            if (element == QLatin1String("AssetLayer")) {
                 appendScalarProp(doc, pmEl, QStringLiteral("audioLevel"), layer.transform.audioLevel,
                                  layer.transform.audioLevelCurve, shotFps);
                 if (!layer.clips.isEmpty()) {
                     // LayerBase "speed", a <db> in the reference (Type 1).
                     QDomElement speed = doc.createElement(QStringLiteral("Prop"));
                     speed.setAttribute(QStringLiteral("Type"), 1);
+                    speed.setAttribute(QStringLiteral("CanInterpT"), 0);
+                    speed.setAttribute(QStringLiteral("Spatial"), 0);
                     addText(doc, speed, QStringLiteral("Name"), QStringLiteral("speed"));
+                    QDomElement fallback = doc.createElement(QStringLiteral("Default"));
+                    fallback.setAttribute(QStringLiteral("V"), 4);
+                    addText(doc, fallback, QStringLiteral("db"), QStringLiteral("1"));
+                    speed.appendChild(fallback);
                     QDomElement holder = doc.createElement(QStringLiteral("Static"));
+                    holder.setAttribute(QStringLiteral("V"), 4);
                     addText(doc, holder, QStringLiteral("db"),
                             QString::number(layer.clips.first().speed, 'g', 10));
                     speed.appendChild(holder);
@@ -4178,14 +4191,54 @@ static QDomDocument projectDocument(const QString& filePath,
                 }
             }
 
+            if (layer.kind != composition::LayerKind::Camera && layer.kind != composition::LayerKind::Light) {
+                const bool linked = qFuzzyCompare(t.scalePercent.x(), t.scalePercent.y())
+                                    && t.scaleXCurve.isEmpty() && t.scaleYCurve.isEmpty();
+                appendBoolProp(doc, pmEl, QStringLiteral("scaleLinked"), linked);
+            }
+            addText(doc, named, QStringLiteral("Label"), QStringLiteral("-1"));
             named.appendChild(behaviorList);
             named.appendChild(pmEl);
 
             wrapper.appendChild(named);
+            if (text || gradeLayer || modelLayer || element == QLatin1String("AssetLayer"))
+                wrapper.appendChild(doc.createElement(QStringLiteral("Masks")));
+            if (element == QLatin1String("AssetLayer")) {
+                const auto asset = media.assetById(clip.mediaId);
+                const bool plane = layer.kind == composition::LayerKind::Plane;
+                const bool nested = clip.nestedComposition || clip.nestedCompositionId.isValid();
+                const bool audio = asset.kind() == media::MediaKind::Audio
+                                   || !asset.fileStreams().audio.isEmpty();
+                const bool video = plane || nested || (asset.isValid() && asset.kind() != media::MediaKind::Audio);
+                const QString hasAudio = audio ? QStringLiteral("1") : QStringLiteral("0");
+                const QString hasVideo = video ? QStringLiteral("1") : QStringLiteral("0");
+                addText(doc, wrapper, QStringLiteral("AssetHasAudio"), hasAudio);
+                addText(doc, wrapper, QStringLiteral("AssetHadAudio"), hasAudio);
+                addText(doc, wrapper, QStringLiteral("AssetHasVideo"), hasVideo);
+                addText(doc, wrapper, QStringLiteral("AssetHadVideo"), hasVideo);
+                addText(doc, wrapper, QStringLiteral("AssetType"), QString::number(
+                    nested ? 3 : plane ? 2 : asset.kind() == media::MediaKind::Image ? 1 : 0));
+                addText(doc, wrapper, QStringLiteral("PromoteLights"), QStringLiteral("0"));
+                addText(doc, wrapper, QStringLiteral("IncludeInDepthMap"), QStringLiteral("1"));
+                addText(doc, wrapper, QStringLiteral("UseProxyMedia"), QStringLiteral("1"));
+                wrapper.appendChild(doc.createElement(QStringLiteral("Trackers")));
+            }
             layers.appendChild(wrapper);
         }
 
         comp.appendChild(viewerStateElement(doc, shot.viewerSetup()));
+        comp.appendChild(doc.createElement(QStringLiteral("Instances")));
+        addText(doc, comp, QStringLiteral("ParentFolderID"), nativefx::kZeroId);
+        addText(doc, comp, QStringLiteral("IsHidden"), QStringLiteral("0"));
+        addText(doc, comp, QStringLiteral("TimelineZoom"), QStringLiteral("0"));
+        addText(doc, comp, QStringLiteral("SplitterPosition"), QStringLiteral("440"));
+        addText(doc, comp, QStringLiteral("TimelineTimeFormat"), QStringLiteral("1000"));
+        addText(doc, comp, QStringLiteral("TimelineSnapMode"), QStringLiteral("1000"));
+        QDomElement shotTemplate = doc.createElement(QStringLiteral("CompositionTemplate"));
+        shotTemplate.setAttribute(QStringLiteral("Version"), 1);
+        addText(doc, shotTemplate, QStringLiteral("IsEditable"), QStringLiteral("1"));
+        comp.appendChild(shotTemplate);
+        addText(doc, comp, QStringLiteral("TemplateParent"), nativefx::kZeroId);
         return comp;
     };
 
@@ -4326,6 +4379,27 @@ static QDomDocument projectDocument(const QString& filePath,
         assets.appendChild(m);
     }
 
+    QHash<QString, QDomElement> instancesByAsset;
+    for (auto asset = assets.firstChildElement(); !asset.isNull(); asset = asset.nextSiblingElement()) {
+        const auto instances = asset.firstChildElement(QStringLiteral("Instances"));
+        if (!instances.isNull()) instancesByAsset.insert(elemText(asset, QStringLiteral("ID")), instances);
+    }
+    for (auto shot = assets.firstChildElement(QStringLiteral("CompositionAsset")); !shot.isNull();
+         shot = shot.nextSiblingElement(QStringLiteral("CompositionAsset"))) {
+        const auto layers = shot.firstChildElement(QStringLiteral("Layers"));
+        for (auto layer = layers.firstChildElement(QStringLiteral("AssetLayer")); !layer.isNull();
+             layer = layer.nextSiblingElement(QStringLiteral("AssetLayer"))) {
+            auto instances = instancesByAsset.value(elemText(layer, QStringLiteral("AssetID")));
+            if (instances.isNull()) continue;
+            const auto base = layer.firstChildElement(QStringLiteral("LayerBase"));
+            QDomElement instance = doc.createElement(QStringLiteral("Instance"));
+            instance.setAttribute(QStringLiteral("ID"), elemText(base, QStringLiteral("ID")));
+            instance.setAttribute(QStringLiteral("CompID"), elemText(shot, QStringLiteral("ID")));
+            instance.setAttribute(QStringLiteral("Type"), 2);
+            instances.appendChild(instance);
+        }
+    }
+
     // ---- EditorSequence ----
     {
         const composition::EditorSequence& seq = composition.editorSequence();
@@ -4390,7 +4464,7 @@ static QDomDocument projectDocument(const QString& filePath,
                 seq.useAdaptiveSamples ? QStringLiteral("1") : QStringLiteral("0"));
         editorSeq.appendChild(renderSettings);
 
-        const auto writeTrack = [&doc](const composition::SequenceTrack& t, int trkVersion) {
+        const auto writeTrack = [&doc, seqFps](const composition::SequenceTrack& t, int trkVersion) {
             QDomElement el = doc.createElement(QStringLiteral("AudioTrack"));
             el.setAttribute(QStringLiteral("Version"), QStringLiteral("%1").arg(trkVersion));
             addText(doc, el, QStringLiteral("ID"),
@@ -4403,22 +4477,8 @@ static QDomDocument projectDocument(const QString& filePath,
             addText(doc, el, QStringLiteral("Locked"), t.locked ? QStringLiteral("1") : QStringLiteral("0"));
             QDomElement pmEl = doc.createElement(QStringLiteral("PropertyManager"));
             pmEl.setAttribute(QStringLiteral("Version"), QStringLiteral("7"));
-            QDomElement p1 = doc.createElement(QStringLiteral("Prop"));
-            addText(doc, p1, QStringLiteral("Name"), QStringLiteral("audioLevel"));
-            QDomElement d1 = doc.createElement(QStringLiteral("Default"));
-            QDomElement fl1 = doc.createElement(QStringLiteral("fl"));
-            fl1.appendChild(doc.createTextNode(QString::number(t.audioLevel, 'f', 3)));
-            d1.appendChild(fl1);
-            p1.appendChild(d1);
-            pmEl.appendChild(p1);
-            QDomElement p2 = doc.createElement(QStringLiteral("Prop"));
-            addText(doc, p2, QStringLiteral("Name"), QStringLiteral("stereoBalance"));
-            QDomElement d2 = doc.createElement(QStringLiteral("Default"));
-            QDomElement fl2 = doc.createElement(QStringLiteral("fl"));
-            fl2.appendChild(doc.createTextNode(QString::number(t.stereoBalance, 'f', 3)));
-            d2.appendChild(fl2);
-            p2.appendChild(d2);
-            pmEl.appendChild(p2);
+            appendScalarProp(doc, pmEl, QStringLiteral("audioLevel"), t.audioLevel, {}, seqFps);
+            appendScalarProp(doc, pmEl, QStringLiteral("stereoBalance"), t.stereoBalance, {}, seqFps);
             el.appendChild(pmEl);
             QDomElement objects = doc.createElement(QStringLiteral("Objects"));
             el.appendChild(objects);
@@ -4455,9 +4515,30 @@ static QDomDocument projectDocument(const QString& filePath,
         }
         audioMaster.appendChild(writeTrack(master, 3));
         editorSeq.appendChild(audioMaster);
+        editorSeq.appendChild(viewerStateElement(doc, {}));
 
         project.appendChild(editorSeq);
     }
+
+    QDomElement bin = doc.createElement(QStringLiteral("BinFolder"));
+    bin.setAttribute(QStringLiteral("Version"), 0);
+    addText(doc, bin, QStringLiteral("ID"),
+            QUuid::createUuidV5(QUuid(composition.id().value()), QStringLiteral("Root")).toString(QUuid::WithoutBraces));
+    addText(doc, bin, QStringLiteral("IsExpanded"), QStringLiteral("0"));
+    addText(doc, bin, QStringLiteral("Name"), QStringLiteral("Root"));
+    addText(doc, bin, QStringLiteral("ParentFolderID"), nativefx::kZeroId);
+    QDomElement binAssets = doc.createElement(QStringLiteral("Assets"));
+    for (auto asset = assets.firstChildElement(); !asset.isNull(); asset = asset.nextSiblingElement())
+        addText(doc, binAssets, QStringLiteral("ID"), elemText(asset, QStringLiteral("ID")));
+    bin.appendChild(binAssets);
+    bin.appendChild(doc.createElement(QStringLiteral("SubFolders")));
+    project.appendChild(bin);
+    QDomElement metadata = doc.createElement(QStringLiteral("Metadata"));
+    metadata.setAttribute(QStringLiteral("Version"), 0);
+    for (const auto& tag : {"bool", "int32_t", "float", "FXID", "wstring"})
+        metadata.appendChild(doc.createElement(QString::fromLatin1(tag)));
+    project.appendChild(metadata);
+    project.appendChild(doc.createElement(QStringLiteral("Effects")));
 
     // <OpenCompositeShots>, as the reference writes it (FUN_140209440): the
     // Editor tabs by id and name, and the timeline in front.

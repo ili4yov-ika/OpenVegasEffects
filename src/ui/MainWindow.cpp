@@ -3232,6 +3232,7 @@ void MainWindow::importFilesAt(const QStringList& files, int above, double secon
     // import decides between sequence videos and individual images.
     QHash<QString, QStringList> sequenceOf;
     for (const QString& file : files) {
+        if (media::isPsdFile(file)) continue;
         const QStringList run = media::findImageSequence(file);
         if (run.size() > 1) sequenceOf.insert(file, run);
     }
@@ -3259,17 +3260,27 @@ void MainWindow::importFilesAt(const QStringList& files, int above, double secon
     for (const QString& file : files)
         if (hasLayers(file)) layeredFiles.insert(file);
     std::optional<LayeredImport> modeForAll;
+    std::optional<LayeredImport> psdModeForAll;
     const auto askLayeredImport = [&](const QString& file) -> std::optional<LayeredImport> {
-        if (modeForAll) return modeForAll;
+        const bool photoshop = media::isPsdFile(file);
+        auto& savedMode = photoshop ? psdModeForAll : modeForAll;
+        if (savedMode) return savedMode;
         QMessageBox box(QMessageBox::Question, tr("Import Layered Image"),
                         tr("How should \"%1\" be imported?").arg(QFileInfo(file).fileName()),
                         QMessageBox::NoButton, this);
-        box.setInformativeText(tr("As one composite shot, its layers come in as a shot of their own, "
-                                  "placed as one layer. As separate layers, they go straight onto the "
-                                  "shot in front. As one image, the document is flattened."));
-        QPushButton* shot = box.addButton(tr("As One Composite Shot"), QMessageBox::AcceptRole);
-        QPushButton* layers = box.addButton(tr("As Separate Layers"), QMessageBox::AcceptRole);
-        QPushButton* flat = box.addButton(tr("As One Image"), QMessageBox::AcceptRole);
+        if (photoshop) {
+            box.setInformativeText(tr("PNG files are saved in a folder next to the Photoshop document. "
+                                      "Extracting layers keeps them editable and omits Photoshop effects."));
+        } else {
+            box.setInformativeText(tr("As one composite shot, its layers come in as a shot of their own, "
+                                      "placed as one layer. As separate layers, they go straight onto the "
+                                      "shot in front. As one image, the document is flattened."));
+        }
+        QPushButton* shot = box.addButton(photoshop ? tr("Extract All Layers") : tr("As One Composite Shot"),
+                                          QMessageBox::AcceptRole);
+        QPushButton* layers = photoshop ? nullptr : box.addButton(tr("As Separate Layers"), QMessageBox::AcceptRole);
+        QPushButton* flat = box.addButton(photoshop ? tr("Convert to PNG") : tr("As One Image"),
+                                          QMessageBox::AcceptRole);
         box.addButton(QMessageBox::Cancel);
         box.setDefaultButton(shot);
         if (layeredFiles.size() > 1)
@@ -3277,14 +3288,14 @@ void MainWindow::importFilesAt(const QStringList& files, int above, double secon
         box.exec();
         std::optional<LayeredImport> kind;
         if (box.clickedButton() == shot) kind = LayeredImport::CompositeShot;
-        else if (box.clickedButton() == layers) kind = LayeredImport::Layers;
+        else if (layers && box.clickedButton() == layers) kind = LayeredImport::Layers;
         else if (box.clickedButton() == flat) kind = LayeredImport::FlattenedImage;
-        if (kind && box.checkBox() && box.checkBox()->isChecked()) modeForAll = kind;
+        if (kind && box.checkBox() && box.checkBox()->isChecked()) savedMode = kind;
         return kind;
     };
     const double sequenceRate = m_composition->fpsDenominator() > 0
         ? double(m_composition->fpsNumerator()) / m_composition->fpsDenominator() : 30.0;
-    for (const QString& file : files) {
+    for (QString file : files) {
         // Use the same time on successive layers for a multi-file drop.
         if (onTimeline) cursor = seconds;
         if (asSequences && sequenceOf.contains(file)) {
@@ -3337,11 +3348,21 @@ void MainWindow::importFilesAt(const QStringList& files, int above, double secon
             const auto kind = askLayeredImport(file);
             if (!kind) continue;                                  // cancelled
             const int layerCount = m_composition->layers().size();
-            if (*kind != LayeredImport::FlattenedImage
-                && importImageLayers(file, cursor, &layeredNotes, *kind, above)) {
-                if (onTimeline) above += m_composition->layers().size() - layerCount;
-                ++imported;
-                continue;
+            if (*kind != LayeredImport::FlattenedImage) {
+                if (importImageLayers(file, cursor, &layeredNotes, *kind, above)) {
+                    if (onTimeline) above += m_composition->layers().size() - layerCount;
+                    ++imported;
+                    continue;
+                }
+                if (media::isPsdFile(file)) continue;
+            } else if (media::isPsdFile(file)) {
+                QString error;
+                const QString png = project::convertPsdToPng(file, &error);
+                if (png.isEmpty()) {
+                    layeredNotes.append(error);
+                    continue;
+                }
+                file = png;
             }
             // Flattened: an image like any other, below.
         }
@@ -3400,6 +3421,7 @@ bool MainWindow::importImageLayers(const QString& file, double& cursor, QStringL
     options.fpsDenominator = qMax(1, m_composition->fpsDenominator());
     options.durationSeconds = app::Settings::compositeShotDefaultDurationSeconds();
     options.audioSampleRate = m_composition->audioSampleRate();
+    options.extractPngLayers = media::isPsdFile(file);
     // A Camera Raw look is fitted to the embedded document as this renderer
     // draws it.
     const std::shared_ptr<media::MediaManager> media = m_mediaManager;
@@ -3413,8 +3435,10 @@ bool MainWindow::importImageLayers(const QString& file, double& cursor, QStringL
     const project::PsdImportResult result = media::isPsdFile(file)
         ? project::importPsdComposition(file, *m_mediaManager, specOf, options)
         : project::importLayeredImageComposition(file, *m_mediaManager, options);
-    if (!result.error.isEmpty())
+    if (!result.error.isEmpty()) {
         OV_LOG_WARN(QStringLiteral("Layered image import failed for %1: %2").arg(file, result.error));
+        notes->append(result.error);
+    }
     if (!result.shot || result.layerCount == 0) return false;
     const std::shared_ptr<composition::Composition> shot = result.shot;
     // Names of their own among the project's shots: the documents embedded
