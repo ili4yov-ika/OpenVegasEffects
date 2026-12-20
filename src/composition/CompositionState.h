@@ -12,17 +12,19 @@ inline void writeCurve(QDataStream& stream, const KeyFrameList& curve)
                << k.incomingInfluence << k.outgoingInfluence << k.handlesLocked;
     }
 }
-inline QByteArray layerState(const QVector<Layer>& layers)
+inline QByteArray layerState(const QVector<Layer>& layers, bool forRender = false)
 {
     QByteArray bytes;
     QDataStream s(&bytes, QIODevice::WriteOnly);
     s << layers.size();
     for (const auto& layer : layers) {
-        s << layer.id.value() << layer.parentLayerId.value()
+        s << layer.id.value() << layer.parentLayerId.value() << layer.layerGroup << layer.adjustmentTarget.value()
           << layer.name << int(layer.kind) << layer.zIndex << layer.visible << layer.locked << layer.muted << layer.motionBlur << layer.labelColor
           << layer.blendMode << layer.opacity << int(layer.dimension) << layer.camera.zoom
           << layer.camera.focusDistance << layer.camera.aperture << layer.camera.blur
           << layer.camera.depthOfField << layer.camera.nearClip << layer.camera.farClip;
+        // The waveform is undoable editor state, never part of a rendered pixel.
+        if (!forRender) s << layer.showWaveform;
         writeCurve(s, layer.camera.zoomCurve);
         writeCurve(s, layer.camera.focusDistanceCurve);
         writeCurve(s, layer.camera.apertureCurve);
@@ -70,7 +72,7 @@ inline QByteArray layerState(const QVector<Layer>& layers)
         s << layer.masks.size();
         for (const auto& mask : layer.masks)
             s << mask.id.value() << mask.name << int(mask.shape) << mask.bounds
-              << mask.points << mask.enabled << mask.inverted << mask.opacity << mask.feather << mask.expansion;
+              << mask.points << mask.curvedPoints << mask.enabled << mask.inverted << mask.opacity << mask.feather << mask.expansion;
         s << layer.motionTracks.size();
         for (const auto& track : layer.motionTracks) {
             s << track.id.value() << track.name << track.enabled << track.point
@@ -90,7 +92,7 @@ inline QByteArray layerState(const QVector<Layer>& layers)
                         if (auto* curve = node.transform.curve(p, axis)) writeCurve(s, *curve);
                     }
                 }
-                s << node.transform.anchorPoint << node.transform.anchorPointZ;
+                s << node.transform.anchorPoint << node.transform.anchorPointZ << node.anchorOrientation;
             }
         }
         if (!layer.materialOverrides.isEmpty()) {

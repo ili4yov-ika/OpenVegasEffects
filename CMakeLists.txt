@@ -46,6 +46,7 @@ find_package(Qt6 6.8 REQUIRED COMPONENTS
     Sql
     Svg
     Xml)
+include(cmake/LayeredImages.cmake)
 
 # OpenEXR gives the Export panel a working ".exr" preset (Qt ships no EXR image
 # plugin). The reference bundles the OpenEXR 3.1 family and has an
@@ -249,6 +250,8 @@ add_executable(OpenVegasEffects WIN32
     src/media/MediaAsset.cpp
     src/media/PsdDocument.h
     src/media/PsdDocument.cpp
+    src/media/LayeredImage.h
+    src/media/LayeredImage.cpp
     src/media/AudioCapture.h
     src/media/AudioPlayer.h
     src/media/AudioFormat.h
@@ -522,7 +525,8 @@ target_link_libraries(OpenVegasEffects PRIVATE
     Qt6::OpenGL
     Qt6::Sql
     Qt6::Svg
-    Qt6::Xml)
+    Qt6::Xml
+    ${OPENVEGAS_ZLIB})
 
 include(cmake/Vulkan.cmake)
 openvegas_enable_vulkan(OpenVegasEffects)

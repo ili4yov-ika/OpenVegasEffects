@@ -54,6 +54,7 @@ constexpr int kModelAnimationPropertyRole = Qt::UserRole + 9;
 // A row of a light's, a camera lens's or a Material's property that
 // animates: the reference's name of it (composition::keyedLayerProperty).
 constexpr int kLayerPropertyRole = Qt::UserRole + 10;
+constexpr int kMaskIdRole = Qt::UserRole + 82;
 // The keyed properties of a model animation instance, as its rows show them.
 enum class ModelAnimationProperty { Strength = 0, Playback = 1 };
 
@@ -160,6 +161,9 @@ inline composition::KeyFrameList* laneCurve(composition::Layer& layer, const Tim
 // Height of the time ruler across the top of the track canvas. The value
 // graph draws the same ruler, so both pages of the stack line up on time.
 constexpr int kTimelineRulerHeight = 30;
+constexpr int kTimelineCacheY = kTimelineRulerHeight - 3;
+void paintTimelineCacheLine(QPainter& painter, const QVector<QPair<int, int>>& ranges,
+                            double pixelsPerFrame, int contentOffset);
 
 // Animation curves a lane stands for: one per axis for a Transform row, the
 // single parameter curve for an effect parameter row, and none for a layer or
@@ -185,6 +189,7 @@ enum class EditorTool
     Roll,         // 2012, E
     Stretch,      // 2014, S  - "Rate Stretch Tool"
     TrackSelect,  // 2015, A  - "Track Select Forwards Tool"
+    TrackSelectBackward, // Shift+A
 };
 
 // Renders the timeline ruler + layer tracks (independent of the header bar).
@@ -197,6 +202,7 @@ public:
 
     void setComposition(std::shared_ptr<composition::Composition> comp);
     void setPlayheadPosition(double timeSeconds);
+    void setCachedTimelineRanges(const QVector<QPair<int, int>>& ranges);
     double pixelsPerSecond() const;
     double zoom() const { return m_zoom; }
 
@@ -215,6 +221,7 @@ public:
     void zoomToFit();
 
     double playhead() const { return m_playhead; }
+    void dropMedia(QDropEvent* event, int above, double seconds);
 
     // Lanes come from the layer tree; the canvas draws one strip per visible
     // tree row so an expanded effect pushes the track rows down in step.
@@ -227,6 +234,9 @@ public:
 
     // Scroll offset in content pixels, clamped to the scroll bar's range.
     void setScrollOffset(int contentX);
+    void ensurePlayheadVisible();
+    void setWorkArea(double first, double end);
+    QPair<double, double> workArea() const { return {m_workStart, m_workEnd}; }
 
     // Active editor tool. This is what decides what a drag on a clip means:
     // without it the strip's buttons only lit up, and every tool behaved like
@@ -250,6 +260,7 @@ signals:
     // the same stack and has to follow the track view's time axis exactly, so
     // it listens for this rather than keeping a time axis of its own.
     void viewportChanged();
+    void workAreaChanged(double first, double end);
     void clipSelected(int layerIndex, int clipIndex);
     // Live during a drag: the key has a new frame, but the row structure has
     // not changed, so listeners should only re-render.
@@ -261,6 +272,7 @@ signals:
     // A Media panel row dropped at a composition time, above the layer it
     // was let go over (-1: on top).
     void mediaDropped(const QString& filePath, int layerIndex, double seconds);
+    void filesDropped(const QStringList& paths, int layerIndex, double seconds);
     void compositeShotDropped(const QString& shotId, int layerIndex, double seconds);
     // Make (or remove) the pre-render of a composite-shot clip's shot.
     void shotPreRenderRequested(int layerIndex, int clipIndex, bool make);
@@ -348,7 +360,6 @@ private:
     void layoutScrollbar();
     void syncScrollbar();
     void scrollTo(int value);
-    void ensurePlayheadVisible();
 
     std::shared_ptr<media::MediaManager> m_media;
     media::WaveformCache* m_waveforms = nullptr;
@@ -358,8 +369,13 @@ private:
     int m_transitionEffect = -1;
     std::shared_ptr<composition::Composition> m_comp;
     QVector<TimelineLane> m_lanes;
+    QVector<QPair<int, int>> m_cachedTimelineRanges;
     double m_playhead = 0.0;
     double m_zoom = 1.0;
+    double m_workStart = -1.0, m_workEnd = -1.0;
+    enum class WorkDrag { None, Start, End, Move };
+    WorkDrag m_workDrag = WorkDrag::None;
+    double m_workAnchor = 0.0, m_workLength = 0.0;
     int m_hOffset = 0;
     int m_selLayer = -1;
     int m_selClip = -1;
@@ -367,6 +383,12 @@ private:
     // been dragged to so far (-1 when nothing is being dragged).
     int m_dragLane = -1;
     int m_dragFrame = -1;
+    int m_keyOrigin = -1;
+    bool m_copyKeys = false, m_stretchKeys = false;
+    TimelineLane m_keyLane;
+    QVector<int> m_selectedFrames, m_originalFrames;
+    QVector<composition::KeyFrameList> m_originalCurves;
+    bool selectedKey(const TimelineLane& lane, int frame) const;
 
     EditorTool m_tool = EditorTool::Select;
     bool m_snap = true;
@@ -427,6 +449,7 @@ public:
     // Where a drop at viewport position `pos` puts dragged layers: the index
     // of the layer they go before (the layer count: after the last one).
     int layerDropRow(const QPoint& pos) const;
+    QTreeWidgetItem* layerItem(int layerIndex) const;
 
 signals:
     void layoutShifted();
@@ -435,8 +458,12 @@ signals:
     void decorationClicked(QTreeWidgetItem* item);
     // A drag of layer rows ended: the layers at `rows` go before `dropRow`.
     void layerRowsDropped(const QVector<int>& rows, int dropRow);
+    void mediaDropRequested(QDropEvent* event, int above);
 
 protected:
+    void dragEnterEvent(QDragEnterEvent* event) override;
+    void dragMoveEvent(QDragMoveEvent* event) override;
+    void dropEvent(QDropEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;
     void mouseReleaseEvent(QMouseEvent* event) override;
@@ -455,12 +482,11 @@ protected:
     }
 
 private:
-    // The layers the drag carries: the selected top-level rows when the
-    // pressed one is selected, else the pressed one alone.
+    // Dragging a folder carries its subtracks as one block.
     QVector<int> draggedLayerRows() const;
     void endLayerDrag();
 
-    int m_pressedLayer = -1;      // top-level row pressed, -1 when none
+    int m_pressedLayer = -1;      // composition index, -1 when none
     QPoint m_pressPos;
     bool m_draggingLayers = false;
     int m_dropRow = -1;           // where the drag would put the layers
@@ -472,7 +498,9 @@ class TimelineWidget : public QDockWidget
 
 public:
     explicit TimelineWidget(QWidget* parent = nullptr);
+    ~TimelineWidget() override;
 
+    void collapseLayerRows();
     void setComposition(std::shared_ptr<composition::Composition> comp);
     void setCompositionTabs(const QStringList& names, int currentIndex);
     // Start and open compositions occupy one footer strip in the reference.
@@ -510,6 +538,7 @@ public:
     void setSnapEnabled(bool enabled);
 
     void setPlayheadPosition(double timeSeconds);
+    void setCachedTimelineRanges(const QVector<QPair<int, int>>& ranges);
     double playhead() const;
     void setZoom(double factor);
     double zoom() const;
@@ -527,6 +556,9 @@ public slots:
     void goToPreviousKeyFrame();
     void goToNextKeyFrame();
     void toggleSelectedKeyFrame();
+    void setWorkArea(double first, double end);
+    void jumpToEdit(bool forward);
+    void setWorkAreaToContent();
 
     // Rebuilds the lane tree after something outside the timeline changed the
     // animation - the Controls panel arming a parameter, for instance. A plain
@@ -547,6 +579,8 @@ public slots:
     // The row's 2D/3D toggle. Going 3D in a shot without a camera first asks
     // to add one (CameraRule); Cancel leaves the layer as it was.
     void setLayerDimension(int layerIndex, composition::LayerDimension dimension);
+    QString selectedMaskId() const;
+    void setMaskPointType(int layerIndex, const QString& id, const QVector<int>& indices, bool curved);
     void addFreehandMaskToLayer(int layerIndex, const QVector<QPointF>& points);
     void setMotionTrackData(int layerIndex, int trackIndex,
                             const composition::KeyFrameList& xCurve,
@@ -573,6 +607,7 @@ signals:
     // same list from its "Open New Layer Menu" command.
     void newLayerRequested(composition::LayerKind kind);
     void searchFilterChanged(const QString& filter);
+    void workAreaChanged(double first, double end);
     void keyFramesChanged();
     void toolChanged(EditorTool tool);
     void snapChanged(bool enabled);
@@ -587,6 +622,7 @@ signals:
     void compositionTabActivated(int index);
     void compositionTabCloseRequested(int index);
     void mediaDropped(const QString& filePath, int layerIndex, double seconds);
+    void filesDropped(const QStringList& paths, int layerIndex, double seconds);
     // A file's animations were taken into Media (the "+" menu's 3D Model
     // Animation..., as the reference makes a Model3DAnimationAsset of it).
     void modelAnimationImported();
@@ -661,7 +697,7 @@ private:
     void updateTimecodeLabel(double timeSeconds);
     // Rebuilds the layer tree (reference structure: layer -> Tracks / Masks /
     // Effects -> <effect> -> parameters, then Transform and Behaviors).
-    void rebuildTree();
+    void rebuildTree(bool changedShot = false);
     void addEffectRows(QTreeWidgetItem* parent, int layerIndex, int clipIndex, bool behaviors);
     void toggleKeyFrame(QTreeWidgetItem* item);
     // Every keyframe position relevant to the current selection, in frames.
@@ -687,6 +723,10 @@ private:
     std::shared_ptr<media::MediaManager> m_media;
     media::WaveformCache* m_waveforms = nullptr;
     TimelineCanvas* m_canvas = nullptr;
+    static constexpr int kAnimatedRole = Qt::UserRole + 80;
+    static constexpr int kModifiedRole = Qt::UserRole + 81;
+    enum class PropertyFilter { All, Animated, Modified };
+    PropertyFilter m_propertyFilter = PropertyFilter::All;
     QLineEdit* m_timecode = nullptr;
     QLineEdit* m_search = nullptr;
     std::shared_ptr<composition::Composition> m_comp;

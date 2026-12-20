@@ -25,7 +25,7 @@ namespace project {
 // matching effect; layer styles and smart filters (Camera Raw among them)
 // become effects of the layer. A smart object whose source is itself a
 // Photoshop document becomes that document's own shot, split into its
-// layers (locked). Curves, and Camera Raw beyond what converts to effects,
+// editable layers. Curves, and Camera Raw beyond what converts to effects,
 // become look-up tables for the LUT effect. What has no equivalent here is
 // listed in the result's notes.
 
@@ -56,7 +56,7 @@ struct PsdImportResult
     QStringList notes;                                 // what could not be carried over, translated
     QString error;
     // The shots of documents embedded as smart objects' sources, split into
-    // their layers (locked) and used by `shot`'s layers; the project keeps
+    // their editable layers and used by `shot`'s layers; the project keeps
     // them beside it.
     QVector<std::shared_ptr<composition::Composition>> nestedShots;
 };
@@ -66,6 +66,11 @@ struct PsdImportResult
 PsdImportResult importPsdComposition(const QString& path, media::MediaManager& media,
                                      const EffectSpecLookup& specOf, const PsdImportOptions& options);
 
+// Reads an OpenRaster or Inkscape SVG document. Its clips reference layers
+// in the original file, like the Photoshop importer.
+PsdImportResult importLayeredImageComposition(const QString& path, media::MediaManager& media,
+                                              const PsdImportOptions& options);
+
 // The layer blend mode for a Photoshop blend mode key ('mul ', 'scrn', ...);
 // `exact` says whether it composites the same.
 QString psdBlendModeName(const QString& key, bool* exact = nullptr);
@@ -74,7 +79,7 @@ QVector<composition::Effect> psdLayerStyleEffects(const QVariantMap& style, int 
                                                   const QSizeF& layerSize, const EffectSpecLookup& specOf,
                                                   const QString& layerName, QStringList* notes);
 // The effects for a smart object's smart filters; `complete` is false when
-// one of them has no equivalent (the layer then keeps its filtered pixels).
+// one of them has no equivalent. An embedded shot keeps the supported ones.
 QVector<composition::Effect> psdSmartFilterEffects(const QVariantMap& smartObject, const EffectSpecLookup& specOf,
                                                    const QString& layerName, bool* complete, QStringList* notes);
 

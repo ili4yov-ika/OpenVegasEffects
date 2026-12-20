@@ -13,6 +13,7 @@ class QTemporaryDir;
 #include <QPointer>
 #include <QStringList>
 #include <QTimer>
+#include <QElapsedTimer>
 #include <memory>
 #include <functional>
 
@@ -160,6 +161,7 @@ private slots:
     void saveCompositeShotToFile(const QString& shotId);
     // A Media panel row dropped on the timeline: a new layer above
     // `above` (0 is the top) starting at `seconds`.
+    void focusDroppedLayer(int row, double seconds);
     void addDroppedMediaLayer(const QString& filePath, int above, double seconds);
     void addDroppedShotLayer(const QString& shotId, int above, double seconds);
     // Both act on the layer selected in the timeline and go through the undo
@@ -206,10 +208,15 @@ private:
     void storeViewerInComposition();
     void applyViewerFromComposition();
     void wireSignals();
-    void requestRenderFrame();
+    void requestRenderFrame(bool interruptCache = true);
+    void updatePlayheadDisplay(double seconds);
+    void scheduleCacheLineUpdate();
+    QSize previewSize(bool playing) const;
+    void handlePausedMediaState(bool complete);
     // The Viewer's views with a camera of their own (Perspective, Front, ...),
     // each drawn by a renderer of its own at `size`.
     void requestViewFrames(const QSize& size, bool withEffects);
+    void updateViewerMask();
     void beginPlayback();
     void stopPlayback();
     // Picks the composition's first audio clip and hands it to the player.
@@ -234,7 +241,7 @@ private:
     void stepFrameBackward();
     void stepFrameForward();
     void stepFrames(int frames);
-    void shuttle(double speedMultiplier);
+    void shuttle(int direction);
     double frameSeconds() const;
     void applyPresetToSelection(const QString& library, const QString& preset);
     void addMediaClipToTimeline(const QString& filePath, int trimInFrame = -1,
@@ -262,20 +269,22 @@ private:
     // Export panel "Add to Queue": the shot in front, its In/Out or contents.
     void queueContentsForExport(const QString& path);
     void importFiles(const QStringList& files);
+    void importFilesAt(const QStringList& files, int above, double seconds);
+    bool placeModelLayer(const media::MediaAsset& asset, int above, double seconds);
     // A Photoshop document by its layers: a composite shot of them, placed
     // in the open shot as one layer at `cursor` (moved past it). False when
     // the document has no layers to import, which then comes in flattened.
     // How a Photoshop document comes in: its layers as one composite shot
     // nested as a layer (the default), its layers straight onto the shot in
     // front, or one flattened image (as the reference imports it).
-    enum class PhotoshopImport { CompositeShot, Layers, FlattenedImage };
-    bool importPhotoshopLayers(const QString& file, double& cursor, QStringList* notes,
-                               PhotoshopImport kind = PhotoshopImport::CompositeShot);
+    enum class LayeredImport { CompositeShot, Layers, FlattenedImage };
+    bool importImageLayers(const QString& file, double& cursor, QStringList* notes,
+                               LayeredImport kind, int above);
     // Imports a model and puts a 3D layer on the timeline for it. Reached from
     // importFiles(), which is where every route into the project ends up - the
     // Import command, a drop on the Media panel, a drop on the window.
     bool addModelLayer(const QString& path, const model3d::ImportSettings& settings,
-                       const QVector<model3d::Material>& materials = QVector<model3d::Material>());
+                       const QVector<model3d::Material>& materials, int above, double seconds);
     // Opens an undo macro named `text` for layers about to be added; when one
     // of them needs a camera the shot lacks, asks first (CameraRule) and puts
     // the camera in the macro. False on Cancel, with no macro left open;
@@ -305,6 +314,7 @@ private:
     void updateWindowTitle();
     void applyInterfacePreferences();
     void restoreWindowGeometry();
+    bool restoreDockLayout(const QByteArray& state);
     void saveWindowGeometry();
     // Window > Workspaces (reference WorkspacesMenu, FUN_14039e2e0).
     void loadWorkspaces();
@@ -451,9 +461,16 @@ protected:
     media::PreviewDecoder m_previewDecoder;
 
     QTimer m_playbackTimer;
+    QElapsedTimer m_playbackClock;
+    double m_lastAudioPosition = -1.0;
+    double m_audioDrift = 0.0;
+    bool m_idleCaching = false;
+    int m_playbackRate = 1;
+    bool m_shuttling = false;
     QTimer m_audioScrubTimer;
     // Options "Use automatic render cache" after "Automatic cache delay".
     QTimer m_autoRenderCacheTimer;
+    QTimer m_cacheLineTimer;
     bool m_autoRenderCache = false;
     media::ProxyGenerator* m_proxyGenerator = nullptr;
     bool m_previewUsesProxies = false;
@@ -464,6 +481,9 @@ protected:
     QTimer m_autoSaveTimer;
     bool m_playing = false;
     int m_renderedFrameIndex = 0;
+    quint64 m_videoFrameRevision = 0;
+    quint64 m_previewVideoRevision = 0;
+    bool m_waitingForPreviewMedia = false;
     double m_playbackTime = 0.0;
     // Export Contents in progress (render/ExportJob).
     QPointer<render::ExportJob> m_exportJob;

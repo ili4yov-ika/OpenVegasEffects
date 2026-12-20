@@ -6,6 +6,7 @@
 #include <QVector4D>
 #include <QtMath>
 
+#include <algorithm>
 #include <cmath>
 
 #include "composition/Composition.h"
@@ -138,6 +139,9 @@ bool SceneObjectOverlay::isActive() const
     if (m_dragging) return true;
     const Scene scene = m_scene ? m_scene() : Scene();
     if (!scene.composition) return false;
+    if (scene.selectedLayer >= 0 && scene.selectedLayer < scene.composition->layers().size()
+        && scene.composition->layers().at(scene.selectedLayer).dimension == composition::LayerDimension::ThreeD)
+        return true;
     for (const composition::Layer& layer : scene.composition->layers())
         if (layer.visible && isSceneObject(layer)) return true;
     return false;
@@ -168,7 +172,33 @@ SceneObjectOverlay::Drawing SceneObjectOverlay::drawing(int view) const
     const QVector<composition::Layer>& layers = scene.composition->layers();
     for (int i = 0; i < layers.size(); ++i) {
         const composition::Layer& layer = layers.at(i);
-        if (!layer.visible || !isSceneObject(layer)) continue;
+        if (!layer.visible || layer.layerGroup) continue;
+        if (!isSceneObject(layer)) {
+            if (i != scene.selectedLayer || layer.locked
+                || layer.dimension != composition::LayerDimension::ThreeD) continue;
+            const double fps = double(scene.composition->fpsNumerator()) / qMax(1, scene.composition->fpsDenominator());
+            if (!composition::layerSpanCovers(layer, frame, fps)) continue;
+            if (!layer.clips.isEmpty() && std::none_of(layer.clips.cbegin(), layer.clips.cend(),
+                [&](const auto& clip) { return frame >= qRound(clip.startSeconds * fps)
+                                            && frame < qRound(clip.endSeconds() * fps); })) continue;
+            const auto parent = render::layerParentMatrixAt(scene.composition, layer, frame);
+            const auto origin = parent.map(positionOf(layer.transform, frame));
+            QPointF centre;
+            if (!projector.point(origin, &centre)) continue;
+            // Keep the handle size in screen pixels. Derive each drag
+            // direction in the selected view and in the parent's basis.
+            const auto clip = projector.viewProjection * QVector4D(origin, 1);
+            for (int axis = 0; axis < 3; ++axis) {
+                QVector3D unit;
+                unit[axis] = 1;
+                const auto direction = projector.viewProjection * QVector4D(parent.mapVector(unit), 0);
+                const auto slope = (direction - clip * (direction.w() / clip.w())) / clip.w();
+                QPointF projection(slope.x() * canvas.width() / 2., -slope.y() * canvas.height() / 2.);
+                if (QPointF::dotProduct(projection, projection) < 1e-6) projection = {};
+                result.handles.append({i, centre, false, false, axis, projection});
+            }
+            continue;
+        }
         const composition::LayerTransform& t = layer.transform;
         // Where it stands in the scene, under its parent.
         const QMatrix4x4 parent = render::layerParentMatrixAt(scene.composition, layer, frame);
@@ -236,6 +266,22 @@ SceneObjectOverlay::Drawing SceneObjectOverlay::drawing(int view) const
     return result;
 }
 
+// The axis facing the viewer is shown end-on. Keep its dot clear of
+// both arrows, including the downward Z arrow in the Top view.
+static QPointF depthHandleOffset(const SceneObjectOverlay::Drawing& drawing)
+{
+    for (QPointF offset : {QPointF(0, 15), QPointF(0, -15), QPointF(-15, 0), QPointF(15, 0)}) {
+        const bool overlaps = std::any_of(drawing.handles.cbegin(), drawing.handles.cend(),
+            [offset](const auto& handle) {
+                if (handle.axis < 0 || handle.projection.isNull()) return false;
+                return QPointF::dotProduct(offset, handle.projection)
+                    > 10.0 * QLineF({}, handle.projection).length();
+            });
+        if (!overlaps) return offset;
+    }
+    return {0, 15};
+}
+
 std::optional<SceneObjectOverlay::Handle> SceneObjectOverlay::handleAt(int view, const QPointF& canvasPos,
                                                                       double pixelsPerCanvas) const
 {
@@ -243,6 +289,18 @@ std::optional<SceneObjectOverlay::Handle> SceneObjectOverlay::handleAt(int view,
     const double reach = kHandleReach / qMax(1e-6, pixelsPerCanvas);
     // The topmost handle: the last drawn.
     for (int i = shown.handles.size() - 1; i >= 0; --i) {
+        const Handle& handle = shown.handles.at(i);
+        if (handle.axis >= 0) {
+            const QPointF delta = (canvasPos - handle.position) * pixelsPerCanvas;
+            if (handle.projection.isNull()) {
+                if (QLineF(delta, depthHandleOffset(shown)).length() <= 7) return handle;
+            } else {
+                const QPointF dir = handle.projection / QLineF({}, handle.projection).length();
+                const double along = QPointF::dotProduct(delta, dir);
+                if (along >= 10 && along <= 62 && QLineF(delta, along * dir).length() < 6) return handle;
+            }
+            continue;
+        }
         const QPointF d = shown.handles.at(i).position - canvasPos;
         if (std::abs(d.x()) <= reach && std::abs(d.y()) <= reach) return shown.handles.at(i);
     }
@@ -267,6 +325,33 @@ void SceneObjectOverlay::paint(QPainter& painter, const ViewerMapping& mapping)
         painter.drawLine(mapping.toWidget(line.p1()), mapping.toWidget(line.p2()));
     painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
     for (const Handle& handle : shown.handles) {
+        if (handle.axis >= 0) {
+            const QPointF centre = mapping.toWidget(handle.position);
+            static const QColor colors[] = {QColor(245, 45, 59), QColor(67, 220, 62), QColor(60, 113, 255)};
+            const QColor color = m_dragging && m_dragAxis == handle.axis ? QColor(255, 215, 72) : colors[handle.axis];
+            painter.save();
+            painter.translate(centre);
+            painter.setBrush(color);
+            painter.setPen(QPen(QColor(0, 0, 0, 150), 1.));
+            if (handle.projection.isNull()) {
+                painter.drawEllipse(depthHandleOffset(shown), 5, 5);
+            } else {
+                const QLineF line(QPointF(), handle.projection);
+                painter.rotate(-line.angle());
+                painter.setPen(QPen(QColor(0, 0, 0, 125), 3.5));
+                painter.drawLine(0, 0, 50, 0);
+                painter.setPen(QPen(color, 2.0));
+                painter.drawLine(0, 0, 50, 0);
+                painter.drawPolygon(QPolygonF{QPointF(57, 0), QPointF(45, -5), QPointF(45, 5)});
+            }
+            painter.restore();
+            if (handle.axis == 2) {
+                painter.setPen(QPen(Qt::white, 2));
+                painter.setBrush(QColor(48, 48, 48));
+                painter.drawEllipse(centre, 4, 4);
+            }
+            continue;
+        }
         const QIcon& icon = handleIcon(handle.light, handle.layer == scene.selectedLayer, handle.layer == m_hovered);
         const QPointF centre = mapping.toWidget(handle.position);
         const QRectF box(centre.x() - kHandleSize / 2.0, centre.y() - kHandleSize / 2.0, kHandleSize, kHandleSize);
@@ -295,6 +380,8 @@ bool SceneObjectOverlay::mousePress(ViewerPointerEvent& event)
     m_before = picked.composition->layers().at(layer).transform;
     m_dragParent = render::layerParentMatrixAt(picked.composition, picked.composition->layers().at(layer), picked.frame);
     m_dragTarget = pressed->target;
+    m_dragAxis = pressed->axis;
+    m_axisProjection = pressed->projection;
     const QVector3D grabbed =
         m_dragParent.map(m_dragTarget ? targetOf(m_before, picked.frame) : positionOf(m_before, picked.frame));
     const QVector4D clip = m_viewProjection * QVector4D(grabbed, 1.0f);
@@ -320,6 +407,25 @@ void SceneObjectOverlay::mouseMove(ViewerPointerEvent& event)
     const QVector4D clip = m_viewProjection * QVector4D(start, 1.0f);
     if (clip.w() <= 1e-4f) return;
     const QPointF delta = event.canvasPos - m_pressCanvas;
+    if (m_dragAxis >= 0) {
+        const auto initial = positionOf(m_before, frame);
+        const double offset = m_axisProjection.isNull() ? -delta.y()
+            : QPointF::dotProduct(delta, m_axisProjection) / QPointF::dotProduct(m_axisProjection, m_axisProjection);
+        if (!m_moved && qFuzzyIsNull(offset)) return;
+        if (!m_moved && m_began) m_began();
+        auto& transform = scene.composition->layerRef(m_dragLayer).transform;
+        transform = m_before;
+        const double value = initial[m_dragAxis] + offset;
+        if (m_dragAxis == 0) writeAtFrame(transform.positionXCurve, frame, value, &transform.position.rx());
+        if (m_dragAxis == 1) writeAtFrame(transform.positionYCurve, frame, value, &transform.position.ry());
+        if (m_dragAxis == 2) writeAtFrame(transform.positionZCurve, frame, value, &transform.positionZ);
+        m_moved = true;
+        if (m_changed) m_changed();
+        event.setsCursor = true;
+        event.cursor = Qt::SizeAllCursor;
+        requestRepaint();
+        return;
+    }
     const double ndcX = double(clip.x()) / clip.w() + 2.0 * delta.x() / m_canvas.width();
     const double ndcY = double(clip.y()) / clip.w() - 2.0 * delta.y() / m_canvas.height();
     bool invertible = false;

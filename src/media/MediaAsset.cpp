@@ -9,6 +9,7 @@
 #include <cmath>
 
 #include "composition/Composition.h"
+#include "media/LayeredImage.h"
 #include "media/PsdDocument.h"
 #include "model3d/ModelLoader.h"
 
@@ -38,7 +39,7 @@ const QStringList& imageFileExtensions()
         QStringLiteral("tga"), QStringLiteral("exr"), QStringLiteral("dpx"),
         // Photoshop documents: flattened, or by layers (MainWindow's import
         // and media/PsdDocument).
-        QStringLiteral("psd"), QStringLiteral("psb")};
+        QStringLiteral("psd"), QStringLiteral("psb"), QStringLiteral("ora"), QStringLiteral("svg")};
     return extensions;
 }
 
@@ -92,6 +93,21 @@ void MediaAsset::setFilePath(const QString& path)
     m_fileName = QFileInfo(path).fileName();
     m_streams = {};
 
+    if (isImageLayerPath(path)) {
+        const QFileInfo source(imageLayerSource(path));
+        m_kind = MediaKind::Image;
+        m_streams.videoFormat = source.suffix().toUpper();
+        m_streams.videoCodec = m_streams.videoFormat;
+        if (const auto doc = openLayeredImage(path)) {
+            if (const auto* layer = imageLayerForPath(*doc, path)) {
+                m_frameSize = layer->bounds.size();
+                m_fileName = source.fileName() + QStringLiteral(" - ") + layer->name;
+            }
+        }
+        m_fileHasAlpha = true;
+        m_id = core::Identifier(QStringLiteral("media:") + path);
+        return;
+    }
     // One layer, or a smart object's source, of a Photoshop document.
     if (isPsdMarkerPath(path)) {
         m_kind = MediaKind::Image;
@@ -114,9 +130,9 @@ void MediaAsset::setFilePath(const QString& path)
 
     if (videoExts.contains(suffix)) {
         m_kind = MediaKind::Video;
-    } else if (imageExts.contains(suffix) && isPsdFile(path)) {
+    } else if (isPsdFile(path) || isLayeredImageFile(path)) {
         m_kind = MediaKind::Image;
-        m_streams.videoFormat = QStringLiteral("PSD");
+        m_streams.videoFormat = suffix.toUpper();
         m_streams.videoCodec = m_streams.videoFormat;
         const QSize size = stillImageSize(path);
         if (size.isValid() && !size.isEmpty()) m_frameSize = size;
@@ -358,6 +374,7 @@ QString MediaAsset::sourcePath() const
     if (m_kind == MediaKind::Model3DAnimation && m_filePath.endsWith(QLatin1String(kModelAnimationMarker)))
         return m_filePath.chopped(int(qstrlen(kModelAnimationMarker)));
     if (isPsdMarkerPath(m_filePath)) return psdFileOfPath(m_filePath);
+    if (isImageLayerPath(m_filePath)) return imageLayerSource(m_filePath);
     return isImageSequence() ? m_sequenceFiles.first() : m_filePath;
 }
 

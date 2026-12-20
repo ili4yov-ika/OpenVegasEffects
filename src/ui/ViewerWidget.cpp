@@ -374,20 +374,33 @@ void ViewerWidget::buildCameraButtons()
     updateCameraButtons();
 }
 
+void ViewerWidget::setSceneToolsVisible(bool visible)
+{
+    if (m_sceneToolsVisible == visible) return;
+    m_sceneToolsVisible = visible;
+    if (!visible && m_tool == ViewerTool::Orbit) setTool(ViewerTool::Select);
+    if (m_layoutButton) m_layoutButton->setVisible(visible);
+    updateCameraButtons();
+}
+
 void ViewerWidget::updateCameraButtons()
 {
+    updateFitScale();
+    const bool scene = m_sceneToolsVisible || viewCount() > 1 || m_viewTypes[0] != 1;
+    if (m_orbitButton) m_orbitButton->setVisible(scene && !isSpherical());
     for (int view = 0; view < int(m_cameraButtons.size()); ++view) {
         QToolButton* button = m_cameraButtons[view];
         if (!button) continue;
-        const bool shown = view < viewCount() && !isSpherical();
+        const bool shown = scene && view < viewCount() && !isSpherical();
         button->setVisible(shown);
         if (!shown) continue;
         button->setText(viewTypeName(m_viewTypes[view]));
         for (QAction* action : button->menu()->actions())
             if (action->isCheckable()) action->setChecked(action->data().toInt() == m_viewTypes[view]);
-        button->adjustSize();
         const QRect area = viewRect(view);
-        button->move(area.right() - button->width() - 8, area.top() + 8);
+        button->setToolTip(button->text());
+        button->setFixedSize(qMin(qMax(0, area.width() - 10), button->fontMetrics().horizontalAdvance(button->text()) + 31), 21);
+        button->move(area.left() + 5, area.top() + 5);
         button->raise();
     }
 }
@@ -585,6 +598,7 @@ void ViewerWidget::setActiveView(int index)
     if (index < 0 || index >= viewCount() || index == m_activeView)
         return;
     m_activeView = index;
+    updateFitScale();
     emit activeViewChanged(m_activeView);
     update();
 }
@@ -824,16 +838,29 @@ void ViewerWidget::setZoomPercent(int percent)
     update();
 }
 
+double ViewerWidget::fitPercent() const
+{
+    const QSize size = m_projectSize.isEmpty() ? m_frame.size() : m_projectSize;
+    if (size.isEmpty()) return 100.;
+    const QRect area = viewRect(m_activeView);
+    return 100. * qMin(double(area.width()) / size.width(), double(area.height()) / size.height());
+}
+
+void ViewerWidget::updateFitScale()
+{
+    if (m_scaleButton) m_scaleButton->setFitPercent(fitPercent());
+}
+
 void ViewerWidget::zoomIn()
 {
-    setZoomPercent((m_zoomPercent < 0) ? 50 : qMin(200, m_zoomPercent + 25));
+    const double current = m_zoomPercent < 0 ? fitPercent() : m_zoomPercent;
+    setZoomPercent(qBound(1, qMax(qRound(current * 1.25), int(current) + 1), 1600));
 }
 
 void ViewerWidget::zoomOut()
 {
-    if (m_zoomPercent < 0)
-        return;
-    setZoomPercent(qMax(12, m_zoomPercent - 25));
+    const double current = m_zoomPercent < 0 ? fitPercent() : m_zoomPercent;
+    setZoomPercent(qMax(1, qRound(current * .8)));
 }
 
 int ViewerWidget::zoomPercent() const
@@ -846,6 +873,7 @@ void ViewerWidget::setProjectSize(const QSize& size)
     if (size.isEmpty() || size == m_projectSize)
         return;
     m_projectSize = size;
+    updateFitScale();
     update();
 }
 
@@ -884,6 +912,7 @@ QString ViewerWidget::formatTimecode(double seconds) const
 
 void ViewerWidget::setTool(ViewerTool tool)
 {
+    if (tool == ViewerTool::Orbit && m_orbitButton && m_orbitButton->isHidden()) return;
     if (m_tool == tool)
         return;
     m_tool = tool;
@@ -932,12 +961,12 @@ QRect ViewerWidget::imageRectForView(int index) const
     if (vp.isEmpty() || m_frame.isNull())
         return QRect();
 
-    const QSize shown = shownFrameSize();
-    double fitScale = qMin(double(vp.width()) / shown.width(),
+    const QSize shown = m_projectSize.isEmpty() ? shownFrameSize() : m_projectSize;
+    const double fitScale = qMin(double(vp.width()) / shown.width(),
                            double(vp.height()) / shown.height());
     const double scale = (m_zoomPercent < 0)
                              ? fitScale
-                             : fitScale * (double(m_zoomPercent) / 100.0);
+                             : (double(m_zoomPercent) / 100.0);
     const QSize scaled(int(shown.width() * scale), int(shown.height() * scale));
     return QRect(QPoint(vp.x() + (vp.width() - scaled.width()) / 2,
                         vp.y() + (vp.height() - scaled.height()) / 2),
@@ -1073,7 +1102,7 @@ void ViewerWidget::buildToolStrip()
 
     // Freehand Mask Tool - the pen.
     auto* penButton = new QToolButton(m_toolStrip);
-    const QIcon penIcon(QStringLiteral(":/icons/mask-add-point.svg"));
+    const QIcon penIcon(QStringLiteral(":/icons/tool-path.svg"));
     if (!penIcon.isNull() && !penIcon.pixmap(QSize(kToolIconExtent, kToolIconExtent)).isNull()) {
         penButton->setIcon(penIcon);
     } else {
@@ -1142,7 +1171,7 @@ void ViewerWidget::buildToolStrip()
 
     // toolButtonVectorPath sits alone at the bottom of the reference strip.
     auto* pathButton = new QToolButton(m_toolStrip);
-    const QIcon pathIcon(QStringLiteral(":/icons/freehand-path.svg"));
+    const QIcon pathIcon(QStringLiteral(":/icons/vector-path.svg"));
     if (!pathIcon.isNull() && !pathIcon.pixmap(QSize(kToolIconExtent, kToolIconExtent)).isNull()) {
         pathButton->setIcon(pathIcon);
     } else {
@@ -1178,6 +1207,11 @@ void ViewerWidget::buildToolStrip()
             padding: 2px;
             min-width: 0;
             min-height: 0;
+        }
+        QWidget#viewer-tool-strip QToolButton::menu-indicator {
+            image: url(:/icons/caret-down.svg);
+            subcontrol-position: bottom right;
+            width: 6px; height: 6px;
         }
         QWidget#viewer-tool-strip QToolButton:hover { background: #3a3a3a; }
         QWidget#viewer-tool-strip QToolButton:checked { background: #12b0ff; }
@@ -1249,6 +1283,7 @@ QWidget* ViewerWidget::createViewOptionsBar(QWidget* parent)
     // same menu under an invented name, "Options"; the name and label now match
     // the original.
     auto* options = new QToolButton(bar);
+    m_layoutButton = options;
     options->setText(tr("View"));
     options->setObjectName(QStringLiteral("toolButtonView"));
     options->setAutoRaise(true);
@@ -1290,6 +1325,7 @@ QWidget* ViewerWidget::createViewOptionsBar(QWidget* parent)
 
     options->setMenu(menu);
     layout->addWidget(options);
+    options->setVisible(m_sceneToolsVisible);
 
     // The reference's own order along the bottom-right of the viewer, by the
     // order its ViewerPlaybackWidget builder names them: toolButtonView (the
@@ -1300,6 +1336,7 @@ QWidget* ViewerWidget::createViewOptionsBar(QWidget* parent)
 
     m_scaleButton = new ViewScaleButton(bar);
     m_scaleButton->setZoomPercent(m_zoomPercent);
+    updateFitScale();
     connect(m_scaleButton, &ViewScaleButton::zoomPercentChanged, this, &ViewerWidget::setZoomPercent);
     connect(this, &ViewerWidget::zoomPercentChanged, m_scaleButton, &ViewScaleButton::setZoomPercent);
     m_scaleButton->setObjectName(QStringLiteral("toolButtonZoom"));
@@ -1395,20 +1432,14 @@ QWidget* ViewerWidget::createOptionsButton(QWidget* parent)
     // three actions its Options menu drives, under the menu labels it uses
     // ("Scale to Fit", not "Zoom to Fit", which is the table's name for it).
     QAction* fit = menu->addAction(tr("Scale to Fit"));
-    fit->setShortcut(QKeySequence(Qt::Key_QuoteLeft));
-    fit->setShortcutContext(Qt::WidgetShortcut);
     connect(fit, &QAction::triggered, this, &ViewerWidget::zoomToFit);
     addAction(fit);
 
     QAction* zoomIn = menu->addAction(tr("Zoom In"));
-    zoomIn->setShortcut(QKeySequence(Qt::Key_Equal));
-    zoomIn->setShortcutContext(Qt::WidgetShortcut);
     connect(zoomIn, &QAction::triggered, this, &ViewerWidget::zoomIn);
     addAction(zoomIn);
 
     QAction* zoomOut = menu->addAction(tr("Zoom Out"));
-    zoomOut->setShortcut(QKeySequence(Qt::Key_Minus));
-    zoomOut->setShortcutContext(Qt::WidgetShortcut);
     connect(zoomOut, &QAction::triggered, this, &ViewerWidget::zoomOut);
     addAction(zoomOut);
 
@@ -1570,10 +1601,14 @@ void ViewerWidget::paintEvent(QPaintEvent* event)
         // A view with a camera of its own shows its own picture, over the 3D
         // backdrop (ShowCheckerboard3D); the others the shot's frame.
         const bool own = viewHasOwnPicture(i);
+        QRect canvas = isSpherical() ? vp : imageRectForView(i);
+        if (!isSpherical() && i == active) canvas.translate(m_panOffset);
+        painter.fillRect(vp, QColor(34, 34, 34));
+        canvas = canvas.intersected(vp);
         if (own ? m_checkerboard3D : m_checkerboard) {
-            paintCheckerboard(painter, QRectF(vp), m_backgroundColor);
+            paintCheckerboard(painter, QRectF(canvas), m_backgroundColor);
         } else {
-            painter.fillRect(vp, m_backgroundColor);
+            painter.fillRect(canvas, m_backgroundColor);
         }
 
         if (own) {
@@ -1639,12 +1674,13 @@ void ViewerWidget::paintEvent(QPaintEvent* event)
         painter.restore();
 
         // Active view border.
-        painter.setPen(QPen(active == i ? kActiveBorder : kInactiveBorder, active == i ? 2 : 1));
+        painter.setPen(count == 1 ? QPen(QColor(86, 102, 110), 1)
+                                  : QPen(active == i ? kActiveBorder : kInactiveBorder, active == i ? 2 : 1));
         painter.setBrush(Qt::NoBrush);
         painter.drawRect(vp.adjusted(1, 1, -1, -1));
 
         // Timecode overlay on the active view (HH:MM:SS:FF).
-        if (i == active && m_hasTimecode) {
+        if (count > 1 && i == active && m_hasTimecode) {
             const QString tc = formatTimecode(m_timecode);
             const QFontMetrics fm = painter.fontMetrics();
             const QRect textRect(vp.topLeft() + QPoint(12, 14),
@@ -1657,9 +1693,22 @@ void ViewerWidget::paintEvent(QPaintEvent* event)
 
     }
 
-    // Rubber-band preview for the rectangle/ellipse tools.
-    if (m_rubberBanding && !m_rubberStart.isNull() && !m_rubberCurrent.isNull()) {
-        const QRect r = QRect(m_rubberStart, m_rubberCurrent).normalized();
+    if (m_tool == ViewerTool::Freehand && !m_maskNodes.isEmpty() && !m_freehandDrawing
+        && !viewHasOwnPicture(m_activeView) && !isSpherical()) {
+        const auto map = mapping(m_activeView);
+        painter.save();
+        painter.setClipRect(map.viewRect);
+        painter.setPen(Qt::black);
+        for (int i = 0; i < m_maskNodes.size(); ++i) {
+            const QPointF point = map.toWidget(m_maskNodes[i]);
+            painter.setBrush(m_selectedNodes.contains(i) ? QColor(18, 176, 255) : QColor(Qt::white));
+            painter.drawRect(QRectF(point - QPointF(3, 3), QSizeF(6, 6)));
+        }
+        painter.restore();
+    }
+    // Rubber-band preview and the final mask share the same constraints.
+    if (m_rubberBanding) {
+        const QRect r = maskDragRect().toRect();
         painter.setPen(QPen(QColor(18, 176, 255), 1, Qt::DashLine));
         painter.setBrush(QColor(18, 176, 255, 40));
         painter.setRenderHint(QPainter::Antialiasing, true);
@@ -1872,6 +1921,26 @@ ViewDrag viewDragFor(Qt::MouseButton button, Qt::KeyboardModifiers modifiers)
     return ViewDrag::None;
 }
 
+void ViewerWidget::setMaskNodes(const QString& maskId, const QVector<QPointF>& points)
+{
+    if (m_maskId == maskId && m_maskNodes == points) return;
+    m_maskId = maskId;
+    m_maskNodes = points;
+    m_selectedNodes.clear();
+    update();
+}
+
+QRectF ViewerWidget::maskDragRect() const
+{
+    QPoint delta = m_rubberCurrent - m_rubberStart;
+    if (m_shapeModifiers & Qt::ShiftModifier) {
+        const int edge = qMax(qAbs(delta.x()), qAbs(delta.y()));
+        delta = QPoint(delta.x() < 0 ? -edge : edge, delta.y() < 0 ? -edge : edge);
+    }
+    const QPoint first = m_shapeModifiers & Qt::AltModifier ? m_rubberStart - delta : m_rubberStart;
+    return QRectF(first, m_rubberStart + delta).normalized();
+}
+
 void ViewerWidget::mousePressEvent(QMouseEvent* event)
 {
     setFocus(Qt::MouseFocusReason);
@@ -1880,8 +1949,10 @@ void ViewerWidget::mousePressEvent(QMouseEvent* event)
     // Alt) move a view's own camera.
     if (event->button() != Qt::LeftButton) {
         const int view = viewAt(event->pos());
-        const ViewDrag drag = view >= 0 && viewHasOwnPicture(view)
-            ? viewDragFor(event->button(), event->modifiers()) : ViewDrag::None;
+        ViewDrag drag = view >= 0 ? viewDragFor(event->button(), event->modifiers()) : ViewDrag::None;
+        if (view < 0 || (!viewHasOwnPicture(view) &&
+            (drag != ViewDrag::Pan || event->button() != Qt::RightButton || isSpherical())))
+            drag = ViewDrag::None;
         if (drag != ViewDrag::None && m_viewDrag == ViewDrag::None) {
             if (view != m_activeView) setActiveView(view);
             m_dragView = view;
@@ -1909,6 +1980,18 @@ void ViewerWidget::mousePressEvent(QMouseEvent* event)
     m_dragView = index;
     m_lastMouse = event->pos();
 
+    if (m_tool == ViewerTool::Freehand && !viewHasOwnPicture(index) && !isSpherical()) {
+        const auto map = mapping(index);
+        for (int i = 0; i < m_maskNodes.size(); ++i) {
+            if ((map.toWidget(m_maskNodes[i]) - event->position()).manhattanLength() > 6) continue;
+            if (!(event->modifiers() & (Qt::ShiftModifier | Qt::ControlModifier))) m_selectedNodes.clear();
+            if (!m_selectedNodes.removeOne(i)) m_selectedNodes.append(i);
+            update();
+            event->accept();
+            return;
+        }
+        m_selectedNodes.clear();
+    }
     // Overlays first: a press on the layer frame or on a plugin's custom UI
     // belongs to them, not to the tool underneath.
     ViewerPointerEvent pointer = pointerEvent(event->position(), index, event->button(),
@@ -1978,6 +2061,7 @@ void ViewerWidget::mousePressEvent(QMouseEvent* event)
     if (isShapeTool(m_tool)) {
         m_rubberStart = event->pos();
         m_rubberCurrent = event->pos();
+        m_shapeModifiers = event->modifiers();
         m_rubberBanding = true;
         event->accept();
         return;
@@ -2107,7 +2191,10 @@ void ViewerWidget::mouseMoveEvent(QMouseEvent* event)
     }
     if (m_viewDrag != ViewDrag::None) {
         const QPointF delta = event->pos() - m_lastMouse;
-        if (m_viewDrag == ViewDrag::Pan) {
+        if (m_viewDrag == ViewDrag::Pan && !viewHasOwnPicture(m_dragView)) {
+            m_panOffset += delta.toPoint();
+            update();
+        } else if (m_viewDrag == ViewDrag::Pan) {
             const ViewerMapping map = mapping(m_dragView);
             const QPointF canvasDelta = map.toCanvas(event->position()) - map.toCanvas(QPointF(m_lastMouse));
             if (!canvasDelta.isNull()) emit viewPanned(m_dragView, canvasDelta);
@@ -2132,6 +2219,7 @@ void ViewerWidget::mouseMoveEvent(QMouseEvent* event)
 
     if (m_rubberBanding) {
         m_rubberCurrent = event->pos();
+        m_shapeModifiers = event->modifiers();
         update();
         event->accept();
         return;
@@ -2218,8 +2306,10 @@ void ViewerWidget::mouseReleaseEvent(QMouseEvent* event)
     if (m_rubberBanding && event->button() == Qt::LeftButton) {
         m_rubberBanding = false;
         m_rubberCurrent = event->pos();
-        const QPoint first = imagePos(m_dragView, m_rubberStart);
-        const QPoint last = imagePos(m_dragView, m_rubberCurrent);
+        m_shapeModifiers = event->modifiers();
+        const auto rect = maskDragRect();
+        const QPoint first = imagePos(m_dragView, rect.topLeft().toPoint());
+        const QPoint last = imagePos(m_dragView, rect.bottomRight().toPoint());
         const QRectF bounds = QRectF(first, last).normalized();
         if (bounds.width() >= 2.0 && bounds.height() >= 2.0)
             emit maskCreationRequested(static_cast<int>(m_tool), bounds);
@@ -2253,6 +2343,13 @@ void ViewerWidget::placeText(int viewIndex, const QPoint& widgetPos)
 
 void ViewerWidget::keyPressEvent(QKeyEvent* event)
 {
+    if (event->modifiers() == (Qt::ControlModifier | Qt::ShiftModifier | Qt::AltModifier)
+        && (event->key() == Qt::Key_L || event->key() == Qt::Key_C)
+        && m_tool == ViewerTool::Freehand && !m_selectedNodes.isEmpty()) {
+        emit maskPointTypeRequested(m_maskId, m_selectedNodes, event->key() == Qt::Key_C);
+        event->accept();
+        return;
+    }
     for (ViewerOverlay* overlay : eventOverlays()) {
         if (overlay->keyPress(event)) {
             event->accept();
@@ -2354,6 +2451,7 @@ void ViewerWidget::wheelEvent(QWheelEvent* event)
         event->accept();
         return;
     }
+    if (event->angleDelta().y() == 0) { event->ignore(); return; }
     if (event->angleDelta().y() > 0)
         zoomIn();
     else

@@ -1,3 +1,4 @@
+#include "media/AudioWaveform.h"
 #include "ui/MediaPanel.h"
 #include "ui_Media.h"
 
@@ -28,6 +29,7 @@
 #include "media/VideoProbe.h"
 #include <cmath>
 #include "media/PsdDocument.h"
+#include "media/LayeredImage.h"
 #include "ui/Theme.h"
 #include "ui/EffectPlacement.h"
 #include "ui/MediaSettingsDialog.h"
@@ -68,6 +70,7 @@ constexpr int kNameRole = Qt::UserRole + 4;
 constexpr int kDetailRole = Qt::UserRole + 5;
 constexpr int kPreviewRole = Qt::UserRole + 6;
 constexpr int kPlaceholderRole = Qt::UserRole + 7;
+constexpr int kPrimaryRole = Qt::UserRole + 8;
 
 // The framed preview of the reference's Media rows: 106 x 60 pixels, the
 // placeholders (resources/icons/media) drawn at that size with their frame.
@@ -121,8 +124,13 @@ public:
         const QColor label = index.data(Qt::UserRole + 2).value<QColor>();
         if (label.isValid()) painter->fillRect(QRect(box.left(), box.top(), 4, box.height()), label);
 
-        const int textLeft = box.right() + 10;
-        QRect text(textLeft, box.top() + 1, opt.rect.right() - textLeft - 4, box.height());
+        const int textLeft = box.right() + 8;
+        if (index.data(kPrimaryRole).toBool() && opt.rect.right() > textLeft + 100) {
+            painter->setPen(QColor(210, 210, 210));
+            painter->drawText(QRect(opt.rect.right() - 23, box.top(), 20, 20),
+                              Qt::AlignCenter, QString(QChar(0x2605)));
+        }
+        QRect text(textLeft, box.top() + 1, opt.rect.right() - textLeft - (index.data(kPrimaryRole).toBool() ? 25 : 4), box.height());
         const bool selected = opt.state & QStyle::State_Selected;
         const QVariant foreground = index.data(Qt::ForegroundRole);
         QColor nameColour = foreground.isValid() ? foreground.value<QBrush>().color()
@@ -302,6 +310,15 @@ MediaPanel::MediaPanel(QWidget* parent)
     m_removeButton = form.MediaPanelTrashButton;
     m_countLabel = form.media_panel_count;
     m_list = form.listView;
+    m_audioPeaks = new media::WaveformCache(this);
+    connect(m_audioPeaks, &media::WaveformCache::peaksReady, this, [this](const QString& path) {
+        if (!m_manager || !m_thumbnailMode) return;
+        for (int i = 0; i < m_list->count(); ++i) {
+            auto* item = m_list->item(i);
+            if (item->data(Qt::UserRole + 1).toString() == path)
+                item->setData(kPreviewRole, audioPreview(m_manager->assetByFilePath(path)));
+        }
+    });
     // uic sanitises '-' into '_' in both the generated member and the runtime
     // name.  Restore the reference names used by styles and automation.
     m_search->setObjectName(QStringLiteral("media-panel-search"));
@@ -358,6 +375,19 @@ MediaPanel::MediaPanel(QWidget* parent)
         rebuildList();
     });
 
+    auto* sortDirection = new QToolButton(form.mediaContentWidget);
+    sortDirection->setObjectName(QStringLiteral("mediaSortDirection"));
+    sortDirection->setCheckable(true);
+    sortDirection->setAutoRaise(true);
+    sortDirection->setFixedSize(24, 24);
+    sortDirection->setText(QStringLiteral("A↓"));
+    sortDirection->setToolTip(tr("Reverse sort order"));
+    form.mediaSortRow->addWidget(sortDirection);
+    connect(sortDirection, &QToolButton::toggled, this, [this, sortDirection](bool descending) {
+        m_descending = descending;
+        sortDirection->setText(descending ? QStringLiteral("Z↑") : QStringLiteral("A↓"));
+        rebuildList();
+    });
     QMenu* arrangeMenu = new QMenu(form.mediaArrangeButton);
     QAction* byName = arrangeMenu->addAction(tr("Name"));
     QAction* byType = arrangeMenu->addAction(tr("Type"));
@@ -656,6 +686,7 @@ QStringList MediaPanel::detailLines(const media::MediaAsset& asset) const
 bool MediaPanel::partOfListedDocument(const media::MediaAsset& asset) const
 {
     const QString path = asset.filePath();
+    if (media::isImageLayerPath(path)) return m_listedDocuments.contains(media::imageLayerSource(path));
     if (!media::isPsdMarkerPath(path)) return false;
     // A layer's document; a source's, the one it is embedded in.
     QString document = media::psdDocumentOfPath(path);
@@ -669,13 +700,12 @@ QStringList MediaPanel::detailLines(const CompositeShotEntry& shot) const
     if (shot.size.isValid()) lines << tr("%1 x %2 pixels").arg(shot.size.width()).arg(shot.size.height());
     lines << tr("%1 @ %2fps").arg(formatTimecode(shot.durationSeconds, shot.frameRate))
                  .arg(QString::number(shot.frameRate, 'g', 4));
-    if (shot.primary) lines << tr("[Primary]");
     return lines;
 }
 
 QPixmap MediaPanel::stillPreview(const QString& path, const QString& readPath) const
 {
-    const QFileInfo info(media::psdFileOfPath(readPath));
+    const QFileInfo info(media::imageLayerSource(media::psdFileOfPath(readPath)));
     const qreal ratio = m_list ? m_list->devicePixelRatioF() : 1.0;
     const QSize pixels = (QSizeF(kPreviewSize) * ratio).toSize();
     const QString key = QStringLiteral("media-preview:%1:%2:%3:%4")
@@ -683,8 +713,8 @@ QPixmap MediaPanel::stillPreview(const QString& path, const QString& readPath) c
     QPixmap preview;
     if (QPixmapCache::find(key, &preview)) return preview;
     QImage image;
-    if (media::isPsdFile(info.filePath())) {
-        // Photoshop layers and documents are not something QImageReader reads.
+    if (media::isPsdFile(info.filePath()) || media::isLayeredImageFile(info.filePath())) {
+        // The image reader also understands virtual layers of a document.
         image = media::readStillImage(readPath);
         if (!image.isNull()) image = image.scaled(pixels, Qt::KeepAspectRatio, Qt::SmoothTransformation);
     } else {
@@ -698,6 +728,21 @@ QPixmap MediaPanel::stillPreview(const QString& path, const QString& readPath) c
     preview = QPixmap::fromImage(image);
     preview.setDevicePixelRatio(ratio);
     QPixmapCache::insert(key, preview);
+    return preview;
+}
+
+QPixmap MediaPanel::audioPreview(const media::MediaAsset& asset)
+{
+    const auto* peaks = m_audioPeaks->peaks(asset.filePath(), asset.audioStreamIndex());
+    if (!peaks || peaks->isEmpty()) return {};
+    QPixmap preview(kPreviewSize);
+    preview.fill(QColor(39, 67, 55));
+    QPainter painter(&preview);
+    painter.setPen(QColor(93, 120, 104));
+    const auto columns = media::waveformColumns(*peaks, 0, peaks->durationSeconds(),
+                                               preview.width(), media::WaveformStyle::Rms, true);
+    for (int x = 0; x < columns.size(); ++x)
+        painter.drawLine(x, preview.height() - 1, x, qRound((1.0 - columns[x]) * (preview.height() - 1)));
     return preview;
 }
 
@@ -785,6 +830,8 @@ void MediaPanel::rebuildList()
         return assets.at(a.index).fileName().compare(assets.at(b.index).fileName(), Qt::CaseInsensitive) < 0;
     });
 
+    if (m_descending) std::reverse(rows.begin(), rows.end());
+
     // The project's composite shots come first, under their own heading once
     // there is media beside them.
     QVector<CompositeShotEntry> shots;
@@ -797,6 +844,7 @@ void MediaPanel::rebuildList()
         auto* header = new QListWidgetItem(tr("Composite Shots"), m_list);
         header->setFlags(header->flags() & ~Qt::ItemIsSelectable & ~Qt::ItemIsDragEnabled);
     }
+    if (m_descending) std::reverse(shots.begin(), shots.end());
     for (const CompositeShotEntry& shot : shots) {
         QString meta = tr("Composite Shot");
         if (shot.size.isValid()) meta += QStringLiteral("  %1x%2").arg(shot.size.width()).arg(shot.size.height());
@@ -805,6 +853,7 @@ void MediaPanel::rebuildList()
         auto* item = new QListWidgetItem(QIcon(QStringLiteral(":/icons/render-timeline.svg")),
                                          shot.name + QStringLiteral("  ") + meta, m_list);
         item->setData(kShotIdRole, shot.id);
+        item->setData(kPrimaryRole, shot.primary);
         item->setData(kNameRole, shot.name);
         item->setData(kDetailRole, detailLines(shot));
         item->setData(kPlaceholderRole, QStringLiteral(":/icons/media/file-comp-preview.svg"));
@@ -862,6 +911,8 @@ void MediaPanel::rebuildList()
                 item->setData(kPreviewRole, stillPreview(readPath, readPath));
             } else if (asset.kind() == media::MediaKind::Video) {
                 item->setData(kPreviewRole, videoPreview(asset, item));
+            } else if (asset.kind() == media::MediaKind::Audio) {
+                item->setData(kPreviewRole, audioPreview(asset));
             }
         }
         if (asset.labelColor().isValid() && !m_thumbnailMode) {

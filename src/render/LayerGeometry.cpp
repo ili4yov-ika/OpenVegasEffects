@@ -494,7 +494,8 @@ QTransform layerCanvasParentAt(const composition::Composition* composition, cons
 QMatrix4x4 layerModelPlacementAt(const composition::Composition* composition, const composition::Layer& layer,
                                  int frame)
 {
-    return layerParentMatrixAt(composition, layer, frame) * layerModelMatrixAt(layer.transform, frame);
+    return layerParentMatrixAt(composition, layer, frame) * layerModelMatrixAt(layer.transform, frame)
+           * modelRootMatrixAt(layer, frame);
 }
 
 QMatrix4x4 turnFromTo(const QVector3D& from, const QVector3D& to, const QVector3D& fallbackAxis)
@@ -734,6 +735,22 @@ QMatrix4x4 layerModelMatrixAt(const composition::LayerTransform& transform, int 
     return matrix;
 }
 
+static QMatrix4x4 modelNodeMatrixAt(const composition::ModelNodeTransform& node, int frame)
+{
+    const QMatrix4x4 turn = layerRotationAt(node.transform, frame);
+    QMatrix4x4 axes;
+    axes.rotate(-node.anchorOrientation.x(), 1, 0, 0);
+    axes.rotate(-node.anchorOrientation.y(), 0, 1, 0);
+    axes.rotate(-node.anchorOrientation.z(), 0, 0, 1);
+    return layerModelMatrixAt(node.transform, frame, axes * turn * axes.transposed());
+}
+
+QMatrix4x4 modelRootMatrixAt(const composition::Layer& layer, int frame)
+{
+    const auto* root = layer.modelNode(composition::kModelRootPath);
+    return root ? modelNodeMatrixAt(*root, frame) : QMatrix4x4();
+}
+
 QVector<QMatrix4x4> modelNodeMatrices(const composition::Layer& layer, const model3d::Mesh& mesh,
                                       int frame)
 {
@@ -744,7 +761,7 @@ QVector<QMatrix4x4> modelNodeMatrices(const composition::Layer& layer, const mod
         const int parent = mesh.nodes.at(i).parent;
         QMatrix4x4 own;
         if (const composition::ModelNodeTransform* node = layer.modelNode(mesh.nodePath(i)))
-            own = layerModelMatrixAt(node->transform, frame);
+            own = modelNodeMatrixAt(*node, frame);
         matrices[i] = parent >= 0 && parent < i ? matrices.at(parent) * own : own;
     }
     return matrices;

@@ -1,6 +1,7 @@
 #include "ui/ModelNodeOverlay.h"
 
 #include <QLineF>
+#include <QtMath>
 #include <QPainter>
 #include <QSet>
 #include <QVector4D>
@@ -21,6 +22,14 @@ const QColor kOutlineColor(255, 170, 40);
 // Past this many edges a node is outlined by its first ones only: the frame
 // is redrawn on every hover and a dense mesh would make it crawl.
 constexpr int kMaxOutlineEdges = 60000;
+constexpr qreal kRotationRadius = 64.0;
+constexpr double kArcHalfSpan = 44.0;
+const QColor kRotationColors[] = {QColor(246, 94, 86), QColor(118, 219, 112), QColor(98, 167, 255)};
+
+double pointerAngle(const QPointF& offset)
+{
+    return qRadiansToDegrees(std::atan2(-offset.y(), offset.x()));
+}
 
 // Whether `node` is `ancestor` or one of its children, at any depth.
 bool within(const model3d::Mesh& mesh, int node, int ancestor)
@@ -39,8 +48,8 @@ void writeAtFrame(composition::KeyFrameList& curve, int frame, double value, dou
         *staticValue = value;
         return;
     }
-    const composition::KeyFrame* key = curve.at(frame);
-    curve.set(frame, value, key ? key->temporal : composition::TemporalType::Linear);
+    if (auto* key = curve.keyAt(frame)) key->value = value;
+    else curve.set(frame, value, composition::TemporalType::Linear);
 }
 
 } // namespace
@@ -93,7 +102,7 @@ ModelNodeOverlay::Scene ModelNodeOverlay::sceneFor(const Target& target) const
     // layer's transform, each node's own on top.
     const model3d::Camera camera = render::sceneCameraOf(target.composition, canvas, target.frame);
     scene.viewProjection = camera.viewProjection(canvas)
-                           * render::layerModelMatrixAt(target.layer->transform, target.frame);
+                           * render::layerModelPlacementAt(target.composition, *target.layer, target.frame);
     const double fps = double(target.composition->fpsNumerator())
                        / qMax(1, target.composition->fpsDenominator());
     scene.nodeMatrices = render::posedModelNodeMatrices(
@@ -190,11 +199,55 @@ QVector<QLineF> ModelNodeOverlay::outline() const
     return lines;
 }
 
+bool ModelNodeOverlay::rotationCentre(const Target& target, const Scene& scene,
+                                      const ViewerMapping& mapping, QPointF* centre) const
+{
+    if (!scene.valid || target.layer->locked || !mapping.isValid()) return false;
+    const auto* state = target.layer->modelNode(target.node);
+    const auto& t = state ? state->transform : target.layer->transform;
+    const int node = scene.mesh->nodeByPath(target.node);
+    QVector3D anchor(float(t.anchorPoint.x()), float(t.anchorPoint.y()), float(t.anchorPointZ));
+    if (node >= 0 && !state) anchor = scene.mesh->nodes.at(node).pivot;
+    Scene pivotScene = scene;
+    if (target.node.isEmpty()) {
+        // The instance can move relative to the layer's world pivot.
+        const QSize canvas = target.composition->displaySize();
+        pivotScene.viewProjection = render::sceneCameraOf(target.composition, canvas, target.frame).viewProjection(canvas)
+            * render::layerParentMatrixAt(target.composition, *target.layer, target.frame)
+            * render::layerModelMatrixAt(t, target.frame);
+    }
+    QPointF at;
+    if (!project(pivotScene, node, anchor, &at, nullptr)) return false;
+    *centre = mapping.toWidget(at);
+    return mapping.viewRect.contains(*centre);
+}
+
+int ModelNodeOverlay::rotationHandleAt(const Target& target, const Scene& scene,
+                                       const ViewerPointerEvent& event) const
+{
+    QPointF centre;
+    if (!rotationCentre(target, scene, event.mapping, &centre)) return -1;
+    const QPointF offset = event.widgetPos - centre;
+    if (std::abs(std::hypot(offset.x(), offset.y()) - kRotationRadius) > 7.0) return -1;
+    const double angle = pointerAngle(offset);
+    for (int axis = 0; axis < 3; ++axis)
+        if (std::abs(std::remainder(angle - 120.0 * axis, 360.0)) <= kArcHalfSpan) return axis;
+    return -1;
+}
+
+void ModelNodeOverlay::hover(ViewerPointerEvent& event)
+{
+    const Target target = m_target ? m_target() : Target();
+    if (rotationHandleAt(target, sceneFor(target), event) >= 0) {
+        event.setsCursor = true;
+        event.cursor = Qt::OpenHandCursor;
+    }
+}
+
 void ModelNodeOverlay::paint(QPainter& painter, const ViewerMapping& mapping)
 {
     if (mapping.isSpherical()) return;
     const QVector<QLineF> lines = outline();
-    if (lines.isEmpty()) return;
     QVector<QLineF> shown;
     shown.reserve(lines.size());
     for (const QLineF& line : lines)
@@ -205,31 +258,57 @@ void ModelNodeOverlay::paint(QPainter& painter, const ViewerMapping& mapping)
     painter.setPen(QPen(kOutlineColor, 1.0));
     painter.drawLines(shown);
 
-    // Where the node turns: its anchor point.
     const Target target = m_target ? m_target() : Target();
-    const Scene scene = sceneFor(target);
-    const int node = scene.valid ? scene.mesh->nodeByPath(target.node) : -1;
-    if (node < 0) return;
-    QVector3D anchor = scene.mesh->nodes.at(node).pivot;
-    if (const composition::ModelNodeTransform* state = target.layer->modelNode(target.node)) {
-        anchor = QVector3D(float(state->transform.anchorPoint.x()), float(state->transform.anchorPoint.y()),
-                           float(state->transform.anchorPointZ));
+    QPointF centre;
+    if (!rotationCentre(target, sceneFor(target), mapping, &centre)) return;
+    const QRectF ring(centre.x() - kRotationRadius, centre.y() - kRotationRadius,
+                      2.0 * kRotationRadius, 2.0 * kRotationRadius);
+    for (int axis = 0; axis < 3; ++axis) {
+        const int start = int((120.0 * axis - kArcHalfSpan) * 16);
+        const int span = int(2.0 * kArcHalfSpan * 16);
+        painter.setPen(QPen(QColor(0, 0, 0, 175), 6.0, Qt::SolidLine, Qt::RoundCap));
+        painter.drawArc(ring, start, span);
+        const QColor color = m_dragging && axis == m_rotationAxis ? QColor(Qt::white) : kRotationColors[axis];
+        painter.setPen(QPen(color, 2.5, Qt::SolidLine, Qt::RoundCap));
+        painter.drawArc(ring, start, span);
+        const double angle = qDegreesToRadians(120.0 * axis);
+        const QPointF label = centre + (kRotationRadius + 10) * QPointF(std::cos(angle), -std::sin(angle));
+        painter.drawText(QRectF(label - QPointF(7, 7), QSizeF(14, 14)),
+                         Qt::AlignCenter, QString(QLatin1Char("XYZ"[axis])));
     }
-    QPointF at;
-    if (!project(scene, node, anchor, &at, nullptr)) return;
-    const QPointF centre = mapping.toWidget(at);
-    painter.drawLine(centre - QPointF(6, 0), centre + QPointF(6, 0));
-    painter.drawLine(centre - QPointF(0, 6), centre + QPointF(0, 6));
 }
 
 bool ModelNodeOverlay::mousePress(ViewerPointerEvent& event)
 {
     if (event.button != Qt::LeftButton || event.mapping.isSpherical() || !isActive()) return false;
     const Target target = m_target ? m_target() : Target();
-    const QString hit = nodeAt(event.canvasPos);
-    if (hit.isNull()) return false;   // not on the model: the tool's
-
     const Scene scene = sceneFor(target);
+    m_rotationAxis = rotationHandleAt(target, scene, event);
+    if (m_rotationAxis >= 0 && rotationCentre(target, scene, event.mapping, &m_rotationCentre)) {
+        const auto* node = target.layer->modelNode(target.node);
+        const int index = scene.mesh->nodeByPath(target.node);
+        m_before = target.layer->transform;
+        if (node) m_before = node->transform;
+        else if (index >= 0) {
+            const auto& pivot = scene.mesh->nodes.at(index).pivot;
+            m_before = composition::restingModelNodeTransform(pivot.x(), pivot.y(), pivot.z());
+        }
+        m_lastAngle = pointerAngle(event.widgetPos - m_rotationCentre);
+        m_rotationDelta = 0.0;
+        m_dragNode = target.node;
+        m_dragLayer = target.layer->id;
+        m_dragFrame = target.frame;
+        m_dragging = true;
+        m_moved = false;
+        if (m_began) m_began();
+        event.setsCursor = true;
+        event.cursor = Qt::ClosedHandCursor;
+        return true;
+    }
+
+    m_rotationAxis = -1;
+    const QString hit = nodeAt(event.canvasPos);
+    if (hit.isNull()) return false;
     const int selected = scene.valid ? scene.mesh->nodeByPath(target.node) : -1;
     const int hitNode = scene.valid ? scene.mesh->nodeByPath(hit) : -1;
     if (selected < 0 || hitNode < 0 || !within(*scene.mesh, hitNode, selected)
@@ -256,6 +335,8 @@ bool ModelNodeOverlay::mousePress(ViewerPointerEvent& event)
     if (clip.w() <= 1e-4f) return false;
     m_depth = double(clip.z()) / clip.w();
     m_dragNode = target.node;
+    m_dragLayer = target.layer->id;
+    m_dragFrame = target.frame;
     m_pressCanvas = event.canvasPos;
     m_dragging = true;
     m_moved = false;
@@ -269,10 +350,16 @@ void ModelNodeOverlay::mouseMove(ViewerPointerEvent& event)
 {
     if (!m_dragging) return;
     const Target target = m_target ? m_target() : Target();
-    if (!target.layer || !target.composition) return;
+    if (!target.layer || !target.composition || target.layer->id != m_dragLayer || target.layer->locked) return;
+    if (rotatesModel()) {
+        rotateModel(*target.layer, m_dragFrame, event.widgetPos);
+        event.setsCursor = true;
+        event.cursor = Qt::ClosedHandCursor;
+        return;
+    }
     const QSizeF canvas = QSizeF(target.composition->displaySize());
     if (canvas.isEmpty()) return;
-    const int frame = target.frame;
+    const int frame = m_dragFrame;
 
     // From where the drag began, each step.
     const QPointF position = m_before.positionAt(frame);
@@ -314,12 +401,52 @@ void ModelNodeOverlay::mouseMove(ViewerPointerEvent& event)
     requestRepaint();
 }
 
+void ModelNodeOverlay::rotateModel(composition::Layer& layer, int frame, const QPointF& pointer)
+{
+    const QPointF offset = pointer - m_rotationCentre;
+    if (std::hypot(offset.x(), offset.y()) < 4.0) return;
+    const double angle = pointerAngle(offset);
+    const double delta = std::remainder(m_lastAngle - angle, 360.0);
+    if (qFuzzyIsNull(delta)) return;
+    m_rotationDelta += delta;
+    m_lastAngle = angle;
+
+    auto* transform = &layer.transform;
+    if (!m_dragNode.isEmpty()) {
+        auto* state = layer.modelNode(m_dragNode);
+        if (!state) {
+            layer.modelNodes.append({m_dragNode, m_before});
+            state = &layer.modelNodes.last();
+        }
+        transform = &state->transform;
+    }
+    *transform = m_before;
+    switch (m_rotationAxis) {
+    case 0:
+        writeAtFrame(transform->rotationXCurve, frame, m_before.rotationXAt(frame) + m_rotationDelta,
+                     &transform->rotationXDegrees);
+        break;
+    case 1:
+        writeAtFrame(transform->rotationYCurve, frame, m_before.rotationYAt(frame) + m_rotationDelta,
+                     &transform->rotationYDegrees);
+        break;
+    default:
+        writeAtFrame(transform->rotationCurve, frame, m_before.rotationAt(frame) + m_rotationDelta,
+                     &transform->rotationDegrees);
+        break;
+    }
+    m_moved = true;
+    if (m_changed) m_changed();
+    requestRepaint();
+}
+
 void ModelNodeOverlay::mouseRelease(ViewerPointerEvent& event)
 {
     Q_UNUSED(event);
     if (!m_dragging) return;
     m_dragging = false;
     if (m_moved && m_finished) m_finished();
+    m_rotationAxis = -1;
     requestRepaint();
 }
 

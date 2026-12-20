@@ -148,7 +148,8 @@ QToolButton:checked { background-color: %8; }
    reserved so it never overlaps the text. Scoped by object name on purpose:
    the icon buttons that carry a flyout (the viewer's shape tool) want the
    default corner mark. */
-QToolButton#toolButtonView, QToolButton#toolButtonOption,
+QToolButton#mediaArrangeButton, QToolButton#mediaGroupButton,
+QToolButton[class="camera-menu"], QToolButton#toolButtonView, QToolButton#toolButtonOption,
 QToolButton#toolButtonPlaybackQuality, QToolButton#viewScaleLabel {
     padding-right: 18px;
     text-align: left;
@@ -156,20 +157,38 @@ QToolButton#toolButtonPlaybackQuality, QToolButton#viewScaleLabel {
 /* New Layer carries the green add disc on its left and no arrow at all - the
    reference shows the plus, not a menu triangle. */
 QToolButton#timelineNewLayer::menu-indicator { image: none; width: 0px; }
-QToolButton#toolButtonView::menu-indicator,
+QToolButton#MediaPanelNewFolderButton::menu-indicator { image: none; width: 0px; }
+QToolButton#toolButtonImport::menu-button { width: 14px; border: 0; }
+QToolButton#toolButtonImport::menu-arrow { image: url(:/icons/caret-right.svg); width: 9px; height: 9px; }
+QToolButton#mediaArrangeButton::menu-indicator, QToolButton#mediaGroupButton::menu-indicator,
+QToolButton[class="camera-menu"]::menu-indicator, QToolButton#toolButtonView::menu-indicator,
 QToolButton#toolButtonOption::menu-indicator,
 QToolButton#toolButtonPlaybackQuality::menu-indicator,
 QToolButton#viewScaleLabel::menu-indicator {
     subcontrol-origin: padding;
     subcontrol-position: center right;
     right: 5px;
+    image: url(:/icons/caret-down.svg);
     width: 10px;
+    height: 10px;
 }
 QTreeWidget, QListWidget, QTableWidget {
     background-color: %9;
     alternate-background-color: %3;
     border: none;
     outline: none;
+}
+QListWidget#listView {
+    background-color: %2;
+}
+QTreeWidget#controlsTree QCheckBox::indicator:unchecked {
+    width: 10px;
+    height: 10px;
+    border: 1px solid #cccccc;
+    background-color: #333333;
+}
+QTreeWidget#controlsTree QCheckBox::indicator:unchecked:disabled {
+    border-color: #707070;
 }
 QTreeWidget::item, QListWidget::item {
     padding: 3px 4px;

@@ -14,6 +14,7 @@
 #include "composition/KeyFrame.h"
 #include "composition/TextStyle.h"
 #include "media/PsdDocument.h"
+#include "media/LayeredImage.h"
 #include "project/NativeEffectCatalog.h"
 #include "project/VegfxMerge.h"
 #include <QTextStream>
@@ -385,6 +386,9 @@ QDomElement textBoxElement(QDomDocument& doc, const composition::TextStyle& styl
     addText(doc, format, QStringLiteral("Style"),
             style.fontStyle.compare(QLatin1String("Regular"), Qt::CaseInsensitive) == 0
                 ? family : family + QLatin1Char(' ') + style.fontStyle);
+    // The native reader expects this element even when the face is unknown.
+    // The source merge restores the actual name for an unchanged face.
+    format.appendChild(doc.createElement(QStringLiteral("PostscriptName")));
     QDomElement fill = doc.createElement(QStringLiteral("FillColor"));
     setColorAttributes(fill, style.fontColor);
     format.appendChild(fill);
@@ -646,8 +650,8 @@ composition::KeyFrameList propColorAnimation(const QDomElement& prop, double fps
 // ImportAutoSmoothingAngle, ImportFlipNormals, ImportUnifyNormals and
 // ImportFlipUVs, with the unit as ImportModelUnits (LinearType 3001 mm ...
 // 3010 pixel) and the normal method as ImportNormalGen (NormalGenerationType
-// 0..3); this port writes no Model3DAsset, so the same elements sit under its
-// own OpenVegasModelImport on the layer. Projects written before the codes
+// 0..3). Preserve existing native assets on merge. For newly imported meshes
+// store the settings in OpenVegasModelImport on the layer. Projects written before the codes
 // were known carry the unit and method by name (OpenVegasUnit,
 // OpenVegasNormalMethod); those are still read, "FromFile" as a pixel.
 const char* const kLegacyUnitNames[] = {"Millimeter", "Centimeter", "Decimeter", "Meter", "Kilometer", "Inch"};
@@ -904,6 +908,36 @@ composition::LayerTransform readTransform(const QDomElement& propertyManager, do
     return t;
 }
 
+composition::ModelNodeTransform readModelNode(const QDomElement& node, const QString& path, double fps)
+{
+    const auto properties = node.firstChildElement(QStringLiteral("PropertyManager"));
+    composition::ModelNodeTransform state;
+    state.path = path;
+    state.transform = readTransform(properties, fps);
+    const QString anchorOrientation = QStringLiteral("anchorPointOrientation");
+    state.anchorOrientation = QVector3D(
+        float(propAxis(properties, anchorOrientation, QStringLiteral("X"), 0.0)),
+        float(propAxis(properties, anchorOrientation, QStringLiteral("Y"), 0.0)),
+        float(propAxis(properties, anchorOrientation, QStringLiteral("Z"), 0.0)));
+    return state;
+}
+
+void readNativeModelNodes(const QDomElement& node, const QString& path, double fps,
+                          composition::Layer& layer)
+{
+    if (node.isNull()) return;
+    auto state = readModelNode(node, path, fps);
+    if (auto* existing = layer.modelNode(path)) *existing = std::move(state);
+    else layer.modelNodes.append(std::move(state));
+    const auto children = node.firstChildElement(QStringLiteral("Model3DTransformNodeChildren"));
+    for (auto child = children.firstChildElement(QStringLiteral("Model3DTransformNode"));
+         !child.isNull(); child = child.nextSiblingElement(QStringLiteral("Model3DTransformNode"))) {
+        const QString name = elemText(child, QStringLiteral("GroupName"));
+        if (!name.isEmpty())
+            readNativeModelNodes(child, composition::modelChildPath(path, name), fps, layer);
+    }
+}
+
 // Layers wrap their real fields inside an element named after the layer itself
 // (e.g. <AssetLayer> -> <1_foo.png> -> <StartFrame>, ...). Find that inner
 // element: the direct child that exposes a <StartFrame> sibling.
@@ -1140,6 +1174,24 @@ void appendKey(QDomDocument& doc, QDomElement& animation, const composition::Key
     animation.appendChild(el);
 }
 
+// VEGAS Effects reads the default even when the property has a static value.
+// A source merge restores the original default and interpolation metadata.
+void appendLayerProperty(QDomElement& manager, QDomElement prop)
+{
+    if (!prop.hasAttribute(QStringLiteral("Type"))) prop.setAttribute(QStringLiteral("Type"), 0);
+    const QString name = elemText(prop, QStringLiteral("Name"));
+    const bool spatial = name == QLatin1String("position") || name == QLatin1String("anchorPoint")
+                         || name == QLatin1String("orientation") || name == QLatin1String("target");
+    prop.setAttribute(QStringLiteral("Spatial"), spatial ? 1 : 0);
+    prop.setAttribute(QStringLiteral("CanInterpT"), prop.attribute(QStringLiteral("Type")).toInt() == 0 ? 1 : 0);
+    auto value = prop.firstChildElement(QStringLiteral("Static"));
+    value.setAttribute(QStringLiteral("V"), 4);
+    auto initial = value.cloneNode(true).toElement();
+    initial.setTagName(QStringLiteral("Default"));
+    prop.insertBefore(initial, value);
+    manager.appendChild(prop);
+}
+
 // <Prop> for a scalar property: its constant value, plus an <Animation> when
 // the curve carries keys. Written even for a static property, because the
 // reader falls back to <Static> and a missing Prop loses the value entirely -
@@ -1177,7 +1229,7 @@ void appendScalarProp(QDomDocument& doc, QDomElement& propertyManager, const QSt
         }
         prop.appendChild(animation);
     }
-    propertyManager.appendChild(prop);
+    appendLayerProperty(propertyManager, prop);
 }
 
 // A constant <b>, <i> or <cl> property, as the reference writes them
@@ -1191,7 +1243,7 @@ void appendStaticProp(QDomDocument& doc, QDomElement& propertyManager, const QSt
     QDomElement holder = doc.createElement(QStringLiteral("Static"));
     value(holder);
     prop.appendChild(holder);
-    propertyManager.appendChild(prop);
+    appendLayerProperty(propertyManager, prop);
 }
 
 void appendBoolProp(QDomDocument& doc, QDomElement& propertyManager, const QString& name, bool value)
@@ -1244,7 +1296,7 @@ void appendColorProp(QDomDocument& doc, QDomElement& propertyManager, const QStr
         }
         prop.appendChild(animation);
     }
-    propertyManager.appendChild(prop);
+    appendLayerProperty(propertyManager, prop);
 }
 
 // <Prop> for a point property. The two axes are separate curves in the model
@@ -1339,7 +1391,7 @@ void appendPointProp(QDomDocument& doc, QDomElement& propertyManager, const QStr
         }
         prop.appendChild(animation);
     }
-    propertyManager.appendChild(prop);
+    appendLayerProperty(propertyManager, prop);
 }
 
 // Stable pseudo-GUID for a media path so repeated saves stay consistent.
@@ -1421,14 +1473,16 @@ QVariant readVariant(const QDomElement& element)
 // go into the reference's own lists as well (nativefx below), which is what
 // a file of the reference is read from.
 void appendEffectsExtension(QDomDocument& doc, QDomElement& wrapper,
-                            const composition::Clip& clip)
+                            const composition::Clip& clip, bool preserveEmpty = false)
 {
-    if (clip.effects.isEmpty()) return;
+    if (clip.effects.isEmpty() && !preserveEmpty) return;
     QDomElement root = doc.createElement(QStringLiteral("OpenVegasEffects"));
     root.setAttribute(QStringLiteral("Version"), 1);
     for (const composition::Effect& effect : clip.effects) {
         QDomElement fx = doc.createElement(QStringLiteral("Effect"));
         fx.setAttribute(QStringLiteral("PluginID"), effect.pluginId.value());
+        if (effect.instanceId.isValid())
+            fx.setAttribute(QStringLiteral("InstanceID"), effect.instanceId.value());
         fx.setAttribute(QStringLiteral("Name"), effect.name);
         fx.setAttribute(QStringLiteral("Enabled"), effect.enabled ? 1 : 0);
         if (effect.isTransition()) {
@@ -1489,6 +1543,7 @@ bool readEffectsExtension(const QDomElement& wrapper, composition::Clip* clip)
          fx = fx.nextSiblingElement(QStringLiteral("Effect"))) {
         composition::Effect effect;
         effect.pluginId = core::Identifier(fx.attribute(QStringLiteral("PluginID")));
+        effect.instanceId = core::Identifier(fx.attribute(QStringLiteral("InstanceID")));
         effect.name = fx.attribute(QStringLiteral("Name"));
         effect.enabled = fx.attribute(QStringLiteral("Enabled"), QStringLiteral("1")).toInt() != 0;
         const QString edge = fx.attribute(QStringLiteral("Transition"));
@@ -1650,7 +1705,9 @@ void writeValue(QDomDocument& doc, QDomElement& parent, const project::NativeEff
         if (three) point.setAttribute(QStringLiteral("Z"), number(parts.at(2).toDouble()));
         parent.appendChild(point);
     } else if (type == QLatin1String("layer") || type == QLatin1String("mask")) {
-        addText(doc, parent, QStringLiteral("id"), value.trimmed().isEmpty() ? kZeroId : value.trimmed());
+        const QString id = value.trimmed();
+        addText(doc, parent, QStringLiteral("id"),
+                id.isEmpty() || (type == QLatin1String("mask") && id == QLatin1String("0")) ? kZeroId : id);
     } else {
         addText(doc, parent, QStringLiteral("st"), value);
     }
@@ -1910,6 +1967,33 @@ QVector<composition::Effect> readInstanceList(const QDomElement& list, const QSt
     return effects;
 }
 
+// The extension and the native lists may have different orders (geometry and
+// behaviours have their own containers). Pair by ID and leave edited values
+// alone. An unavailable plug-in still needs its original XML on the next save.
+void restoreInstanceData(const QDomElement& wrapper, const QDomElement& named, composition::Clip& clip)
+{
+    QHash<QString, composition::Effect*> byId;
+    for (auto& effect : clip.effects)
+        if (effect.instanceId.isValid()) byId.insert(effect.instanceId.value(), &effect);
+    if (byId.isEmpty()) return;
+    const auto restore = [&](const QDomElement& list) {
+        for (auto node = list.firstChildElement(QStringLiteral("Instance")); !node.isNull();
+             node = node.nextSiblingElement(QStringLiteral("Instance"))) {
+            auto* effect = byId.value(elemText(node, QStringLiteral("ID")));
+            if (!effect) continue;
+            const auto bytes = node.firstChildElement(QStringLiteral("InstanceBytes"));
+            if (!bytes.isNull()) effect->instanceData = QByteArray::fromBase64(bytes.text().toLatin1());
+            if (!project::findNativeEffect(effect->pluginId.value())) {
+                effect->nativeXml = textOf(node);
+                effect->nativeContainer = list.tagName();
+            }
+        }
+    };
+    restore(wrapper.firstChildElement(QStringLiteral("Effects")));
+    restore(wrapper.firstChildElement(QStringLiteral("GeometryEffects")));
+    restore(named.firstChildElement(QStringLiteral("BehaviorEffects")));
+}
+
 } // namespace nativefx
 
 } // namespace
@@ -2006,8 +2090,10 @@ void appendMasksExtension(QDomDocument& doc, QDomElement& wrapper,
             node.setAttribute(QStringLiteral("ImageFile"), storedPath ? storedPath(file) : file);
             node.setAttribute(QStringLiteral("ImagePart"), mask.imagePath.mid(file.size()));
         }
-        for (const QPointF& point : mask.points) {
+        for (int i = 0; i < mask.points.size(); ++i) {
+            const auto& point = mask.points.at(i);
             QDomElement pointNode = doc.createElement(QStringLiteral("Point"));
+            if (mask.curvedPoints.contains(i)) pointNode.setAttribute(QStringLiteral("Curved"), 1);
             pointNode.setAttribute(QStringLiteral("X"), point.x());
             pointNode.setAttribute(QStringLiteral("Y"), point.y());
             node.appendChild(pointNode);
@@ -2045,9 +2131,11 @@ void readMasksExtension(const QDomElement& wrapper, composition::Layer* layer)
         mask.feather = node.attribute(QStringLiteral("Feather")).toDouble();
         mask.expansion = node.attribute(QStringLiteral("Expansion")).toDouble();
         for (QDomElement point = node.firstChildElement(QStringLiteral("Point")); !point.isNull();
-             point = point.nextSiblingElement(QStringLiteral("Point")))
+             point = point.nextSiblingElement(QStringLiteral("Point"))) {
+            if (point.attribute(QStringLiteral("Curved")).toInt()) mask.curvedPoints.append(mask.points.size());
             mask.points.append(QPointF(point.attribute(QStringLiteral("X")).toDouble(),
                                        point.attribute(QStringLiteral("Y")).toDouble()));
+        }
         layer->masks.append(mask);
     }
 }
@@ -2359,6 +2447,7 @@ composition::ViewerSetup readViewerState(const QDomElement& element)
 void readCompositionAsset(const QDomElement& compositionAsset,
                           composition::Composition* composition,
                           const QMap<QString, QString>& assetPathByGuid,
+                          const QHash<QString, QDomElement>& modelAssets,
                           const QSet<QString>& shotIds, const QDir& projectDir,
                           media::MediaManager* media)
 {
@@ -2476,11 +2565,13 @@ void readCompositionAsset(const QDomElement& compositionAsset,
         }
         // Layer identities in .vegfx are GUID-based; names are not unique (e.g.
         // multiple layers called "New Text"). The model addresses layers by
-        // name, so disambiguate collisions with a numeric suffix.
-        {
+        // name, so disambiguate collisions between content layers only.
+        const bool isFolder = named.attribute(QStringLiteral("OpenVegasLayerGroup")) == QStringLiteral("1");
+        if (!isFolder) {
             int suffix = 2;
             QString candidate = layerName;
-            while (composition->layer(candidate) != nullptr) {
+            while (const auto* existing = composition->layer(candidate)) {
+                if (existing->layerGroup) break;
                 candidate = QStringLiteral("%1 %2").arg(layerName).arg(suffix++);
             }
             layerName = candidate;
@@ -2503,12 +2594,15 @@ void readCompositionAsset(const QDomElement& compositionAsset,
         layer.kind = layerKind;
         layer.zIndex = z++;
         layer.visible = elemText(named, QStringLiteral("Visible")) != QStringLiteral("0");
+        layer.layerGroup = isFolder;
+        layer.adjustmentTarget = core::Identifier(named.attribute(QStringLiteral("OpenVegasAdjustmentTarget")));
         layer.locked = named.hasAttribute(QStringLiteral("OpenVegasLocked"))
             ? named.attribute(QStringLiteral("OpenVegasLocked")) == QStringLiteral("1")
             : elemText(named, QStringLiteral("Locked")) == QStringLiteral("1");
         layer.muted = lw.hasAttribute(QStringLiteral("OpenVegasMuted"))
             ? lw.attribute(QStringLiteral("OpenVegasMuted")) == QStringLiteral("1")
             : elemText(named, QStringLiteral("Muted")) == QStringLiteral("1");
+        layer.showWaveform = elemText(lw, QStringLiteral("WaveformIsVisible")) != QStringLiteral("0");
         layer.motionBlur = elemText(named, QStringLiteral("MotionBlurOn")) == QStringLiteral("1");
         const QColor planeColor(lw.attribute(QStringLiteral("OpenVegasPlaneColor")));
         if (planeColor.isValid()) layer.planeColor = planeColor;
@@ -2693,22 +2787,28 @@ void readCompositionAsset(const QDomElement& compositionAsset,
             layer.dimension = composition::LayerDimension::ThreeD;
         }
 
-        // A model layer needs its geometry back, not just the reference to it:
-        // the mesh lives beside the asset and nothing else would reload it.
-        const QString modelPath = resolveAssetPath(
-            lw.attribute(QStringLiteral("OpenVegasModelPath")), projectDir, nullptr);
+        // VEGAS Effects 5 keeps the mesh and the import options on the
+        // Model3DAsset. Dimensions=0 on the wrapper still describes a 3D model.
+        const auto instance = lw.firstChildElement(QStringLiteral("Model3DAssetInstances"))
+                                .firstChildElement(QStringLiteral("Model3DAssetInstance"));
+        const QString modelId = elemText(instance, QStringLiteral("AssetID"));
+        const QDomElement model = modelAssets.value(modelId);
+        if (layerKind == composition::LayerKind::Model3D) layer.dimension = composition::LayerDimension::ThreeD;
+        const QString modelPath = model.isNull()
+            ? resolveAssetPath(lw.attribute(QStringLiteral("OpenVegasModelPath")), projectDir, nullptr)
+            : assetPathByGuid.value(modelId);
         if (layerKind == composition::LayerKind::Model3D && !modelPath.isEmpty() && media) {
-            // Imported again as it was: the size and axes the import gave it
-            // are what the layer's and its nodes' values are in.
+            const auto options = lw.firstChildElement(QStringLiteral("OpenVegasModelImport"));
             const core::Result imported = media->importModel(
-                modelPath, readModelImportSettings(lw.firstChildElement(QStringLiteral("OpenVegasModelImport"))));
+                modelPath, readModelImportSettings(options.isNull() ? model : options));
             if (imported.isFailure()) {
                 OV_LOG_WARN(QStringLiteral("Could not reload 3D model %1: %2")
                                 .arg(modelPath, imported.message()));
             } else {
                 layer.modelAssetId = media->assetByFilePath(modelPath).id();
                 // Its materials as they were edited.
-                const QDomElement materials = lw.firstChildElement(QStringLiteral("Materials"));
+                auto materials = lw.firstChildElement(QStringLiteral("Materials"));
+                if (materials.isNull()) materials = model.firstChildElement(QStringLiteral("Materials"));
                 if (!materials.isNull()) {
                     const model3d::Mesh mesh = media->modelMesh(layer.modelAssetId);
                     QVector<model3d::Material> edited;
@@ -2729,12 +2829,11 @@ void readCompositionAsset(const QDomElement& compositionAsset,
         const QDomElement nodes = lw.firstChildElement(QStringLiteral("OpenVegasModelNodes"));
         for (QDomElement node = nodes.firstChildElement(QStringLiteral("Model3DTransformNode"));
              !node.isNull(); node = node.nextSiblingElement(QStringLiteral("Model3DTransformNode"))) {
-            composition::ModelNodeTransform state;
-            state.path = elemText(node, QStringLiteral("GroupName"));
-            if (state.path.isEmpty()) continue;
-            state.transform = readTransform(node.firstChildElement(QStringLiteral("PropertyManager")), fps);
-            layer.modelNodes.append(state);
+            const QString path = elemText(node, QStringLiteral("GroupName"));
+            if (!path.isEmpty()) layer.modelNodes.append(readModelNode(node, path, fps));
         }
+        const auto nativeRoot = instance.firstChildElement(QStringLiteral("Model3DTransformNode"));
+        readNativeModelNodes(nativeRoot, composition::kModelRootPath, fps, layer);
         const QDomElement overrides = lw.firstChildElement(QStringLiteral("OverriddenModel3DMaterialList"));
         for (QDomElement element = overrides.firstChildElement(QStringLiteral("Model3DMaterialOverride"));
              !element.isNull();
@@ -2912,6 +3011,8 @@ void readCompositionAsset(const QDomElement& compositionAsset,
             if (ok) first.audioLevel = audioLevel;
         }
         readClipsExtension(lw, &layer);
+        if (!layer.clips.isEmpty() && !lw.firstChildElement(QStringLiteral("OpenVegasEffects")).isNull())
+            nativefx::restoreInstanceData(lw, named, layer.clips.first());
         // Key times are relative to the layer's start in the reference (Flux
         // evaluates a layer at AbstractLayer::GlobalFrameToRelativeTime: frame
         // - StartFrame); here they are on the shot's timeline. Saves of this
@@ -3017,6 +3118,7 @@ static core::Result loadProjectImpl(const QString& filePath,
 
     // ---- Asset library: AssetID -> absolute file path (+ media kind hints) ----
     QMap<QString, QString> assetPathByGuid;
+    QHash<QString, QDomElement> modelAssets;
     QMap<QString, QString> resolvedMediaPaths;
     const QDomElement assets = project.firstChildElement(QStringLiteral("AssetList"))
                                    .firstChildElement(QStringLiteral("Assets"));
@@ -3026,14 +3128,24 @@ static core::Result loadProjectImpl(const QString& filePath,
         if (tag == QStringLiteral("CompositionAsset") || tag.isEmpty() || id.isEmpty()) {
             continue;
         }
+        if (tag == QLatin1String("Model3DAsset")) {
+            const QString path = resolveAssetPath(elemText(a, QStringLiteral("ModelFileName")), projectDir, nullptr);
+            modelAssets.insert(id, a);
+            if (!path.isEmpty()) {
+                assetPathByGuid.insert(id, path);
+                source->assetIdByPath.insert(QDir::cleanPath(path), id);
+            }
+            continue;
+        }
         QString filename = elemText(a, QStringLiteral("Filename"));
         // A layer (or smart object source) of a Photoshop document: the
         // document is the Filename, the part of it this port's own element.
-        const QString psdPart = elemText(a, QStringLiteral("OpenVegasPsdPart"));
+        QString imagePart = elemText(a, QStringLiteral("OpenVegasImagePart"));
+        if (imagePart.isEmpty()) imagePart = elemText(a, QStringLiteral("OpenVegasPsdPart"));
         if (!filename.isEmpty()) {
             const QString stored = QDir::cleanPath(filename);
             bool relinked = false;
-            filename = resolveAssetPath(stored, projectDir, &relinked) + psdPart;
+            filename = resolveAssetPath(stored, projectDir, &relinked) + imagePart;
             if (relinked) {
                 OV_LOG_INFO(QStringLiteral("VEGFX media relinked beside the project: %1 -> %2")
                                 .arg(stored, filename));
@@ -3068,8 +3180,8 @@ static core::Result loadProjectImpl(const QString& filePath,
                 // alone stays the single image it is.
                 resolvedMediaPaths.insert(stored + QLatin1String(media::kImageSequenceMarker),
                                           filename);
-            } else if (!psdPart.isEmpty()) {
-                resolvedMediaPaths.insert(stored + psdPart, filename);
+            } else if (!imagePart.isEmpty()) {
+                resolvedMediaPaths.insert(stored + imagePart, filename);
             } else {
                 resolvedMediaPaths.insert(stored, filename);
             }
@@ -3144,7 +3256,7 @@ static core::Result loadProjectImpl(const QString& filePath,
     }
     const QDomElement compositionAsset = shotElements.at(rootIndex);
 
-    readCompositionAsset(compositionAsset, composition, assetPathByGuid, shotIds, projectDir,
+    readCompositionAsset(compositionAsset, composition, assetPathByGuid, modelAssets, shotIds, projectDir,
                          media);
     composition->setPrimary(elemText(compositionAsset, QStringLiteral("IsPrimary")) == QLatin1String("1"));
     QVector<std::shared_ptr<composition::Composition>> shots;
@@ -3152,7 +3264,7 @@ static core::Result loadProjectImpl(const QString& filePath,
     for (int i = 0; i < shotElements.size(); ++i) {
         if (i == rootIndex) continue;
         auto shot = std::make_shared<composition::Composition>();
-        readCompositionAsset(shotElements.at(i), shot.get(), assetPathByGuid, shotIds, projectDir,
+        readCompositionAsset(shotElements.at(i), shot.get(), assetPathByGuid, modelAssets, shotIds, projectDir,
                              media);
         shot->setPrimary(elemText(shotElements.at(i), QStringLiteral("IsPrimary"))
                          == QLatin1String("1"));
@@ -3295,6 +3407,11 @@ static core::Result loadProjectImpl(const QString& filePath,
             resolveId(layer.modelAssetId);
             for (auto& clip : layer.clips) {
                 resolveId(clip.mediaId);
+                for (auto& effect : clip.effects) {
+                    if (effect.pluginId.value() == QLatin1String("com.FXHOME.HitFilm.LUT")
+                        && !effect.parameterValues.value(0).isEmpty())
+                        effect.parameterValues[0] = resolveAssetPath(effect.parameterValues.first(), projectDir, nullptr);
+                }
                 if (clip.nestedComposition) resolveClipPaths(clip.nestedComposition.get());
             }
             // Picture masks: relative files against the project's folder,
@@ -3463,6 +3580,28 @@ static QDomDocument projectDocument(const QString& filePath,
             composition::Layer layer;
             QString sliceOf;
         };
+        // VEGAS Effects knows effect instances but not OpenVegasAdjustmentTarget.
+        // Put simple, coextensive clipped grades on the native base, bottom
+        // first and before its styles. Keep the editable clips in the extension.
+        QHash<QString, const composition::Layer*> byLayerId;
+        QHash<QString, QVector<composition::Effect>> baseEffects;
+        QSet<QString> transferred;
+        for (const auto& layer : shot.layers()) byLayerId.insert(layer.id.value(), &layer);
+        for (auto it = shot.layers().crbegin(); it != shot.layers().crend(); ++it) {
+            if (!it->adjustmentTarget.isValid() || it->kind != composition::LayerKind::Grade
+                || !it->visible || !it->masks.isEmpty() || it->opacity != 1.0
+                || !it->transform.opacityCurve.isEmpty() || it->clips.size() != 1) continue;
+            const auto* base = byLayerId.value(it->adjustmentTarget.value());
+            if (!base || base->clips.size() != 1 || base->parentLayerId != it->parentLayerId) continue;
+            const auto& grade = it->clips.first();
+            const auto& content = base->clips.first();
+            if (std::any_of(grade.effects.cbegin(), grade.effects.cend(),
+                            [](const auto& effect) { return !effect.animation.isEmpty(); })) continue;
+            if (frameRound(grade.startSeconds) != frameRound(content.startSeconds)
+                || frameRound(grade.endSeconds()) != frameRound(content.endSeconds())) continue;
+            baseEffects[base->id.value()] += grade.effects;
+            transferred.insert(it->id.value());
+        }
         QVector<WrittenLayer> writtenLayers;
         for (const composition::Layer& shotLayer : shot.layers()) {
             writtenLayers.append({shotLayer, QString()});
@@ -3481,6 +3620,15 @@ static QDomDocument projectDocument(const QString& filePath,
             // Keys go out relative to the layer's start (its StartFrame below),
             // as the reference keeps them.
             composition::Layer layer = shotLayer;
+            if (options.useRelativePaths) {
+                for (auto& item : layer.clips) {
+                    for (auto& effect : item.effects) {
+                        if (effect.pluginId.value() == QLatin1String("com.FXHOME.HitFilm.LUT")
+                            && QDir::isAbsolutePath(effect.parameterValues.value(0)))
+                            effect.parameterValues[0] = storedPath(effect.parameterValues.first());
+                    }
+                }
+            }
             // A layer without clips lies by its span, open to the shot's end
             // when it has none of its own; one with clips by its first.
             const bool spanned = composition::layerHasSpan(layer);
@@ -3502,8 +3650,8 @@ static QDomDocument projectDocument(const QString& filePath,
             if (layer.clips.isEmpty() && !clipless) {
                 continue;
             }
-            const composition::Clip& clip =
-                layer.clips.isEmpty() ? composition::Clip() : layer.clips.first();
+            const composition::Clip emptyClip;
+            const composition::Clip& clip = layer.clips.isEmpty() ? emptyClip : layer.clips.first();
             const bool text = layer.kind == composition::LayerKind::Text
                               || (layer.kind == composition::LayerKind::Media && isTextClip(clip));
             QString element = QStringLiteral("AssetLayer");
@@ -3516,8 +3664,15 @@ static QDomDocument projectDocument(const QString& filePath,
             default: if (text) { element = QStringLiteral("TextLayer"); } break;
             }
             QDomElement wrapper = doc.createElement(element);
-            wrapper.setAttribute(QStringLiteral("Version"),
-                                 text ? QStringLiteral("13") : QStringLiteral("17"));
+            // Project.dll uses a distinct serialization version for each layer class.
+            const bool modelLayer = layer.kind == composition::LayerKind::Model3D;
+            const bool gradeLayer = layer.kind == composition::LayerKind::Grade;
+            wrapper.setAttribute(QStringLiteral("Version"), text ? 13 : modelLayer ? 9 : gradeLayer ? 1
+                                 : layer.kind == composition::LayerKind::Light ? 4 : 17);
+            if (modelLayer || gradeLayer) {
+                addText(doc, wrapper, QStringLiteral("Width"), QString::number(shot.width()));
+                addText(doc, wrapper, QStringLiteral("Height"), QString::number(shot.height()));
+            }
             // Distinguishes Plane from Media, which share AssetLayer.
             if (!written.sliceOf.isEmpty())
                 wrapper.setAttribute(QStringLiteral("OpenVegasSliceOf"), written.sliceOf);
@@ -3600,9 +3755,8 @@ static QDomDocument projectDocument(const QString& filePath,
                 // The nodes given a transform of their own, each as the
                 // reference writes a Model3DTransformNode (Version 3, its
                 // group's name, a PropertyManager with the node's 3D
-                // transform). The reference nests them in a
-                // Model3DAssetInstance this port does not write, so they
-                // travel under its own prefix, keyed by the node's path.
+                // transform). On save, an existing native instance gets the
+                // transforms of its corresponding nodes from this list.
                 QDomElement nodes = doc.createElement(QStringLiteral("OpenVegasModelNodes"));
                 for (const composition::ModelNodeTransform& node : layer.modelNodes) {
                     QDomElement nodeElement = doc.createElement(QStringLiteral("Model3DTransformNode"));
@@ -3614,6 +3768,9 @@ static QDomDocument projectDocument(const QString& filePath,
                     appendPointProp(doc, properties, QStringLiteral("anchorPoint"), QStringLiteral("p3"),
                                     nt.anchorPoint, composition::KeyFrameList(),
                                     composition::KeyFrameList(), shotFps, nt.anchorPointZ);
+                    const auto& anchor = node.anchorOrientation;
+                    appendPointProp(doc, properties, QStringLiteral("anchorPointOrientation"), QStringLiteral("or"),
+                                    QPointF(anchor.x(), anchor.y()), {}, {}, shotFps, anchor.z());
                     appendPointProp(doc, properties, QStringLiteral("position"), QStringLiteral("p3"),
                                     nt.position, nt.positionXCurve, nt.positionYCurve, shotFps,
                                     nt.positionZ, nt.positionZCurve);
@@ -3778,8 +3935,16 @@ static QDomDocument projectDocument(const QString& filePath,
                     const QSize frame = media.assetById(clip.mediaId).frameSize();
                     if (frame.isValid() && !frame.isEmpty()) layerSize = QSizeF(frame);
                 }
-                for (int e = 0; e < clip.effects.size(); ++e) {
-                    const composition::Effect& effect = clip.effects.at(e);
+                auto nativeEffects = baseEffects.value(layer.id.value());
+                for (auto& effect : nativeEffects) {
+                    if (options.useRelativePaths && effect.pluginId.value() == QLatin1String("com.FXHOME.HitFilm.LUT")
+                        && QDir::isAbsolutePath(effect.parameterValues.value(0)))
+                        effect.parameterValues[0] = storedPath(effect.parameterValues.first());
+                }
+                const int baseCount = nativeEffects.size();
+                if (!transferred.contains(layer.id.value())) nativeEffects += clip.effects;
+                for (int e = 0; e < nativeEffects.size(); ++e) {
+                    const composition::Effect& effect = nativeEffects.at(e);
                     if (effect.isTransition()) continue;
                     if (!effect.nativeXml.isEmpty()) {
                         QDomElement& list = effect.nativeContainer == QLatin1String("GeometryEffects") ? geometryList
@@ -3803,13 +3968,17 @@ static QDomDocument projectDocument(const QString& filePath,
                         ? effect.instanceId.value()
                         : QUuid::createUuidV5(QUuid(layer.id.value()), QStringLiteral("effect:%1").arg(e))
                               .toString(QUuid::WithoutBraces);
+                    if (e >= baseCount && !effect.instanceId.isValid())
+                        layer.clips.first().effects[e - baseCount].instanceId = core::Identifier(instanceId);
                     nativefx::appendInstance(doc, *list, *entry, effect, instanceId, layer.id.value(),
                                              shot.id().value(), layerSize, shotFps);
                 }
             }
+            if (layer.kind == composition::LayerKind::Media)
+                addText(doc, wrapper, QStringLiteral("WaveformIsVisible"), layer.showWaveform ? QStringLiteral("1") : QStringLiteral("0"));
             wrapper.appendChild(effectsList);
             if (text || !geometryList.firstChildElement().isNull()) wrapper.appendChild(geometryList);
-            appendEffectsExtension(doc, wrapper, clip);
+            appendEffectsExtension(doc, wrapper, clip, baseEffects.contains(layer.id.value()));
             const bool hasNestedClip = std::any_of(
                 layer.clips.cbegin(), layer.clips.cend(), [](const composition::Clip& c) {
                     return bool(c.nestedComposition) || c.nestedCompositionId.isValid();
@@ -3822,6 +3991,7 @@ static QDomDocument projectDocument(const QString& filePath,
             named.setAttribute(QStringLiteral("Version"), QStringLiteral("2"));
             addText(doc, named, QStringLiteral("ID"), layer.id.value());
             addText(doc, named, QStringLiteral("Name"), layer.name);
+            addText(doc, named, QStringLiteral("CompID"), shot.id().value());
             addText(doc, named, QStringLiteral("ParentLayerID"),
                     layer.parentLayerId.isValid() ? layer.parentLayerId.value()
                                                   : QStringLiteral("00000000-0000-0000-0000-000000000000"));
@@ -3837,6 +4007,9 @@ static QDomDocument projectDocument(const QString& filePath,
             addText(doc, named, QStringLiteral("MotionBlurOn"),
                     layer.motionBlur ? QStringLiteral("1") : QStringLiteral("0"));
             named.setAttribute(QStringLiteral("OpenVegasLocked"), layer.locked ? QStringLiteral("1") : QStringLiteral("0"));
+            if (layer.layerGroup) named.setAttribute(QStringLiteral("OpenVegasLayerGroup"), QStringLiteral("1"));
+            if (layer.adjustmentTarget.isValid())
+                named.setAttribute(QStringLiteral("OpenVegasAdjustmentTarget"), layer.adjustmentTarget.value());
             named.setAttribute(QStringLiteral("OpenVegasLabelColor"), layer.labelColor.name());
             if (layer.parentLayerId.isValid()) {
                 // LayerBase/ParentLayerID above is the native holder; the
@@ -3950,7 +4123,8 @@ static QDomDocument projectDocument(const QString& filePath,
                 if (layer.kind == composition::LayerKind::Text || layer.kind == composition::LayerKind::Model3D) {
                     appendIntProp(doc, pmEl, QStringLiteral("environmentMapType"), int(surface.environmentMap));
                     appendStaticProp(doc, pmEl, QStringLiteral("environmentMapLayerID"), [&](QDomElement& holder) {
-                        addText(doc, holder, QStringLiteral("id"), surface.environmentMapLayer.value());
+                        addText(doc, holder, QStringLiteral("id"), surface.environmentMapLayer.isValid()
+                            ? surface.environmentMapLayer.value() : nativefx::kZeroId);
                     });
                 }
                 appendColorProp(doc, pmEl, QStringLiteral("shadowColor"), surface.shadowColor);
@@ -4061,12 +4235,16 @@ static QDomDocument projectDocument(const QString& filePath,
         // An image sequence is stored by its first still, as the reference
         // does with IsImageSequence and its own FrameRate.
         const bool sequence = recorded.isImageSequence();
-        addText(doc, m, QStringLiteral("Filename"),
-                storedPath(recorded.isValid() ? recorded.sourcePath() : path));
+        const bool imageLayer = media::isImageLayerPath(path);
+        const QString filename = imageLayer ? media::imageLayerSource(path)
+                                            : (recorded.isValid() ? recorded.sourcePath() : path);
+        addText(doc, m, QStringLiteral("Filename"), storedPath(filename));
         // One layer of a Photoshop document: the reference opens the
         // document itself, flattened; this port the layer again.
         if (media::isPsdMarkerPath(path))
             addText(doc, m, QStringLiteral("OpenVegasPsdPart"), path.mid(media::psdFileOfPath(path).size()));
+        if (imageLayer)
+            addText(doc, m, QStringLiteral("OpenVegasImagePart"), path.mid(filename.size()));
         if (mediaAsset) {
             addText(doc, m, QStringLiteral("IsImageSequence"),
                     sequence ? QStringLiteral("1") : QStringLiteral("0"));

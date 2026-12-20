@@ -23,6 +23,7 @@ class QThreadPool;
 class QUndoStack;
 
 namespace openvegas {
+namespace media { class WaveformCache; }
 namespace ui {
 
 // Mirrors the reference "Media" panel: lists imported media assets with
@@ -117,6 +118,8 @@ private:
     QPixmap stillPreview(const QString& path, const QString& readPath) const;
     // A video's frame, read on a worker thread; the row shows the video
     // placeholder until it arrives.
+    media::WaveformCache* m_audioPeaks = nullptr;
+    QPixmap audioPreview(const media::MediaAsset& asset);
     QPixmap videoPreview(const media::MediaAsset& asset, QListWidgetItem* item);
     void videoPreviewReady(const QString& key, const QImage& image, qreal ratio);
 
@@ -137,6 +140,7 @@ private:
     int m_dragRow = -1;
     GroupMode m_groupMode = GroupMode::Folder;
     ArrangeMode m_arrangeMode = ArrangeMode::Name;
+    bool m_descending = false;
     // The thumbnail view (rows with a framed preview and detail lines, the
     // reference's) is the default; the list view is one compact line each.
     bool m_thumbnailMode = true;

@@ -319,6 +319,7 @@ bool TextTransformOverlay::mousePress(ViewerPointerEvent& event)
     const Target target = currentTarget();
     if (handle == Handle::None || !target.layer || target.layer->locked) return false;
     if (handle == Handle::Move && !target.movesAlone) return false;
+    if (isCorner(handle) && event.modifiers.testFlag(Qt::AltModifier)) handle = Handle::Rotate;
     m_drag = handle;
     m_start = target;
     m_startGeometry = geometryOf(target);
@@ -425,11 +426,11 @@ void TextTransformOverlay::applyDrag(const QPointF& canvasPos, Qt::KeyboardModif
         return;
     }
 
-    // Scale: the handle follows the pointer while the opposite handle (or
-    // the middle, with Alt) stays where it is on the canvas.
+    // Corners resize around the center unless Ctrl pins the opposite corner.
+    // An edge always resizes only its own axis.
     const QRectF& local = m_startGeometry.local;
     const QPointF handle = localHandle(m_drag, local);
-    const QPointF fixed = modifiers.testFlag(Qt::AltModifier)
+    const QPointF fixed = isCorner(m_drag) && !modifiers.testFlag(Qt::ControlModifier)
                               ? local.center() : localHandle(opposite(m_drag), local);
     const QPointF fixedCanvas = m_startGeometry.toCanvas.map(fixed);
     QTransform rotation;
@@ -439,7 +440,7 @@ void TextTransformOverlay::applyDrag(const QPointF& canvasPos, Qt::KeyboardModif
     const double spanY = handle.y() - fixed.y();
     double sx = scale0.x();
     double sy = scale0.y();
-    if (isCorner(m_drag) && !modifiers.testFlag(Qt::ShiftModifier)) {
+    if (isCorner(m_drag) && modifiers.testFlag(Qt::ShiftModifier)) {
         const QPointF span(scale0.x() * spanX, scale0.y() * spanY);
         const double length = span.x() * span.x() + span.y() * span.y();
         if (length > 1e-12) {

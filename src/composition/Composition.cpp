@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <QSet>
 
 // The composition: a project's (or a composite shot's) layers and settings.
 // Layers are kept as the timeline lists them - index 0 is the top one, drawn
@@ -60,13 +61,17 @@ bool Composition::removeLayer(int index)
         return false;
     }
     const core::Identifier removedId = m_layers.at(index).id;
+    const auto promotedParent = m_layers.at(index).layerGroup ? m_layers.at(index).parentLayerId : core::Identifier();
     m_layers.removeAt(index);
-    // A child cannot retain a dangling parent.  The reference resolves the
-    // relationship through layer IDs, so removing the parent promotes its
-    // direct children to the composition root.
+    // Removing a folder promotes children one level. Removing a transform
+    // parent leaves its children unparented.
     for (Layer& layer : m_layers) {
+        if (layer.adjustmentTarget == removedId) {
+            layer.adjustmentTarget = {};
+            layer.visible = false;
+        }
         if (layer.parentLayerId == removedId) {
-            layer.parentLayerId = core::Identifier();
+            layer.parentLayerId = promotedParent;
         }
     }
     for (int i = 0; i < m_layers.size(); ++i) {
@@ -89,6 +94,43 @@ bool Composition::swapLayers(int a, int b)
     return true;
 }
 
+core::Identifier Composition::folderAtInsertion(int row) const
+{
+    if (row < 0 || row >= m_layers.size()) return {};
+    const auto& parent = m_layers.at(row).parentLayerId;
+    if (parent.isValid())
+        for (const auto& layer : m_layers)
+            if (layer.id == parent && layer.layerGroup) return parent;
+    return {};
+}
+
+// Folders own their rows. Ordinary parenting only affects transforms.
+QVector<int> Composition::expandedLayerRows(const QVector<int>& rows, bool includeAdjustments) const
+{
+    QSet<QString> selected, folders;
+    auto add = [&](const Layer& layer) {
+        selected.insert(layer.id.value());
+        if (layer.layerGroup) folders.insert(layer.id.value());
+    };
+    for (int i : rows) {
+        if (i < 0 || i >= m_layers.size()) continue;
+        const auto& layer = m_layers.at(i);
+        add(layer);
+        if (includeAdjustments && layer.adjustmentTarget.isValid())
+            selected.insert(layer.adjustmentTarget.value());
+    }
+    for (const Layer& layer : m_layers)
+        if (folders.contains(layer.parentLayerId.value())) add(layer);
+    QVector<int> result;
+    for (int i = 0; i < m_layers.size(); ++i) {
+        const auto& layer = m_layers.at(i);
+        if (selected.contains(layer.id.value())
+            || (includeAdjustments && selected.contains(layer.adjustmentTarget.value())))
+            result.append(i);
+    }
+    return result;
+}
+
 // Moves layers to a drop position, as dragging their rows in the timeline
 // does: rows are indices, dropRow the index the insertion line is drawn
 // above (count for the very end). newRows receives every layer's new index
@@ -99,7 +141,16 @@ bool Composition::moveLayers(QVector<int> rows, int dropRow, QVector<int>* newRo
     std::sort(rows.begin(), rows.end());
     rows.erase(std::unique(rows.begin(), rows.end()), rows.end());
     if (rows.isEmpty() || rows.first() < 0 || rows.last() >= count) return false;
+    rows = expandedLayerRows(rows);
     dropRow = qBound(0, dropRow, count);
+    QSet<QString> folders, movingFolders;
+    for (int i = 0; i < count; ++i) {
+        if (!m_layers.at(i).layerGroup) continue;
+        folders.insert(m_layers.at(i).id.value());
+        if (rows.contains(i)) movingFolders.insert(m_layers.at(i).id.value());
+    }
+    // A folder cannot be dropped into its own subtree.
+    if (dropRow < count && movingFolders.contains(m_layers.at(dropRow).parentLayerId.value())) return false;
     // The moved layers come out in their order and go back in before the
     // first layer at or after the drop row that is not moved itself.
     QVector<int> order;
@@ -115,6 +166,14 @@ bool Composition::moveLayers(QVector<int> rows, int dropRow, QVector<int>* newRo
     QVector<Layer> moved;
     moved.reserve(count);
     for (int oldIndex : std::as_const(order)) moved.append(m_layers.at(oldIndex));
+    // A drop immediately before a child is inside its folder. Leave
+    // transform-only parents and the contents of moved folders intact.
+    const auto destination = folderAtInsertion(dropRow);
+    for (int i = insertAt; i < insertAt + rows.size(); ++i) {
+        auto& parent = moved[i].parentLayerId;
+        if (!parent.isValid() || (folders.contains(parent.value()) && !movingFolders.contains(parent.value())))
+            parent = destination;
+    }
     m_layers = moved;
     for (int i = 0; i < m_layers.size(); ++i) m_layers[i].zIndex = i;
     if (newRows) {
@@ -124,15 +183,17 @@ bool Composition::moveLayers(QVector<int> rows, int dropRow, QVector<int>* newRo
     return true;
 }
 
-// The first layer with a name, or null.
+// A Photoshop folder and its bitmap can share a name. Name-based clip
+// operations must prefer the actual layer, even when the folder comes first.
 Layer* Composition::layer(const QString& name)
 {
+    Layer* folder = nullptr;
     for (Layer& layer : m_layers) {
-        if (layer.name == name) {
-            return &layer;
-        }
+        if (layer.name != name) continue;
+        if (!layer.layerGroup) return &layer;
+        if (!folder) folder = &layer;
     }
-    return nullptr;
+    return folder;
 }
 
 Layer& Composition::layerRef(int index)

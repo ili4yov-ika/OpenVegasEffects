@@ -63,6 +63,7 @@ private slots:
 signals:
     // Before the pre-render directory is deleted: running pre-renders stop.
     void preRendersAboutToBeDeleted();
+    void timelineCacheCleared(const QString& directory);
     // OK changed where plugins are looked for: they are to be scanned again.
     void pluginFoldersChanged();
 
@@ -84,7 +85,7 @@ private:
     QWidget* buildShortcutsPage();
     void browseDirectory(QLineEdit* target);
     void browseFile(QLineEdit* target, const QString& filter);
-    void clearManagedPath(const QString& path, const QString& description,
+    bool clearManagedPath(const QString& path, const QString& description,
                           bool removeRoot = false);
 
     bool saveSettings();

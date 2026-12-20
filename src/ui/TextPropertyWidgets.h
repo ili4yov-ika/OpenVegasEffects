@@ -6,9 +6,67 @@
 #include <QMouseEvent>
 #include <QKeyEvent>
 #include <QWheelEvent>
+#include <QPainter>
+#include <QtMath>
 #include <cmath>
 
 namespace openvegas::ui {
+// Keep the numeric field authoritative, including complete revolutions.
+class AngleDial final : public QWidget
+{
+public:
+    AngleDial(QDoubleSpinBox* spin, bool radians, QWidget* parent)
+        : QWidget(parent), m_spin(spin), m_turn(radians ? 2 * qDegreesToRadians(180.) : 360.)
+    {
+        setObjectName(QStringLiteral("angleDial"));
+        setFixedSize(18, 18);
+        setCursor(Qt::PointingHandCursor);
+        connect(spin, &QDoubleSpinBox::valueChanged, this, [this] { refresh(); });
+    }
+    void refresh()
+    {
+        const double value = m_spin->value();
+        setToolTip(QStringLiteral("%1× %2%3 (%4%3)")
+            .arg(std::trunc(value / m_turn)).arg(std::fmod(value, m_turn), 0, 'f', m_spin->decimals())
+            .arg(m_spin->suffix()).arg(value));
+        update();
+    }
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.translate(width() / 2., height() / 2.);
+        painter.setPen(QPen(palette().color(QPalette::WindowText), 1.4));
+        painter.drawEllipse(QPointF(), 7., 7.);
+        painter.rotate(360. * m_spin->value() / m_turn);
+        painter.drawLine(QPointF(), QPointF(0., -7.));
+    }
+    void mousePressEvent(QMouseEvent* e) override
+    {
+        if (e->button() != Qt::LeftButton) return QWidget::mousePressEvent(e);
+        m_lastAngle = angle(e->position());
+        m_value = m_spin->value();
+    }
+    void mouseMoveEvent(QMouseEvent* e) override
+    {
+        if (!(e->buttons() & Qt::LeftButton)) return;
+        const double current = angle(e->position());
+        const double delta = std::remainder(current - m_lastAngle, 360.);
+        m_lastAngle = current;
+        m_value = qBound(m_spin->minimum(), m_value + delta * m_turn / 360., m_spin->maximum());
+        m_spin->setValue(m_value);
+    }
+private:
+    double angle(QPointF p) const
+    {
+        return qRadiansToDegrees(std::atan2(p.y() - height() / 2., p.x() - width() / 2.));
+    }
+    QDoubleSpinBox* m_spin;
+    const double m_turn;
+    double m_lastAngle = 0., m_value = 0.;
+};
+
 // The reference uses Integer/DoubleScrubberSpinBox. Normal typing and arrow
 // buttons are retained; dragging the value adjusts it without opening a dialog.
 template<class Base> class TextScrubber : public Base
@@ -46,9 +104,14 @@ protected:
                     return true;
                 }
             } else if (event->type() == QEvent::MouseButtonRelease) {
+                auto* mouse = static_cast<QMouseEvent*>(event);
+                const bool invert = m_pressed && !m_dragging && !this->isReadOnly()
+                    && mouse->button() == Qt::LeftButton && mouse->modifiers() == Qt::ControlModifier
+                    && -m_value >= this->minimum() && -m_value <= this->maximum();
                 const bool dragged = m_dragging;
                 endDrag();
-                if (dragged) { emit this->editingFinished(); return true; }
+                if (invert) this->setValue(-m_value);
+                if (dragged || invert) { emit this->editingFinished(); return true; }
             } else if (event->type() == QEvent::KeyPress
                        && static_cast<QKeyEvent*>(event)->key() == Qt::Key_Escape && m_dragging) {
                 this->setValue(m_value);

@@ -28,7 +28,7 @@
     <addaction name="separator"/><addaction name="actionRemoveAttributes"/><addaction name="actionRemoveEffects"/>
     <addaction name="actionReset"/>
    </widget>
-   <widget class="QMenu" name="menuEffects"><property name="title"><string>&amp;New Effect</string></property><addaction name="actionShowAllEffects"/><addaction name="actionBrowseEffects"/></widget>
+   <widget class="QMenu" name="menuEffects"><property name="title"><string>&amp;Effects</string></property><addaction name="actionShowAllEffects"/><addaction name="actionBrowseEffects"/></widget>
    <widget class="QMenu" name="menuExport"><property name="title"><string>&amp;Export</string></property><addaction name="actionRenderFrame"/><addaction name="actionExportSnapshot"/><addaction name="actionExportProject"/></widget>
    <widget class="QMenu" name="menuHelp"><property name="title"><string>&amp;Help</string></property><addaction name="actionOnlineHelp"/><addaction name="separator"/><addaction name="actionAbout"/></widget>
    <widget class="QMenu" name="menuDebug">

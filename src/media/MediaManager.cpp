@@ -8,6 +8,7 @@
 
 #include "core/Log.h"
 #include "media/PsdDocument.h"
+#include "media/LayeredImage.h"
 #include "media/VideoProbe.h"
 #include "media/VlcBackend.h"
 #include "model3d/ModelLoader.h"
@@ -126,14 +127,15 @@ core::Result MediaManager::importFile(const QString& filePath)
         const QString first = filePath.chopped(int(qstrlen(kImageSequenceMarker)));
         return importImageSequence(findImageSequence(first), 30.0);
     }
-    // A layer of a Photoshop document (MainWindow's import, or a project).
-    if (isPsdMarkerPath(filePath)) {
-        const QFileInfo document(psdFileOfPath(filePath));
+    // A virtual layer selected during import or loaded from a project.
+    if (isPsdMarkerPath(filePath) || isImageLayerPath(filePath)) {
+        const QString source = isImageLayerPath(filePath) ? imageLayerSource(filePath) : psdFileOfPath(filePath);
+        const QFileInfo document(source);
         if (!document.exists()) {
             return core::Result::fail(core::ResultStatus::MissingResource,
                                       QStringLiteral("File not found: %1").arg(document.filePath()));
         }
-        const QString path = document.absoluteFilePath() + filePath.mid(int(psdFileOfPath(filePath).size()));
+        const QString path = document.absoluteFilePath() + filePath.mid(source.size());
         for (const MediaAsset& existing : m_assets) {
             if (existing.filePath() == path) return core::Result::ok();
         }
@@ -154,6 +156,9 @@ core::Result MediaManager::importFile(const QString& filePath)
 
     MediaAsset asset;
     asset.setFilePath(info.absoluteFilePath());
+    if (isLayeredImageFile(filePath) && !openLayeredImage(info.absoluteFilePath()))
+        return core::Result::fail(core::ResultStatus::InvalidArgument,
+                                  QStringLiteral("Could not read the image: %1").arg(info.fileName()));
 
     // Video carries its length and resolution inside the file. Without reading
     // them the timeline fell back to a fixed three seconds for every clip, so

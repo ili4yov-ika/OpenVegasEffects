@@ -24,8 +24,8 @@ QIcon panelMenuIcon(const QColor& color)
     painter.setPen(QPen(color, 1.5, Qt::SolidLine, Qt::RoundCap));
     // The recovered title-bar control is the small three-stroke panel menu.
     // Draw it instead of using a font glyph so it remains crisp on every DPI.
-    for (int x : {5, 8, 11}) {
-        painter.drawLine(x, 4, x, 12);
+    for (int y : {5, 8, 11}) {
+        painter.drawLine(4, y, 12, y);
     }
     return QIcon(pixmap);
 }
@@ -105,13 +105,16 @@ DockTitleBar::DockTitleBar(QDockWidget* dock)
     m_menuButton->setCursor(Qt::ArrowCursor);
     m_menuButton->setFixedSize(18, 18);
     m_menuButton->setIconSize(QSize(16, 16));
-    m_menuButton->setIcon(panelMenuIcon(palette().color(QPalette::WindowText)));
+    m_menuButton->setIcon(panelMenuIcon(QColor(160, 160, 160)));
     m_menuButton->setToolTip(tr("Panel menu"));
     layout->addWidget(m_menuButton);
     layout->addStretch(1);
 
     connect(m_menuButton, &QToolButton::clicked, this, &DockTitleBar::showPanelMenu);
     connect(dock, &QDockWidget::windowTitleChanged, m_title, &QLabel::setText);
+    connect(dock, &QDockWidget::topLevelChanged, this, [this](bool floating) {
+        if (floating) setFixedHeight(20);
+    });
 }
 
 void DockTitleBar::showPanelMenu()
@@ -156,6 +159,11 @@ void installDockTabMenus(QMainWindow* window)
 {
     if (!window) return;
     const auto docks = window->findChildren<QDockWidget*>(QString(), Qt::FindDirectChildrenOnly);
+    // Dock tabs already carry the panel name and its menu.
+    for (auto* dock : docks) {
+        if (auto* title = qobject_cast<DockTitleBar*>(dock->titleBarWidget()))
+            title->setFixedHeight(!dock->isFloating() && !window->tabifiedDockWidgets(dock).isEmpty() ? 0 : 20);
+    }
     const auto tabBars = window->findChildren<QTabBar*>();
     for (QTabBar* tabBar : tabBars) {
         for (int index = 0; index < tabBar->count(); ++index) {

@@ -4,6 +4,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets Test Svg Xml OpenGL Sql)
+include(../cmake/LayeredImages.cmake)
 add_executable(textpanel_regression textpanel_regression.cpp
     ../ui/panels/Text.ui
     ../resources/icons.qrc ../src/ui/TextPanel.cpp ../src/ui/TextPanel.h ../src/ui/Theme.cpp
@@ -11,13 +12,13 @@ add_executable(textpanel_regression textpanel_regression.cpp
     ../src/composition/TextStyle.cpp ../src/render/TextRender.cpp
     ../src/composition/Composition.cpp ../src/composition/KeyFrame.cpp
     ../src/project/VegfxSerializer.cpp ../src/project/VegfxMerge.cpp ../src/project/EffectPresets.cpp ../src/media/MediaManager.cpp ../src/media/MediaAsset.cpp
-    ../src/media/PsdDocument.cpp ../src/project/PsdImport.cpp
+    ../src/media/PsdDocument.cpp ../src/media/LayeredImage.cpp ../src/project/PsdImport.cpp
     ../src/media/VideoProbe.cpp ../src/media/Vlc4Adapter.cpp ../src/media/VlcBackend.cpp ../src/core/Log.cpp
     ../src/model3d/ModelLoader.cpp ../src/model3d/ModelImportSettings.cpp
     ../src/model3d/AlembicReader.cpp ../src/model3d/FbxReader.cpp ../src/model3d/GltfReader.cpp ../src/model3d/LwoReader.cpp ../src/model3d/ThreeDsReader.cpp
     ../src/model3d/Mesh.cpp)
 target_include_directories(textpanel_regression PRIVATE ../src)
-target_link_libraries(textpanel_regression PRIVATE Qt6::Widgets Qt6::Test Qt6::Svg Qt6::Xml)
+target_link_libraries(textpanel_regression PRIVATE Qt6::Widgets Qt6::Test Qt6::Svg Qt6::Xml ${OPENVEGAS_ZLIB})
 set_target_properties(textpanel_regression PROPERTIES AUTOUIC ON
     AUTOUIC_SEARCH_PATHS "${CMAKE_CURRENT_SOURCE_DIR}/../ui/panels")
 enable_testing()
@@ -100,7 +101,7 @@ add_executable(timeline_regression timeline_regression.cpp ${TIMELINE_TEST_SOURC
     ../src/ui/ExportQueue.cpp ../src/ui/ExportQueue.h ../src/ui/ExportQueueView.cpp ../src/ui/ExportQueueView.h
     ../src/composition/MotionTracker.cpp ../src/composition/MotionTracker.h)
 target_include_directories(timeline_regression PRIVATE ../src)
-target_link_libraries(timeline_regression PRIVATE Qt6::Widgets Qt6::Test Qt6::Svg Qt6::Xml Qt6::OpenGL Qt6::Sql)
+target_link_libraries(timeline_regression PRIVATE Qt6::Widgets Qt6::Test Qt6::Svg Qt6::Xml Qt6::OpenGL Qt6::Sql ${OPENVEGAS_ZLIB})
 include(../cmake/Vulkan.cmake)
 openvegas_enable_vulkan(timeline_regression)
 set_target_properties(timeline_regression PROPERTIES AUTOUIC ON

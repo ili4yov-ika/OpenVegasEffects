@@ -14,6 +14,7 @@
 #include <QStringList>
 #include <QUuid>
 #include <QVector>
+#include <QVector3D>
 #include <cmath>
 #include <memory>
 
@@ -77,6 +78,7 @@ struct LayerMask
     MaskShape shape = MaskShape::Rectangle;
     QRectF bounds;
     QVector<QPointF> points;
+    QVector<int> curvedPoints;
     bool enabled = true;
     bool inverted = false;
     double opacity = 1.0;
@@ -87,8 +89,7 @@ struct LayerMask
 };
 
 // Blend modes offered for a layer. The list lives beside the model because a
-// Layer stores its mode by name; RenderManager maps each of these onto a
-// QPainter composition mode. Keep the two in step - a name with no mapping
+// Layer stores its mode by name. RenderManager uses QPainter where possible. Keep the two in step - a name with no mapping
 // composites as plain source-over. Shown translated (blendModeDisplayName).
 inline QStringList blendModeNames()
 {
@@ -100,6 +101,7 @@ inline QStringList blendModeNames()
         QT_TRANSLATE_NOOP("BlendMode", "Color Dodge"), QT_TRANSLATE_NOOP("BlendMode", "Color Burn"),
         QT_TRANSLATE_NOOP("BlendMode", "Hard Light"),  QT_TRANSLATE_NOOP("BlendMode", "Soft Light"),
         QT_TRANSLATE_NOOP("BlendMode", "Difference"),  QT_TRANSLATE_NOOP("BlendMode", "Exclusion"),
+        QT_TRANSLATE_NOOP("BlendMode", "Subtract"),
     };
 }
 
@@ -416,10 +418,19 @@ struct LayerTransform
 // the model's units. Kept only for the nodes that were changed, by their
 // path of names (model3d::Mesh::nodePath). Position and anchor point start
 // at the node's pivot, so a new one leaves the node where it was.
+// The instance's root transform is above every named mesh group.
+inline const QString kModelRootPath = QStringLiteral("/");
+
+inline QString modelChildPath(const QString& parent, const QString& name)
+{
+    return parent == kModelRootPath ? name : parent + QLatin1Char('/') + name;
+}
+
 struct ModelNodeTransform
 {
     QString path;
     LayerTransform transform;
+    QVector3D anchorOrientation;
 };
 
 // One of a model's materials with a texture map taken from elsewhere - the
@@ -825,6 +836,10 @@ struct Layer
     // Empty means a root layer.  The reference calls the matching model key
     // parentLayerID; the UI exposes it on the Layer panel.
     core::Identifier parentLayerId;
+    // A folder is a native point layer whose children are shown as subtracks.
+    bool layerGroup = false;
+    // A clipped Grade modifies one layer before its styles, not the whole scene.
+    core::Identifier adjustmentTarget;
     QString name;
     LayerKind kind = LayerKind::Media;
     // Whether the layer sits in the composition's plane or in its 3D scene.
@@ -853,6 +868,7 @@ struct Layer
     double opacity = 1.0;
     bool visible = true;
     bool muted = false;
+    bool showWaveform = true;
     bool locked = false;
     // LayerBase/MotionBlurOn: the layer takes part in the composite shot's
     // motion blur (toggled from its timeline row).

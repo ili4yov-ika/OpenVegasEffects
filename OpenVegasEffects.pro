@@ -6,6 +6,8 @@
 !versionAtLeast(QT_VERSION, 6.8.0):error("OpenVegasEffects requires Qt 6.8 or newer")
 
 QT       += core gui widgets opengl openglwidgets sql svg xml
+qtHaveModule(zlib-private): QT += zlib-private
+else: LIBS += -lz
 
 # No Qt WebEngine: the Learn sidebar is a native widget (see CMakeLists.txt).
 CONFIG   += c++17 warn_on lrelease embed_translations
@@ -71,6 +73,7 @@ HEADERS += \
     src/license/OpenLicenseManager.h \
     src/media/MediaAsset.h \
     src/media/PsdDocument.h \
+    src/media/LayeredImage.h \
     src/media/MediaStreamInfo.h \
     src/media/AudioCapture.h \
     src/media/AudioPlayer.h \
@@ -196,6 +199,7 @@ SOURCES += \
     src/license/OpenLicenseManager.cpp \
     src/media/MediaAsset.cpp \
     src/media/PsdDocument.cpp \
+    src/media/LayeredImage.cpp \
     src/media/AudioCapture.cpp \
     src/media/AudioPlayer.cpp \
     src/media/AudioWaveform.cpp \

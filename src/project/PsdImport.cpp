@@ -1,4 +1,5 @@
 #include "project/PsdImport.h"
+#include "media/LayeredImage.h"
 
 #include "media/MediaManager.h"
 #include "media/PsdDocument.h"
@@ -14,6 +15,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QSet>
+#include <QSaveFile>
 #include <QStandardPaths>
 #include <QTransform>
 #include <QtEndian>
@@ -300,7 +302,7 @@ QString psdBlendModeName(const QString& key, bool* exact)
         {"lgCl", "Lighten", false},     {"over", "Overlay", true},       {"sLit", "Soft Light", true},
         {"hLit", "Hard Light", true},   {"vLit", "Hard Light", false},   {"lLit", "Hard Light", false},
         {"pLit", "Hard Light", false},  {"hMix", "Hard Light", false},   {"diff", "Difference", true},
-        {"smud", "Exclusion", true},    {"fsub", "Difference", false},   {"fdiv", "Color Dodge", false},
+        {"smud", "Exclusion", true},    {"fsub", "Subtract", true},   {"fdiv", "Color Dodge", false},
         {"hue ", "Normal", false},      {"sat ", "Normal", false},       {"colr", "Normal", false},
         {"lum ", "Normal", false},
     };
@@ -497,7 +499,7 @@ QVector<composition::Effect> psdSmartFilterEffects(const QVariantMap& smartObjec
                 else all = false;
             } else {
                 all = false;
-                addNote(notes, PsdImportText::tr("%1: the smart filter \"%2\" has no equivalent; the layer keeps its filtered pixels.")
+                addNote(notes, PsdImportText::tr("%1: the smart filter \"%2\" has no equivalent.")
                                    .arg(layerName, name.isEmpty() ? filter.value(QStringLiteral("_class")).toString() : name));
             }
         }
@@ -1001,6 +1003,8 @@ struct ImportContext
     const PsdImportOptions& options;
     QString lookDirectory;
     PsdImportResult* result;
+    // Multiple placements of one smart object share its editable source.
+    QHash<QString, std::shared_ptr<composition::Composition>> sources;
 };
 
 // What hides parts of a layer, as a shape: the intersection of its own
@@ -1112,43 +1116,6 @@ void applyPictureMask(composition::Layer& layer, const media::PsdDocument& docum
     layer.masks = {mask};
 }
 
-// The mean difference of two pictures over the colour channels of 8 x 8
-// blocks' averages, both over white (film grain counts by its average);
-// negative when they cannot be compared.
-double blockDifference(const QImage& first, const QImage& second)
-{
-    if (first.isNull() || second.isNull() || first.size() != second.size()) return -1.0;
-    const auto overWhite = [](const QImage& image) {
-        QImage white(image.size(), QImage::Format_RGBA8888);
-        white.fill(Qt::white);
-        QPainter painter(&white);
-        painter.drawImage(0, 0, image);
-        painter.end();
-        return white;
-    };
-    const QImage a = overWhite(first), b = overWhite(second);
-    double total = 0.0;
-    qint64 samples = 0;
-    for (int by = 0; by + 8 <= a.height(); by += 8) {
-        for (int bx = 0; bx + 8 <= a.width(); bx += 8) {
-            double sa[3] = {0, 0, 0}, sb[3] = {0, 0, 0};
-            for (int y = by; y < by + 8; ++y) {
-                const uchar* pa = a.constScanLine(y) + bx * 4;
-                const uchar* pb = b.constScanLine(y) + bx * 4;
-                for (int x = 0; x < 8; ++x)
-                    for (int c = 0; c < 3; ++c) { sa[c] += pa[x * 4 + c]; sb[c] += pb[x * 4 + c]; }
-            }
-            for (int c = 0; c < 3; ++c) total += std::abs(sa[c] - sb[c]) / 64.0;
-            samples += 3;
-        }
-    }
-    return samples > 0 ? total / samples : -1.0;
-}
-
-// An embedded document split into layers draws within this of Photoshop's
-// own picture of it (levels, per 8 x 8 block), or it is not split.
-constexpr double kMaxSplitDifference = 6.0;
-
 QString defaultLookDirectory()
 {
     const QString base = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
@@ -1158,10 +1125,7 @@ QString defaultLookDirectory()
 // Embedded documents go this deep into each other at most.
 constexpr int kMaxNesting = 4;
 
-// One document as a composite shot: `documentPath` is the file, or the path
-// of a document embedded in one (media::openPsdDocument). The layers of an
-// embedded one are locked: they are the source of a smart object, edited
-// through it.
+// A document and each of its embedded PSD/PSB sources are editable shots.
 std::shared_ptr<composition::Composition> importDocument(const media::PsdDocument& document,
                                                          const QString& documentPath, const QString& name, int depth,
                                                          ImportContext& context)
@@ -1176,26 +1140,32 @@ std::shared_ptr<composition::Composition> importDocument(const media::PsdDocumen
     shot->setFrameRate(options.fpsNumerator, qMax(1, options.fpsDenominator));
     shot->setDurationSeconds(options.durationSeconds);
     shot->setAudioSampleRate(options.audioSampleRate);
-    const bool locked = depth > 0;
 
     const QVector<media::PsdLayer>& records = document.layers();
-    const QVector<bool> shown = media::psdLayersShown(document);
-    // Group opacity and blend mode, walked from the top like the visibility.
-    QVector<double> groupOpacity(records.size(), 1.0);
-    {
-        QVector<double> stack{1.0};
-        for (int i = int(records.size()) - 1; i >= 0; --i) {
-            const media::PsdLayer& layer = records.at(i);
-            groupOpacity[i] = stack.last();
-            if (layer.kind == media::PsdLayer::Kind::GroupStart) {
-                stack.append(stack.last() * layer.opacity / 255.0);
-                if (layer.blendKey != QLatin1String("pass") && layer.blendKey != QLatin1String("norm"))
-                    addNote(notes, PsdImportText::tr("The group \"%1\": its blend mode \"%2\" is not kept.")
-                                       .arg(layer.name, photoshopModeName(layer.blendKey)));
-            } else if (layer.kind == media::PsdLayer::Kind::GroupEnd && stack.size() > 1) {
-                stack.removeLast();
-            }
+    // Photoshop stores folders above their children in the layer panel,
+    // but after them in the file. Allocate their IDs before importing pixels.
+    QVector<core::Identifier> parents(records.size());
+    QHash<int, composition::Layer> folders;
+    QVector<core::Identifier> stack;
+    for (int i = int(records.size()) - 1; i >= 0; --i) {
+        const auto& record = records.at(i);
+        if (record.kind == media::PsdLayer::Kind::GroupEnd) {
+            if (!stack.isEmpty()) stack.removeLast();
+            continue;
         }
+        if (!stack.isEmpty()) parents[i] = stack.last();
+        if (record.kind != media::PsdLayer::Kind::GroupStart) continue;
+        auto& folder = folders[i];
+        folder.layerGroup = true;
+        folder.kind = composition::LayerKind::Point;
+        folder.parentLayerId = parents[i];
+        folder.name = record.name;
+        folder.visible = record.visible;
+        folder.opacity = record.opacity / 255.0;
+        stack.append(folder.id);
+        if (record.blendKey != QLatin1String("pass") && record.blendKey != QLatin1String("norm"))
+            addNote(notes, PsdImportText::tr("The group \"%1\": its blend mode \"%2\" is not kept.")
+                               .arg(record.name, photoshopModeName(record.blendKey)));
     }
 
     const auto placeAtRect = [&document](composition::Layer& layer, const QRect& rect) {
@@ -1231,13 +1201,22 @@ std::shared_ptr<composition::Composition> importDocument(const media::PsdDocumen
     QHash<int, int> layerOfRecord;
     for (int i = 0; i < records.size(); ++i) {
         const media::PsdLayer& record = records.at(i);
-        if (record.kind == media::PsdLayer::Kind::GroupStart || record.kind == media::PsdLayer::Kind::GroupEnd)
+        if (record.kind == media::PsdLayer::Kind::GroupEnd) continue;
+        if (record.kind == media::PsdLayer::Kind::GroupStart) {
+            layers.append(folders.value(i));
+            styles.append(QVector<composition::Effect>());
+            ++context.result->layerCount;
             continue;
+        }
         composition::Layer layer;
         layer.name = record.name;
-        layer.visible = shown.at(i);
-        layer.locked = locked;
-        layer.opacity = record.opacity / 255.0 * groupOpacity.at(i);
+        layer.parentLayerId = parents.at(i);
+        layer.visible = record.visible;
+        if (record.clipping) {
+            const int base = baseOf(i);
+            if (base >= 0 && !records.at(base).visible) layer.visible = false;
+        }
+        layer.opacity = record.opacity / 255.0;
         bool exact = true;
         layer.blendMode = psdBlendModeName(record.blendKey, &exact);
         // (a hidden layer's mode changes nothing that shows)
@@ -1288,28 +1267,20 @@ std::shared_ptr<composition::Composition> importDocument(const media::PsdDocumen
             } else if (!effect) {
                 effect = adjustmentEffect(record, specOf, notes);
             }
-            if (!effect) continue;
+            // Unsupported adjustments keep an editable, empty Grade row.
             // Its mask, as masks of the Grade layer: shapes when it is vector
             // ones, a picture otherwise (a white raster mask - every new
             // adjustment's - hides nothing).
             const auto shape = maskShapeOf(document, i, -1);
             if (record.clipping) {
-                // Clipped to a pixel layer with only adjustments between, and
-                // no mask of its own: an effect of that layer.
+                // Preserve the row and its own eye, opacity and effect controls.
                 const int base = baseOf(i);
-                bool onlyAdjustments = base >= 0 && layerOfRecord.contains(base);
-                for (int b = base + 1; onlyAdjustments && b < i; ++b)
-                    onlyAdjustments = records.at(b).kind == media::PsdLayer::Kind::Adjustment;
-                // (and at full opacity: an effect has none of its own)
-                if (onlyAdjustments && shape && !shape->masked && layer.opacity >= 0.999) {
-                    layers[layerOfRecord.value(base)].clips.first().effects.append(*effect);
-                    continue;
-                }
-                // Otherwise a Grade layer masked by its own mask and the base's
-                // alpha: what is below the base does not show where the base
-                // is solid, so this grades the base alone - wherever it is
-                // solid, and a little of what is below where it is not.
-                if (base < 0) {
+                bool directlyClipped = base >= 0 && layerOfRecord.contains(base);
+                for (int b = base + 1; directlyClipped && b < i; ++b)
+                    directlyClipped = records.at(b).kind == media::PsdLayer::Kind::Adjustment;
+                if (directlyClipped && shape && !shape->masked) {
+                    layer.adjustmentTarget = layers.at(layerOfRecord.value(base)).id;
+                } else if (base < 0) {
                     addNote(notes, PsdImportText::tr("%1: a clipped adjustment applies to everything below it.").arg(record.name));
                 } else if (const auto clipped = maskShapeOf(document, i, base)) {
                     applyMaskShape(layer, *clipped);
@@ -1323,7 +1294,7 @@ std::shared_ptr<composition::Composition> importDocument(const media::PsdDocumen
             }
             layer.kind = composition::LayerKind::Grade;
             composition::Clip clip = clipOf(QString());
-            clip.effects.append(*effect);
+            if (effect) clip.effects.append(*effect);
             layer.clips.append(clip);
             layers.append(layer);
             styles.append(QVector<composition::Effect>());
@@ -1348,7 +1319,17 @@ std::shared_ptr<composition::Composition> importDocument(const media::PsdDocumen
             ++context.result->layerCount;
             continue;
         }
-        if (record.rect.isEmpty()) continue;       // an empty layer
+        if (record.rect.isEmpty() && record.kind != media::PsdLayer::Kind::SmartObject) {
+            // Keep empty Photoshop rows, including empty clipping masks.
+            layer.kind = composition::LayerKind::Plane;
+            layer.planeColor = Qt::transparent;
+            layer.opacity = 0.0;
+            layer.clips.append(clipOf(QString()));
+            layers.append(layer);
+            styles.append(QVector<composition::Effect>());
+            ++context.result->layerCount;
+            continue;
+        }
 
         const int base = record.clipping ? baseOf(i) : -1;
         layer.kind = composition::LayerKind::Media;
@@ -1356,12 +1337,8 @@ std::shared_ptr<composition::Composition> importDocument(const media::PsdDocumen
         // A Grade layer to go right above this one (Camera Raw's vignette).
         std::optional<composition::Effect> pendingVignette;
 
-        // A smart object whose source is a Photoshop document, placed
-        // without warp or masks: that document's own shot, its layers
-        // locked, with the smart filters as effects. One with another
-        // embedded source and filters that all have an equivalent here: the
-        // unfiltered source with the filters as effects. Either way
-        // editable; otherwise the layer keeps Photoshop's pixels.
+        // Keep the content of an embedded document separate from the
+        // transform, mask, blend mode and filters of this placement.
         bool fromSource = false;
         const QVariantMap& smart = record.smartObject;
         const bool hasFilters = !smart.value(QStringLiteral("filterFX")).toMap().isEmpty();
@@ -1383,38 +1360,17 @@ std::shared_ptr<composition::Composition> importDocument(const media::PsdDocumen
                 // masks of the layer: shapes when they are vector ones, one
                 // picture mask otherwise.
                 const auto maskShape = maskShapeOf(document, i, base);
-                // An embedded document is split into its own shot first: its
-                // picture is what the filters work on here.
-                std::shared_ptr<composition::Composition> nested;
-                QImage drawnNested;
-                bool splitRejected = false;
-                if (inner && placed && (complete || onlyCameraRaw(smart))) {
+                auto nested = context.sources.value(sourcePath);
+                if (inner && !nested && !inner->layers().isEmpty()) {
                     const QString innerName =
                         QFileInfo(document.linkedFiles().value(uid).name.remove(QChar(0))).completeBaseName();
-                    const qsizetype shotsBefore = context.result->nestedShots.size();
-                    const qsizetype notesBefore = notes->size();
-                    const int layersBefore = context.result->layerCount;
                     nested = importDocument(*inner, sourcePath, innerName.isEmpty() ? record.name : innerName,
                                             depth + 1, context);
-                    // Kept split only when it draws as Photoshop drew the
-                    // document; otherwise the document's own picture stands
-                    // in for it (what it brought along goes too).
-                    if (options.renderShot) {
-                        drawnNested = options.renderShot(nested);
-                        // (a document saved without its own picture cannot tell)
-                        const double difference = inner->hasCompositeImage()
-                            ? blockDifference(inner->compositeImage(), drawnNested) : -1.0;
-                        if (difference > kMaxSplitDifference) {
-                            nested.reset();
-                            splitRejected = true;
-                            drawnNested = QImage();
-                            context.result->nestedShots.resize(shotsBefore);
-                            while (notes->size() > notesBefore) notes->removeLast();
-                            context.result->layerCount = layersBefore;
-                            addNote(notes, PsdImportText::tr("%1: its source document is not split into layers: split, "
-                                                             "it would differ from Photoshop's picture of it by %2 levels.")
-                                               .arg(record.name).arg(difference, 0, 'f', 1));
-                        }
+                    if (nested->layers().isEmpty()) {
+                        nested.reset();
+                    } else {
+                        context.sources.insert(sourcePath, nested);
+                        context.result->nestedShots.append(nested);
                     }
                 }
                 // Camera Raw beyond what converts: a table fitted to what
@@ -1446,7 +1402,7 @@ std::shared_ptr<composition::Composition> importDocument(const media::PsdDocumen
                                                {QStringLiteral("midpoint"), number(midpoint)}}, notes);
                     }
                     QImage sourceImage;
-                    if (nested) sourceImage = drawnNested;
+                    if (nested && options.renderShot) sourceImage = options.renderShot(nested);
                     if (sourceImage.size() != sourceSize) sourceImage = media::readStillImage(sourcePath);
                     const auto toDocument = smartObjectTransform(smart, sourceSize);
                     // With the vignette apart, the table learns from the
@@ -1478,10 +1434,9 @@ std::shared_ptr<composition::Composition> importDocument(const media::PsdDocumen
                     }
                 }
                 for (const QString& note : filterNotes) addNote(notes, note);
-                // The source drawn here when it is split, or when there are
-                // filters to put on it; a document that is not split shows
-                // Photoshop's own pixels of the layer.
-                if (complete && placed && (nested || hasFilters)) {
+                // Missing filters must not flatten an entire editable PSB.
+                // For a bitmap source we can still use the baked pixels.
+                if (placed && (nested || (complete && hasFilters))) {
                     fromSource = true;
                     pendingVignette = vignette;
                     if (maskShape) applyMaskShape(layer, *maskShape);
@@ -1490,7 +1445,6 @@ std::shared_ptr<composition::Composition> importDocument(const media::PsdDocumen
                     layer.transform.scalePercent = placement.scalePercent;
                     layer.transform.rotationDegrees = placement.rotationDegrees;
                     if (nested) {
-                        context.result->nestedShots.append(nested);
                         composition::Clip clip;
                         clip.startSeconds = 0.0;
                         clip.durationSeconds = options.durationSeconds;
@@ -1502,7 +1456,7 @@ std::shared_ptr<composition::Composition> importDocument(const media::PsdDocumen
                         layer.clips.append(clipOf(sourcePath));
                     }
                     effects = filters;
-                } else if (hasFilters || (inner && !splitRejected)) {
+                } else if (hasFilters || inner) {
                     QString reason;
                     if (!embedded)
                         reason = PsdImportText::tr("its source is not embedded in the document");
@@ -1549,9 +1503,9 @@ std::shared_ptr<composition::Composition> importDocument(const media::PsdDocumen
         ++context.result->layerCount;
         if (pendingVignette) {
             composition::Layer grade;
+            grade.parentLayerId = parents.at(i);
             grade.name = PsdImportText::tr("%1 - Vignette").arg(record.name);
             grade.kind = composition::LayerKind::Grade;
-            grade.locked = locked;
             composition::Clip clip = clipOf(QString());
             clip.effects.append(*pendingVignette);
             grade.clips.append(clip);
@@ -1560,7 +1514,10 @@ std::shared_ptr<composition::Composition> importDocument(const media::PsdDocumen
             pendingVignette.reset();
         }
     }
-    for (int k = 0; k < layers.size(); ++k) layers[k].clips.first().effects += styles.at(k);
+    for (int k = 0; k < layers.size(); ++k) {
+        auto& layer = layers[k];
+        if (!layer.clips.isEmpty()) layer.clips.first().effects += styles.at(k);
+    }
     std::reverse(layers.begin(), layers.end());
     shot->setLayers(layers);
     return shot;
@@ -1582,8 +1539,60 @@ PsdImportResult importPsdComposition(const QString& path, media::MediaManager& m
         return result;
     }
     ImportContext context{media, specOf, options,
-                          options.lookDirectory.isEmpty() ? defaultLookDirectory() : options.lookDirectory, &result};
+                          options.lookDirectory.isEmpty() ? defaultLookDirectory() : options.lookDirectory, &result, {}};
     result.shot = importDocument(*document, file, QFileInfo(path).completeBaseName(), 0, context);
+    return result;
+}
+
+PsdImportResult importLayeredImageComposition(const QString& path, media::MediaManager& media,
+                                              const PsdImportOptions& options)
+{
+    PsdImportResult result;
+    const QFileInfo file(path);
+    const auto document = media::openLayeredImage(file.absoluteFilePath());
+    if (!document || document->layers().isEmpty()) {
+        result.error = QStringLiteral("No readable layers in %1").arg(file.fileName());
+        return result;
+    }
+
+    auto shot = std::make_shared<composition::Composition>();
+    shot->setName(file.completeBaseName());
+    shot->setSize(document->size().width(), document->size().height());
+    shot->setFrameRate(options.fpsNumerator, qMax(1, options.fpsDenominator));
+    shot->setDurationSeconds(options.durationSeconds);
+    shot->setAudioSampleRate(options.audioSampleRate);
+    result.notes = document->notes();
+    QVector<composition::Layer> layers;
+    QVector<core::Identifier> parents(document->layers().size());
+    for (int i = 0; i < document->layers().size(); ++i) {
+        const auto& source = document->layers().at(i);
+        composition::Layer layer;
+        layer.name = source.name;
+        layer.visible = source.visible;
+        layer.opacity = source.opacity;
+        layer.blendMode = source.blendMode;
+        layer.layerGroup = source.group;
+        layer.kind = source.group ? composition::LayerKind::Point : composition::LayerKind::Media;
+        if (source.parent >= 0) layer.parentLayerId = parents.at(source.parent);
+        if (!source.group) {
+            const QString assetPath = media::imageLayerPath(file.absoluteFilePath(), i);
+            if (media.importFile(assetPath).isFailure()) continue;
+            composition::Clip clip;
+            clip.mediaId = media.assetByFilePath(assetPath).id();
+            clip.durationSeconds = options.durationSeconds;
+            layer.clips.append(clip);
+            const QPointF center = QRectF(source.bounds).center();
+            layer.transform.position = QPointF(center.x() - document->size().width() / 2.0,
+                                                document->size().height() / 2.0 - center.y());
+            ++result.layerCount;
+        }
+        parents[i] = layer.id;
+        layers.append(std::move(layer));
+    }
+    if (result.layerCount > 0) {
+        shot->setLayers(layers);
+        result.shot = shot;
+    }
     return result;
 }
 } // namespace project

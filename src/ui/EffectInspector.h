@@ -55,7 +55,7 @@ private:
     void buildTracks(const composition::Layer& layer);
     void buildMasks(const composition::Layer& layer);
     void buildEffects(const composition::Layer& layer, bool behaviors = false);
-    void buildTransformSection(const composition::Layer& layer, int frame);
+    void buildTransformSection(const composition::Layer& layer, int frame, bool audioOnly);
     void applySearch();
     // Rows of controls a native module switched off are hidden, the others
     // shown again (plugin::nativeControlShown).

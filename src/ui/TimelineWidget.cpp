@@ -11,6 +11,9 @@
 #include <QDragMoveEvent>
 #include <QDropEvent>
 #include <QMimeData>
+#include <QFileInfo>
+#include <QUrl>
+#include "model3d/ModelLoader.h"
 #include "media/MediaManager.h"
 #include "ui/TimelineValueGraphView.h"
 #include "model3d/Mesh.h"
@@ -33,6 +36,7 @@
 #include <QPaintEvent>
 #include <QPushButton>
 #include <QMenu>
+#include <QScrollArea>
 #include <QScrollBar>
 #include <QComboBox>
 #include <QStackedWidget>
@@ -207,12 +211,14 @@ TimelineCanvas::TimelineCanvas(QWidget* parent)
     // Keyframes report themselves under the cursor, which needs move events
     // even when no button is down.
     setMouseTracking(true);
-    setMinimumHeight(120);
+    setFocusPolicy(Qt::StrongFocus);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     setAcceptDrops(true); // effects and transitions from the Effects panel
 
     m_hScroll = new QScrollBar(Qt::Horizontal, this);
     m_hScroll->setObjectName(QStringLiteral("timelineHScroll"));
+    // At minimum height, leave room for the ruler, one track and the scrollbar.
+    setMinimumHeight(kRulerHeight + kTrackHeight + m_hScroll->sizeHint().height());
     connect(m_hScroll, &QScrollBar::valueChanged, this, [this](int value) {
         m_hOffset = value;
         update();
@@ -265,6 +271,10 @@ void TimelineCanvas::setZoom(double factor, int anchorContentX)
 
 void TimelineCanvas::setComposition(std::shared_ptr<composition::Composition> comp)
 {
+    m_dragLane = -1;
+    m_selectedFrames.clear();
+    m_originalCurves.clear();
+    m_workDrag = WorkDrag::None;
     m_comp = std::move(comp);
     syncScrollbar();
     update();
@@ -274,9 +284,20 @@ void TimelineCanvas::setComposition(std::shared_ptr<composition::Composition> co
 
 void TimelineCanvas::setPlayheadPosition(double timeSeconds)
 {
+    const double pps = pixelsPerSecond();
+    const int oldOffset = m_hOffset;
+    const int oldX = int(m_playhead * pps) - oldOffset;
     m_playhead = timeSeconds;
     ensurePlayheadVisible();
-    update();
+    if (m_hOffset != oldOffset) {
+        update();
+    } else {
+        const int x = int(m_playhead * pps) - m_hOffset;
+        if (x != oldX) {
+            update(oldX - 3, 0, 7, usableHeight());
+            update(x - 3, 0, 7, usableHeight());
+        }
+    }
 }
 
 double TimelineCanvas::contentWidth() const
@@ -335,6 +356,13 @@ void TimelineCanvas::scrollTo(int value)
     m_hScroll->setValue(clamped); // valueChanged() -> m_hOffset, update
 }
 
+void TimelineCanvas::setWorkArea(double first, double end)
+{
+    m_workStart = first;
+    m_workEnd = end;
+    update(); // the work area also shades the tracks
+}
+
 void TimelineCanvas::ensurePlayheadVisible()
 {
     if (!m_hScroll) {
@@ -380,11 +408,29 @@ QString TimelineCanvas::formatTimecode(double seconds) const
         .arg(ff, 2, 10, QLatin1Char('0'));
 }
 
+void paintTimelineCacheLine(QPainter& painter, const QVector<QPair<int, int>>& ranges,
+                            double pixelsPerFrame, int contentOffset)
+{
+    const QColor color(41, 154, 189);
+    for (const auto& range : ranges) {
+        const int left = qRound(range.first * pixelsPerFrame) - contentOffset;
+        const int right = qRound(range.second * pixelsPerFrame) - contentOffset;
+        painter.fillRect(left, kTimelineCacheY, qMax(1, right - left), 2, color);
+    }
+}
+
+void TimelineCanvas::setCachedTimelineRanges(const QVector<QPair<int, int>>& ranges)
+{
+    if (m_cachedTimelineRanges == ranges) return;
+    m_cachedTimelineRanges = ranges;
+    update(0, kTimelineCacheY, width(), 2);
+}
+
 void TimelineCanvas::paintEvent(QPaintEvent* event)
 {
     Q_UNUSED(event);
     QPainter painter(this);
-    painter.fillRect(rect(), QColor(39, 39, 39));
+    painter.fillRect(rect(), QColor(34, 34, 34));
 
     const double pps = pixelsPerSecond();
     const double duration = m_comp ? m_comp->durationSeconds() : 10.0;
@@ -399,36 +445,38 @@ void TimelineCanvas::paintEvent(QPaintEvent* event)
     painter.translate(-m_hOffset, 0);
     painter.setClipRect(QRect(m_hOffset, 0, qMax(1, width()), usableHeight()));
 
-    painter.fillRect(m_hOffset, 0, width(), kRulerHeight, QColor(73, 80, 85));
-    // Frame-rate-aware time ruler with HH:MM:SS:FF labels.
-    painter.setPen(QColor(90, 90, 96));
+    const int first = qRound(qMax(0., m_workStart) * pps);
+    const int last = m_workEnd < 0 ? totalWidth : qRound(m_workEnd * pps);
+    painter.fillRect(m_hOffset, 0, width(), kRulerHeight, QColor(42, 42, 42));
+    painter.fillRect(first, 0, last - first, kRulerHeight, QColor(68, 77, 82));
+    painter.setPen(QColor(21, 21, 21));
     painter.drawLine(0, kRulerHeight, totalWidth, kRulerHeight);
 
-    // Round to a "nice" tick interval (seconds, then 0.1s/0.5s at high zoom).
-    double tickSeconds = 15.0;
-    while ((tickSeconds * pps) < 100.0) {
-        tickSeconds *= 2.0;
+    // Keep major ticks on 1, 2, 5 ... seconds, and on whole frames at high zoom.
+    const bool frameTicks = pps > 300.;
+    const double units = frameTicks ? frameRate() : 1.;
+    double step = 1.;
+    while (step * pps / units < 125.) {
+        if (step * 2 * pps / units >= 125.) { step *= 2; break; }
+        if (step * 5 * pps / units >= 125.) { step *= 5; break; }
+        step *= 10;
     }
-    while ((tickSeconds * pps) > 320.0) {
-        tickSeconds *= 0.5;
-    }
+    const int divisions = frameTicks && step < 5 ? int(step) : 5;
+    const double minor = step / (units * divisions);
     QFont rulerFont = painter.font(); rulerFont.setPointSize(7); painter.setFont(rulerFont);
-    painter.setPen(QColor(158, 166, 174));
-    for (double t = 0.0; t <= duration; t += tickSeconds) {
-        const int x = static_cast<int>(t * pps);
-        painter.drawLine(x, 0, x, kRulerHeight);
-        painter.drawText(x + 3, kRulerHeight - 9, t == 0.0 ? QStringLiteral("0") : formatTimecode(t));
-    }
-    // Sub-ticks.
-    painter.setPen(QColor(116, 124, 131));
-    const double subSeconds = tickSeconds / 5.0;
-    for (double t = subSeconds; t <= duration; t += subSeconds) {
-        const int x = static_cast<int>(t * pps);
-        const bool major = qAbs(std::fmod(t, tickSeconds)) < 0.0001;
-        if (!major) {
-            painter.drawLine(x, 0, x, kRulerHeight / 2);
+    const int startTick = qMax(1, int((m_hOffset - 65) / (minor * pps)));
+    const int endTick = int(qMin(duration, (m_hOffset + width() + 65) / pps) / minor + 1e-6);
+    for (int tick = startTick; tick <= endTick; ++tick) {
+        const double t = tick * minor;
+        const int x = qRound(t * pps);
+        painter.setPen(QColor(92, 100, 105));
+        painter.drawLine(x, 0, x, kRulerHeight / 2);
+        if (tick % divisions == 0) {
+            painter.setPen(QColor(162, 175, 184));
+            painter.drawText(QRect(x - 64, 2, 128, kRulerHeight - 5), Qt::AlignCenter, formatTimecode(t));
         }
     }
+    paintTimelineCacheLine(painter, m_cachedTimelineRanges, pps / frameRate(), 0);
 
     // One strip per visible row of the layer tree. Rows that are not the
     // layer's own row (Effects, parameters, ...) get an empty lane, which is
@@ -478,10 +526,10 @@ void TimelineCanvas::paintEvent(QPaintEvent* event)
                 const int cy = y + lane.height / 2;
                 painter.setBrush(QColor(232, 232, 232));
                 painter.setPen(Qt::NoPen);
-                const int laneIndex = static_cast<int>(&lane - m_lanes.constData());
+
                 for (int frameNo : frames) {
                     const int kx = static_cast<int>((frameNo / fps) * pps);
-                    const bool dragged = laneIndex == m_dragLane && frameNo == m_dragFrame;
+                    const bool dragged = selectedKey(lane, frameNo);
                     painter.setBrush(dragged ? QColor(18, 176, 255) : QColor(232, 232, 232));
                     drawKeyFrameMarker(painter, kx, cy, kKeyframeRadius,
                                        keyFrameTypeAt(lane, frameNo));
@@ -498,10 +546,10 @@ void TimelineCanvas::paintEvent(QPaintEvent* event)
                 const double fps = frameRate();
                 const int cy = y + lane.height / 2;
                 painter.setPen(Qt::NoPen);
-                const int laneIndex = static_cast<int>(&lane - m_lanes.constData());
+
                 for (int frameNo : curve->locations()) {
                     const int kx = static_cast<int>((frameNo / fps) * pps);
-                    const bool dragged = laneIndex == m_dragLane && frameNo == m_dragFrame;
+                    const bool dragged = selectedKey(lane, frameNo);
                     painter.setBrush(dragged ? QColor(18, 176, 255) : QColor(232, 232, 232));
                     const composition::KeyFrame* key = curve->at(frameNo);
                     drawKeyFrameMarker(painter, kx, cy, kKeyframeRadius,
@@ -533,10 +581,10 @@ void TimelineCanvas::paintEvent(QPaintEvent* event)
 
                 painter.setBrush(QColor(232, 232, 232));
                 painter.setPen(Qt::NoPen);
-                const int laneIndex = static_cast<int>(&lane - m_lanes.constData());
+
                 for (int frameNo : animIt->locations()) {
                     const int kx = static_cast<int>((frameNo / fps) * pps);
-                    const bool dragged = laneIndex == m_dragLane && frameNo == m_dragFrame;
+                    const bool dragged = selectedKey(lane, frameNo);
                     painter.setBrush(dragged ? QColor(18, 176, 255) : QColor(232, 232, 232));
                     const composition::KeyFrame* key = animIt->at(frameNo);
                     drawKeyFrameMarker(painter, kx, cy, kKeyframeRadius,
@@ -569,7 +617,9 @@ void TimelineCanvas::paintEvent(QPaintEvent* event)
                     painter.drawRect(cx, y + 1, cw - 1, lane.height - 3);
                 }
                 painter.setPen(selected ? QColor(200, 255, 200) : QColor(220, 220, 225));
-                drawClipWaveform(painter, clip, QRect(cx, y + 1, cw, lane.height - 2), pps);
+                const QRect bar(cx, y + 1, cw, lane.height - 2);
+                if (layer.showWaveform) drawClipWaveform(painter, clip, bar, pps);
+                if (layer.locked) painter.fillRect(bar, QBrush(QColor(155, 155, 155), Qt::BDiagPattern));
 
                 painter.setPen(QColor(34, 34, 34));
             }
@@ -581,6 +631,8 @@ void TimelineCanvas::paintEvent(QPaintEvent* event)
                 const int sw = qMax(1, static_cast<int>((end - layer.spanStartSeconds) * pps));
                 painter.fillRect(sx, y + 1, sw, lane.height - 2,
                                  lane.layerIndex == m_selLayer ? QColor(96, 115, 125) : QColor(80, 80, 80));
+                if (layer.locked) painter.fillRect(sx, y + 1, sw, lane.height - 2,
+                                                    QBrush(QColor(155, 155, 155), Qt::BDiagPattern));
             }
             // Transitions span the cut (or the faded clip edge); drawn over the
             // clips as the usual NLE diagonal so their extent is visible.
@@ -601,9 +653,16 @@ void TimelineCanvas::paintEvent(QPaintEvent* event)
         }
     }
 
+    // Dim the part outside the work area, including overhanging audio.
+    const QColor outside(0, 0, 0, 37);
+    if (first > 0) painter.fillRect(0, kRulerHeight, first, usableHeight(), outside);
+    if (last < totalWidth)
+        painter.fillRect(last, kRulerHeight, totalWidth - last, usableHeight(), outside);
+
     const int playheadX = static_cast<int>(m_playhead * pps);
     const int contentH = qMax(contentBottom, usableHeight());
     painter.setPen(QColor(255, 255, 255));
+    painter.fillRect(playheadX - 2, 0, 5, kRulerHeight, QColor(222, 222, 222));
     painter.drawLine(playheadX, 0, playheadX, contentH);
 }
 
@@ -769,65 +828,58 @@ bool TimelineCanvas::keyFrameAt(const QPoint& pos, int* laneIndex, int* frame) c
     return false;
 }
 
+static bool sameProperty(const TimelineLane& a, const TimelineLane& b)
+{
+    return a.layerIndex == b.layerIndex && a.clipIndex == b.clipIndex
+        && a.effectIndex == b.effectIndex && a.parameterIndex == b.parameterIndex
+        && a.transformProp == b.transformProp && a.modelNode == b.modelNode
+        && a.modelAnimation == b.modelAnimation && a.animationProperty == b.animationProperty
+        && a.layerProperty == b.layerProperty;
+}
+
+bool TimelineCanvas::selectedKey(const TimelineLane& lane, int frame) const
+{
+    return !m_selectedFrames.isEmpty() && sameProperty(lane, m_keyLane)
+        && m_selectedFrames.contains(frame);
+}
+
 bool TimelineCanvas::moveKeyFrames(const TimelineLane& lane, int fromFrame, int toFrame)
 {
-    if (!m_comp || fromFrame == toFrame || toFrame < 0) {
-        return false;
+    if (!m_comp || toFrame < 0 || !sameProperty(lane, m_keyLane) || fromFrame == toFrame
+        || m_originalFrames.isEmpty()) return false;
+    const auto curves = laneCurves(m_comp.get(), lane);
+    if (curves.isEmpty() || curves.size() != m_originalCurves.size()) return false;
+    const int first = m_originalFrames.first(), last = m_originalFrames.last();
+    const int anchor = m_keyOrigin == first ? last : first;
+    const int limit = qMax(0, qRound(m_comp->durationSeconds() * frameRate()) - 1);
+    QVector<int> targets;
+    for (int frame : m_originalFrames) {
+        const int target = m_stretchKeys
+            ? anchor + qRound(double(frame - anchor) * (toFrame - anchor) / (m_keyOrigin - anchor))
+            : frame + (toFrame - m_keyOrigin);
+        if (target < 0 || target > limit || (!targets.isEmpty() && target <= targets.last())) return false;
+        targets << target;
     }
-    if (lane.layerIndex < 0 || lane.layerIndex >= m_comp->layers().size()) {
-        return false;
+    // Always calculate from the press. Reject collisions on every axis before
+    // publishing any changes, including when a point has only one keyed axis.
+    auto next = m_originalCurves;
+    for (int i = 0; i < next.size(); ++i) {
+        auto& curve = next[i];
+        if (!m_copyKeys || toFrame == m_keyOrigin)
+            for (int frame : m_originalFrames) curve.removeAt(frame);
+        for (int j = 0; j < targets.size(); ++j) {
+            if (curve.contains(targets[j])) return false;
+            const auto* source = m_originalCurves[i].at(m_originalFrames[j]);
+            if (!source) continue;
+            auto key = *source;
+            if (m_copyKeys && toFrame != m_keyOrigin) key.id = 0;
+            key.frame = targets[j];
+            curve.add(key);
+        }
     }
-    composition::Layer& layer = m_comp->layerRef(lane.layerIndex);
-
-    const auto moveIn = [fromFrame, toFrame](composition::KeyFrameList* curve) {
-        if (!curve) {
-            return false;
-        }
-        const composition::KeyFrame* source = curve->at(fromFrame);
-        if (!source) {
-            return false;
-        }
-        // moveById inserts at the target frame, which would overwrite whatever
-        // sits there. Refuse instead, so dragging one key over another cannot
-        // silently destroy it.
-        const composition::KeyFrame* occupant = curve->at(toFrame);
-        if (occupant && occupant->id != source->id) {
-            return false;
-        }
-        return curve->moveById(source->id, toFrame);
-    };
-
-    bool moved = false;
-    if (lane.isTransformRow()) {
-        const auto prop = static_cast<composition::TransformProperty>(lane.transformProp);
-        // Both axes of a point-valued property share the row, so they move
-        // together and stay on the same frames.
-        for (int axis = 0; axis < composition::axisCount(prop, laneDimension(layer, lane)); ++axis) {
-            const bool axisMoved = moveIn(laneCurve(layer, lane, prop, axis));
-            moved = axisMoved || moved;
-        }
-        return moved;
-    }
-
-    if (lane.isAnimationRow())
-        return moveIn(laneAnimationCurve(layer, lane));
-
-    if (lane.isParameterRow()) {
-        if (lane.clipIndex < 0 || lane.clipIndex >= layer.clips.size()) {
-            return false;
-        }
-        composition::Clip& clip = layer.clips[lane.clipIndex];
-        if (lane.effectIndex < 0 || lane.effectIndex >= clip.effects.size()) {
-            return false;
-        }
-        composition::Effect& effect = clip.effects[lane.effectIndex];
-        const auto it = effect.animation.find(lane.parameterIndex);
-        if (it == effect.animation.end()) {
-            return false;
-        }
-        moved = moveIn(&it.value());
-    }
-    return moved;
+    for (int i = 0; i < curves.size(); ++i) *curves[i] = std::move(next[i]);
+    m_selectedFrames = targets;
+    return true;
 }
 
 // Temporal type of the key this lane shows at `frame`; the first axis that
@@ -1003,6 +1055,22 @@ void TimelineCanvas::contextMenuEvent(QContextMenuEvent* event)
 void TimelineCanvas::mousePressEvent(QMouseEvent* event)
 {
     if (event->button() == Qt::LeftButton) {
+        setFocus(Qt::MouseFocusReason);
+        if (m_comp && event->pos().y() < kRulerHeight && (m_workStart >= 0 || m_workEnd >= 0)) {
+            const double a = qMax(0., m_workStart);
+            const double b = m_workEnd < 0 ? m_comp->durationSeconds() : m_workEnd;
+            const double t = timeAtX(event->pos().x());
+            if ((event->modifiers() & Qt::AltModifier) && t >= a && t <= b) {
+                m_workDrag = WorkDrag::Move;
+                m_workAnchor = t - a;
+                m_workLength = b - a;
+            } else if (event->pos().y() < 13) {
+                const double x = event->pos().x() + m_hOffset;
+                if (qAbs(x - a * pixelsPerSecond()) <= 5) m_workDrag = WorkDrag::Start;
+                else if (qAbs(x - b * pixelsPerSecond()) <= 5) m_workDrag = WorkDrag::End;
+            }
+            if (m_workDrag != WorkDrag::None) { event->accept(); return; }
+        }
         emit editStarted();
         // A press that lands on a keyframe starts dragging it rather than
         // scrubbing - otherwise the playhead would jump under the pointer and
@@ -1011,13 +1079,28 @@ void TimelineCanvas::mousePressEvent(QMouseEvent* event)
         int frame = -1;
         if (keyFrameAt(event->pos(), &laneIndex, &frame)) {
             if (m_comp && m_comp->layers()[m_lanes[laneIndex].layerIndex].locked) return;
+            const auto& lane = m_lanes[laneIndex];
+            const bool ctrl = event->modifiers().testFlag(Qt::ControlModifier);
+            if (!sameProperty(lane, m_keyLane) || (!ctrl && !m_selectedFrames.contains(frame)))
+                m_selectedFrames.clear();
+            m_keyLane = lane;
+            if (!m_selectedFrames.contains(frame)) m_selectedFrames.append(frame);
+            std::sort(m_selectedFrames.begin(), m_selectedFrames.end());
             m_dragLane = laneIndex;
-            m_dragFrame = frame;
+            m_dragFrame = m_keyOrigin = frame;
+            m_originalFrames = m_selectedFrames;
+            m_copyKeys = ctrl;
+            m_stretchKeys = !ctrl && event->modifiers().testFlag(Qt::AltModifier)
+                && m_originalFrames.size() >= 3
+                && (frame == m_originalFrames.first() || frame == m_originalFrames.last());
+            m_originalCurves.clear();
+            for (const auto* curve : laneCurves(m_comp.get(), lane)) m_originalCurves.append(*curve);
             emit keySelected(m_lanes[laneIndex], frame);
             update();
             event->accept();
             return;
         }
+        m_selectedFrames.clear();
         // What the press means is the active tool's business. Only Select
         // scrubs on empty space; the rest act on the clip under the pointer,
         // and every one of them used to fall through to a scrub because the
@@ -1038,7 +1121,7 @@ void TimelineCanvas::mousePressEvent(QMouseEvent* event)
             event->accept();
             return;
         }
-        if (m_tool == EditorTool::TrackSelect) {
+        if (m_tool == EditorTool::TrackSelect || m_tool == EditorTool::TrackSelectBackward) {
             selectFromHere(event->pos());
             event->accept();
             return;
@@ -1105,6 +1188,25 @@ void TimelineCanvas::mousePressEvent(QMouseEvent* event)
 
 void TimelineCanvas::mouseMoveEvent(QMouseEvent* event)
 {
+    if (m_comp && m_workDrag != WorkDrag::None) {
+        const double fps = frameRate();
+        const double t = qRound(timeAtX(event->pos().x()) * fps) / fps;
+        const double duration = m_comp->durationSeconds();
+        double a = qMax(0., m_workStart);
+        double b = m_workEnd < 0 ? duration : m_workEnd;
+        if (m_workDrag == WorkDrag::Move) {
+            a = qBound(0., qRound((t - m_workAnchor) * fps) / fps, qMax(0., duration - m_workLength));
+            b = a + m_workLength;
+        } else if (m_workDrag == WorkDrag::Start) {
+            a = qBound(0., t, qMax(0., b - 1. / fps));
+        } else {
+            b = qMin(duration, qMax(a + 1. / fps, t));
+        }
+        setWorkArea(a, b);
+        emit workAreaChanged(a, b);
+        event->accept();
+        return;
+    }
     if (m_dragLane >= 0 && m_dragLane < m_lanes.size()) {
         const int target = frameAtContentX(event->pos().x() + m_hOffset);
         if (target != m_dragFrame && moveKeyFrames(m_lanes.at(m_dragLane), m_dragFrame, target)) {
@@ -1156,9 +1258,15 @@ void TimelineCanvas::mouseMoveEvent(QMouseEvent* event)
 
 void TimelineCanvas::mouseReleaseEvent(QMouseEvent* event)
 {
+    if (m_workDrag != WorkDrag::None && event->button() == Qt::LeftButton) {
+        m_workDrag = WorkDrag::None;
+        event->accept();
+        return;
+    }
     if (m_dragLane >= 0) {
         m_dragLane = -1;
         m_dragFrame = -1;
+        m_originalCurves.clear();
         update();
         // Commit once, at the end: rebuilding the row tree on every mouse-move
         // would be wasteful and would churn the lane vector the drag indexes
@@ -1200,14 +1308,82 @@ void TimelineCanvas::mouseReleaseEvent(QMouseEvent* event)
     QWidget::mouseReleaseEvent(event);
 }
 
+namespace {
+QStringList droppedFiles(const QMimeData* mime)
+{
+    QStringList paths;
+    for (const auto& url : mime->urls()) {
+        if (!url.isLocalFile()) continue;
+        const QFileInfo file(url.toLocalFile());
+        const QString ext = file.suffix().toLower();
+        if ((media::videoFileExtensions().contains(ext) || media::imageFileExtensions().contains(ext)
+             || media::audioFileExtensions().contains(ext) || model3d::modelExtensions().contains(ext))
+            && file.isFile())
+            paths.append(file.absoluteFilePath());
+    }
+    return paths;
+}
+
+bool isMediaDrop(const QMimeData* mime)
+{
+    return mime->hasFormat(QLatin1String(kMediaMimeType))
+        || mime->hasFormat(QLatin1String(kCompositeShotMimeType))
+        || !droppedFiles(mime).isEmpty();
+}
+
+void acceptMediaCopy(QDropEvent* event)
+{
+    event->setDropAction(Qt::CopyAction);
+    event->accept();
+}
+}
+
+void TimelineTree::dragEnterEvent(QDragEnterEvent* event)
+{
+    if (isMediaDrop(event->mimeData())) acceptMediaCopy(event);
+    else event->ignore();
+}
+
+void TimelineTree::dragMoveEvent(QDragMoveEvent* event)
+{
+    // Only media drags are accepted on entry.
+    acceptMediaCopy(event);
+}
+
+void TimelineTree::dropEvent(QDropEvent* event)
+{
+    auto* row = itemAt(event->position().toPoint());
+    while (row && !row->data(0, kTimelineHeaderRowRole).toBool()) row = row->parent();
+    emit mediaDropRequested(event, row ? row->data(0, Qt::UserRole).toInt() : layerDropRow(event->position().toPoint()));
+}
+
+void TimelineCanvas::dropMedia(QDropEvent* event, int above, double seconds)
+{
+    if (!m_comp) return;
+    // Keep the drop on a drawable frame, even in the area beyond the
+    // duration or with the playhead at the exclusive end of the shot.
+    const double fps = frameRate();
+    const auto last = qMax<qint64>(0, qRound64(m_comp->durationSeconds() * fps) - 1);
+    seconds = qBound<qint64>(0, qRound64(seconds * fps), last) / fps;
+    const auto* mime = event->mimeData();
+    // Media panel drags also carry a URL. Keep the existing asset and its trim.
+    if (mime->hasFormat(QLatin1String(kMediaMimeType))) {
+        acceptMediaCopy(event);
+        emit mediaDropped(QString::fromUtf8(mime->data(QLatin1String(kMediaMimeType))), above, seconds);
+    } else if (mime->hasFormat(QLatin1String(kCompositeShotMimeType))) {
+        acceptMediaCopy(event);
+        emit compositeShotDropped(QString::fromUtf8(mime->data(QLatin1String(kCompositeShotMimeType))), above, seconds);
+    } else if (const auto paths = droppedFiles(mime); !paths.isEmpty()) {
+        acceptMediaCopy(event);
+        emit filesDropped(paths, above, seconds);
+    } else event->ignore();
+}
+
 void TimelineCanvas::dragEnterEvent(QDragEnterEvent* event)
 {
-    const QMimeData* mime = event->mimeData();
-    if (mime->hasFormat(QString::fromLatin1(kEffectMimeType))
-        || mime->hasFormat(QString::fromLatin1(kMediaMimeType))
-        || mime->hasFormat(QString::fromLatin1(kCompositeShotMimeType))) {
-        event->acceptProposedAction();
-    }
+    if (m_comp && isMediaDrop(event->mimeData())) acceptMediaCopy(event);
+    else if (event->mimeData()->hasFormat(QLatin1String(kEffectMimeType))) event->acceptProposedAction();
+    else event->ignore();
 }
 
 void TimelineCanvas::dragMoveEvent(QDragMoveEvent* event)
@@ -1215,9 +1391,8 @@ void TimelineCanvas::dragMoveEvent(QDragMoveEvent* event)
     int layerIndex = -1, clipIndex = -1;
     const QPoint pos = event->position().toPoint();
     // Media and composite shots land anywhere: they make a layer of their own.
-    if (m_comp && (event->mimeData()->hasFormat(QString::fromLatin1(kMediaMimeType))
-                   || event->mimeData()->hasFormat(QString::fromLatin1(kCompositeShotMimeType)))) {
-        event->acceptProposedAction();
+    if (m_comp && isMediaDrop(event->mimeData())) {
+        acceptMediaCopy(event);
         return;
     }
     if (event->mimeData()->hasFormat(QString::fromLatin1(kEffectMimeType))
@@ -1234,8 +1409,7 @@ void TimelineCanvas::dropEvent(QDropEvent* event)
     int layerIndex = -1, clipIndex = -1;
     const QPoint pos = event->position().toPoint();
     const QMimeData* mime = event->mimeData();
-    const bool media = mime->hasFormat(QString::fromLatin1(kMediaMimeType));
-    if (m_comp && (media || mime->hasFormat(QString::fromLatin1(kCompositeShotMimeType)))) {
+    if (m_comp && isMediaDrop(mime)) {
         // Above the layer whose rows it is let go over (its property rows
         // included), below them all past the last row, on top above the first.
         int above = -1;
@@ -1247,12 +1421,7 @@ void TimelineCanvas::dropEvent(QDropEvent* event)
         }
         if (!m_lanes.isEmpty() && pos.y() >= bottom) above = m_comp->layers().size();
         const double seconds = qMax(0.0, timeAtX(pos.x()));
-        event->acceptProposedAction();
-        if (media)
-            emit mediaDropped(QString::fromUtf8(mime->data(QString::fromLatin1(kMediaMimeType))), above, seconds);
-        else
-            emit compositeShotDropped(QString::fromUtf8(mime->data(QString::fromLatin1(kCompositeShotMimeType))),
-                                      above, seconds);
+        dropMedia(event, above, seconds);
         return;
     }
     const QByteArray id = event->mimeData()->data(QString::fromLatin1(kEffectMimeType));
@@ -1698,6 +1867,7 @@ bool TimelineCanvas::applyToolDrag(double deltaSeconds)
     case EditorTool::Hand:
     case EditorTool::Slice:
     case EditorTool::TrackSelect:
+    case EditorTool::TrackSelectBackward:
         break;
     }
     return false;
@@ -1780,6 +1950,7 @@ void TimelineCanvas::updateToolCursor(const QPoint& pos)
         setCursor(overClip && edge != ClipEdge::None ? Qt::SplitHCursor : Qt::ArrowCursor);
         return;
     case EditorTool::TrackSelect:
+    case EditorTool::TrackSelectBackward:
         setCursor(Qt::PointingHandCursor);
         return;
     case EditorTool::Select:
@@ -1806,10 +1977,7 @@ void TimelineCanvas::pickClipAt(const QPoint& pos)
     update();
 }
 
-// Track Select Forwards: everything from the click onwards on this layer. The
-// model carries a single selected clip, so the reference's multi-selection
-// becomes "select the first of them and put the playhead at the click", which
-// is the part of the gesture this port can honour.
+// The timeline tracks one active clip. Pick the nearest one in the chosen direction.
 void TimelineCanvas::selectFromHere(const QPoint& pos)
 {
     if (!m_comp) {
@@ -1824,8 +1992,10 @@ void TimelineCanvas::selectFromHere(const QPoint& pos)
             continue;
         }
         const composition::Layer& layer = m_comp->layers().at(lane.layerIndex);
-        for (int c = 0; c < layer.clips.size(); ++c) {
-            if (layer.clips.at(c).endSeconds() > at) {
+        const bool backwards = m_tool == EditorTool::TrackSelectBackward;
+        for (int i = 0; i < layer.clips.size(); ++i) {
+            const int c = backwards ? int(layer.clips.size()) - 1 - i : i;
+            if (backwards ? layer.clips.at(c).startSeconds <= at : layer.clips.at(c).endSeconds() > at) {
                 m_selLayer = lane.layerIndex;
                 m_selClip = c;
                 emit clipSelected(lane.layerIndex, c);
@@ -1880,6 +2050,13 @@ void TimelineCanvas::wheelEvent(QWheelEvent* event)
 // TimelineWidget (container with header bar)
 // ---------------------------------------------------------------------------
 
+TimelineWidget::~TimelineWidget()
+{
+    // QWidget closes the window after our model and value readers are gone.
+    // A focused timecode field emits editingFinished during that close.
+    disconnect(m_timecode, nullptr, this, nullptr);
+}
+
 TimelineWidget::TimelineWidget(QWidget* parent)
     : QDockWidget(parent)
 {
@@ -1892,6 +2069,8 @@ TimelineWidget::TimelineWidget(QWidget* parent)
     m_newLayerButton = form.timelineNewLayer;
     m_search = form.timelineSearch;
     m_tree = form.timelineLayerTree;
+    m_tree->setAcceptDrops(true);
+    m_tree->viewport()->setAcceptDrops(true);
     m_canvas = form.widgetTimelinePage;
     m_valueGraphView = form.valueGraphPage;
     m_timelineStack = form.stackedWidgetTimelines;
@@ -1930,6 +2109,7 @@ TimelineWidget::TimelineWidget(QWidget* parent)
         QToolButton#timelineStartTab:hover { color:#dfdfdf; background:#222222; }
         QToolButton#timelineStartTab:checked { color:#ffffff; background:#222222; border-bottom:1px solid #12b0ff; }
         QToolButton#timelinePanelMenu { padding:4px; border:0; background:#1b1b1b; }
+        QToolButton#timelinePanelMenu::menu-indicator { image:none; width:0px; height:0px; }
         QToolButton#timelinePanelMenu:hover { background:#454545; }
         QTabBar#timelineCompositionTabs { background:#1b1b1b; }
         QTabBar#timelineCompositionTabs::tab { height:23px; min-width:72px; padding:0 20px 0 10px; margin:0; color:#a9a9a9; background:#222222; border:0; border-right:1px solid #333333; }
@@ -1968,6 +2148,33 @@ TimelineWidget::TimelineWidget(QWidget* parent)
     });
     m_panelMenuButton->setMenu(panelMenu);
 
+    m_valueGraphView->setFocusPolicy(Qt::StrongFocus);
+    connect(m_canvas, &TimelineCanvas::workAreaChanged, this, &TimelineWidget::workAreaChanged);
+    const auto bind = [this](const char* keys, auto run) {
+        auto* shortcut = new QShortcut(QKeySequence::fromString(QString::fromLatin1(keys),
+                                                               QKeySequence::PortableText), this);
+        shortcut->setContext(Qt::WidgetWithChildrenShortcut);
+        connect(shortcut, &QShortcut::activated, this, run);
+    };
+    bind("Ctrl+J", [this] { m_timecode->setFocus(Qt::ShortcutFocusReason); m_timecode->selectAll(); });
+    bind("PgUp", [this] { jumpToEdit(false); });
+    bind("PgDown", [this] { jumpToEdit(true); });
+    bind("P", &TimelineWidget::setWorkAreaToContent);
+    bind("Ctrl++", &TimelineWidget::zoomIn);
+    bind("Ctrl+=", &TimelineWidget::zoomIn);
+    bind("Ctrl+-", &TimelineWidget::zoomOut);
+    bind("Ctrl+Home", [this] { m_canvas->ensurePlayheadVisible(); });
+    bind("Alt+T", &TimelineWidget::toggleSelectedKeyFrame);
+    bind("U", [this] {
+        m_propertyFilter = m_propertyFilter == PropertyFilter::All ? PropertyFilter::Animated
+                         : m_propertyFilter == PropertyFilter::Animated ? PropertyFilter::Modified
+                         : PropertyFilter::All;
+        updateKeyButtons();
+        applySearch();
+    });
+    connect(m_timecode, &QLineEdit::returnPressed, this, [this] {
+        if (m_timecode->hasFocus()) m_canvas->setFocus();
+    }, Qt::QueuedConnection);
     form.timelineClock->setIcon(QIcon(QStringLiteral(":/icons/clock.svg")));
     connect(form.timelineClock, &QToolButton::clicked, this, [this] {
         m_framesDisplay = !m_framesDisplay;
@@ -2062,7 +2269,7 @@ TimelineWidget::TimelineWidget(QWidget* parent)
         {EditorTool::Slice, form.toolButtonSlice, "timeline-slice", QKeySequence(Qt::Key_C)},
         {EditorTool::Stretch, form.toolButtonStretch, "timeline-stretch", QKeySequence(Qt::Key_S)},
     };
-    m_toolButtons.resize(9);
+    m_toolButtons.resize(int(EditorTool::TrackSelectBackward) + 1);
     for (const auto& def : visibleTools) {
         def.button->setIcon(QIcon(QStringLiteral(":/icons/%1.svg").arg(QLatin1String(def.icon))));
         m_toolButtons[int(def.tool)] = def.button;
@@ -2077,6 +2284,7 @@ TimelineWidget::TimelineWidget(QWidget* parent)
         {EditorTool::Ripple, "ripple", QT_TR_NOOP("Ripple edit (R)"), QKeySequence(Qt::Key_R)},
         {EditorTool::Roll, "roll", QT_TR_NOOP("Roll edit (E)"), QKeySequence(Qt::Key_E)},
         {EditorTool::TrackSelect, "track-select-forward", QT_TR_NOOP("Track select forwards (A)"), QKeySequence(Qt::Key_A)},
+        {EditorTool::TrackSelectBackward, "track-select-forward", QT_TR_NOOP("Track select backwards (Shift+A)"), QKeySequence(Qt::SHIFT | Qt::Key_A)},
     };
     auto* alternatives = new QMenu(form.toolButtonStretch);
     for (const auto& def : alternateTools) {
@@ -2102,13 +2310,16 @@ TimelineWidget::TimelineWidget(QWidget* parent)
     connect(form.timelineSettings, &QToolButton::clicked, this, &TimelineWidget::editCompositionProperties);
     updateToolButtons();
 
+    // The canvas determines how many rows fit. The tree scrolls to match it.
+    m_tree->setSizePolicy(m_tree->sizePolicy().horizontalPolicy(), QSizePolicy::Ignored);
     m_tree->setItemDelegate(new TimelineRowDelegate(m_tree));
     m_tree->setTopInset(0);
     m_tree->header()->setStretchLastSection(true);
     m_tree->header()->setSectionResizeMode(0, QHeaderView::Interactive);
     m_tree->setColumnWidth(0, 218);
     connect(m_tree, &QTreeWidget::itemChanged, this, [this](QTreeWidgetItem* row, int col) {
-        if (m_rebuilding || col != 0 || !row->data(0, Qt::UserRole + 2).isValid()
+        if (m_rebuilding || col != 0 || !row->data(0, Qt::CheckStateRole).isValid()
+            || !row->data(0, Qt::UserRole + 2).isValid()
             || row->data(0, Qt::UserRole + 3).isValid() || !m_comp) return;
         const int layer = row->data(0, Qt::UserRole).toInt();
         const int clip = row->data(0, Qt::UserRole + 1).toInt();
@@ -2145,6 +2356,10 @@ TimelineWidget::TimelineWidget(QWidget* parent)
     connect(m_canvas, &TimelineCanvas::clipSelected, this, &TimelineWidget::clipSelected);
     connect(m_canvas, &TimelineCanvas::shotPreRenderRequested, this,
             &TimelineWidget::shotPreRenderRequested);
+    connect(m_tree, &TimelineTree::mediaDropRequested, this, [this](QDropEvent* event, int above) {
+        m_canvas->dropMedia(event, above, playhead());
+    });
+    connect(m_canvas, &TimelineCanvas::filesDropped, this, &TimelineWidget::filesDropped);
     connect(m_canvas, &TimelineCanvas::mediaDropped, this, &TimelineWidget::mediaDropped);
     connect(m_canvas, &TimelineCanvas::compositeShotDropped, this, &TimelineWidget::compositeShotDropped);
     connect(m_canvas, &TimelineCanvas::effectDropped, this,
@@ -2259,9 +2474,28 @@ TimelineWidget::TimelineWidget(QWidget* parent)
 
 
 
+void TimelineWidget::collapseLayerRows()
+{
+    if (!m_comp || !m_tree) return;
+    if (std::any_of(m_comp->layers().cbegin(), m_comp->layers().cend(),
+                    [](const auto& layer) { return layer.layerGroup; })) return;
+    for (int i = 0; i < m_tree->topLevelItemCount(); ++i)
+        m_tree->topLevelItem(i)->setExpanded(false);
+    m_tree->scrollToTop();
+    syncLanes();
+}
+
 void TimelineWidget::setComposition(std::shared_ptr<composition::Composition> comp)
 {
     m_editPending = false; m_editBefore.clear();
+    const bool changedShot = m_comp != comp;
+    if (changedShot) {
+        setCachedTimelineRanges({});
+        const double fps = comp ? qMax(1.0, comp->framesPerSecond()) : 1.0;
+        setWorkArea(comp && comp->workIn() > 0 ? comp->workIn() / fps : -1,
+                    comp && comp->workOut() > 0 ? comp->workOut() / fps : -1);
+        m_propertyFilter = PropertyFilter::All;
+    }
     const auto restored = comp ? comp->editorSequence() : composition::EditorSequence{};
     m_comp = comp;
     m_canvas->setComposition(comp);
@@ -2284,7 +2518,7 @@ void TimelineWidget::setComposition(std::shared_ptr<composition::Composition> co
         m_framesDisplay = restored.timelineTimeFormat == 1001;
         setSnapEnabled(restored.timelineSnapMode != 1001);
     }
-    rebuildTree();
+    rebuildTree(changedShot);
     updateTimecodeLabel(playhead());
 }
 
@@ -2292,12 +2526,19 @@ void TimelineWidget::setStartPage(QWidget* page)
 {
     if (!page || !m_startPage || !m_startPageLayout) return;
 
-    while (QLayoutItem* item = m_startPageLayout->takeAt(0)) {
-        if (QWidget* oldPage = item->widget()) oldPage->setParent(nullptr);
-        delete item;
+    // Keep the Start controls reachable even when the shared dock is compact.
+    auto* item = m_startPageLayout->itemAt(0);
+    auto* scroll = item ? qobject_cast<QScrollArea*>(item->widget()) : nullptr;
+    if (!scroll) {
+        scroll = new QScrollArea(m_startPage);
+        scroll->setFrameShape(QFrame::NoFrame);
+        scroll->setWidgetResizable(true);
+        m_startPageLayout->addWidget(scroll);
     }
-    page->setParent(m_startPage);
-    m_startPageLayout->addWidget(page);
+    if (scroll->widget() != page) {
+        scroll->takeWidget();
+        scroll->setWidget(page);
+    }
 }
 
 bool TimelineWidget::isStartPageVisible() const
@@ -2351,24 +2592,26 @@ void TimelineWidget::setCompositionTabs(const QStringList& names, int currentInd
 
 void TimelineWidget::selectLayer(int layerIndex)
 {
-    if (!m_tree || layerIndex < 0 || layerIndex >= m_tree->topLevelItemCount()) {
+    auto* row = m_tree ? m_tree->layerItem(layerIndex) : nullptr;
+    if (!row) {
         if (m_tree) m_tree->setCurrentItem(nullptr);
         if (m_canvas) m_canvas->setSelection(-1, -1);
         return;
     }
-    m_tree->setCurrentItem(m_tree->topLevelItem(layerIndex));
+    for (auto* parent = row->parent(); parent; parent = parent->parent()) parent->setExpanded(true);
+    m_tree->setCurrentItem(row);
     if (m_canvas) m_canvas->setSelection(layerIndex, -1);
 }
 
 void TimelineWidget::selectModelNode(int layerIndex, const QString& path)
 {
-    if (!m_tree || layerIndex < 0 || layerIndex >= m_tree->topLevelItemCount()) return;
-    QTreeWidgetItem* layerRow = m_tree->topLevelItem(layerIndex);
+    auto* layerRow = m_tree ? m_tree->layerItem(layerIndex) : nullptr;
+    if (!layerRow) return;
     QTreeWidgetItem* found = layerRow;
     if (!path.isEmpty()) {
         for (QTreeWidgetItemIterator it(layerRow); *it; ++it) {
             QTreeWidgetItem* row = *it;
-            if (row != layerRow && !row->parent()) break;   // the next layer
+            if (row != layerRow && row->data(0, kTimelineHeaderRowRole).toBool()) break;   // the next layer
             // The node's own row, not one of its Transform rows.
             if (row->data(0, kModelNodeRole).toString() == path
                 && row->parent() && row->parent()->data(0, kModelNodeRole).toString() != path) {
@@ -2442,6 +2685,9 @@ QWidget* TimelineWidget::buildToolStrip(QWidget* parent)
         {EditorTool::TrackSelect, "track-select-forward",
          QT_TR_NOOP("Track select forwards (A)"), "toolButtonTrackSelect",
          QKeySequence(Qt::Key_A)},
+        {EditorTool::TrackSelectBackward, "track-select-forward",
+         QT_TR_NOOP("Track select backwards (Shift+A)"), "toolButtonTrackSelectBackward",
+         QKeySequence(Qt::SHIFT | Qt::Key_A)},
     };
 
     for (const ToolDef& def : defs) {
@@ -2579,8 +2825,8 @@ void TimelineTree::mousePressEvent(QMouseEvent* event)
             return;
         }
     }
-    if (event->button() == Qt::LeftButton && item && !item->parent()) {
-        m_pressedLayer = indexOfTopLevelItem(item);
+    if (event->button() == Qt::LeftButton && item && item->data(0, kTimelineHeaderRowRole).toBool()) {
+        m_pressedLayer = item->data(0, Qt::UserRole).toInt();
         m_pressPos = event->pos();
     } else {
         m_pressedLayer = -1;
@@ -2588,32 +2834,44 @@ void TimelineTree::mousePressEvent(QMouseEvent* event)
     QTreeWidget::mousePressEvent(event);
 }
 
+QTreeWidgetItem* TimelineTree::layerItem(int layerIndex) const
+{
+    if (layerIndex < 0) return nullptr;
+    for (QTreeWidgetItemIterator it(const_cast<TimelineTree*>(this)); *it; ++it) {
+        if ((*it)->data(0, kTimelineHeaderRowRole).toBool()
+            && (*it)->data(0, Qt::UserRole).toInt() == layerIndex) return *it;
+    }
+    return nullptr;
+}
+
 int TimelineTree::layerDropRow(const QPoint& pos) const
 {
-    const int count = topLevelItemCount();
-    for (int row = 0; row < count; ++row) {
-        const QRect header = visualItemRect(topLevelItem(row));
-        if (header.isEmpty()) continue; // scrolled out or hidden by the search
-        // Over the upper half of a layer's own row: before it. Over its lower
-        // half or the rows it holds: before the next layer.
-        if (pos.y() < header.center().y()) return row;
-        const QTreeWidgetItem* next = nullptr;
-        for (int n = row + 1; n < count && !next; ++n)
-            if (!topLevelItem(n)->isHidden()) next = topLevelItem(n);
-        if (!next || pos.y() < visualItemRect(next).top()) return row + 1;
+    int end = 0;
+    for (QTreeWidgetItemIterator it(const_cast<TimelineTree*>(this)); *it; ++it) {
+        auto* item = *it;
+        if (!item->data(0, kTimelineHeaderRowRole).toBool()) continue;
+        const int row = item->data(0, Qt::UserRole).toInt();
+        end = qMax(end, row + 1);
+        const QRect header = visualItemRect(item);
+        if (!header.isEmpty() && pos.y() < header.center().y()) return row;
     }
-    return count;
+    return end;
 }
 
 QVector<int> TimelineTree::draggedLayerRows() const
 {
     QVector<int> rows;
-    if (m_pressedLayer < 0 || m_pressedLayer >= topLevelItemCount()) return rows;
-    if (topLevelItem(m_pressedLayer)->isSelected()) {
-        for (int row = 0; row < topLevelItemCount(); ++row)
-            if (topLevelItem(row)->isSelected()) rows.append(row);
+    auto* pressed = layerItem(m_pressedLayer);
+    if (!pressed) return rows;
+    for (QTreeWidgetItemIterator it(const_cast<TimelineTree*>(this)); *it; ++it) {
+        if (!(*it)->data(0, kTimelineHeaderRowRole).toBool()) continue;
+        for (auto* item = *it; item; item = item->parent()) {
+            if (item == pressed || (pressed->isSelected() && item->isSelected())) {
+                rows.append((*it)->data(0, Qt::UserRole).toInt());
+                break;
+            }
+        }
     }
-    if (rows.isEmpty()) rows.append(m_pressedLayer);
     return rows;
 }
 
@@ -2685,8 +2943,8 @@ void TimelineTree::paintEvent(QPaintEvent* event)
     // The insertion line: at the top of the layer row the layers go before,
     // or under the last visible row when they go to the bottom.
     int y = -1;
-    if (m_dropRow < topLevelItemCount()) {
-        y = visualItemRect(topLevelItem(m_dropRow)).top();
+    if (auto* before = layerItem(m_dropRow)) {
+        y = visualItemRect(before).top();
     } else {
         for (QTreeWidgetItemIterator it(const_cast<TimelineTree*>(this)); *it; ++it) {
             const QRect rect = visualItemRect(*it);
@@ -2834,13 +3092,16 @@ void TimelineWidget::syncHeaderToTree()
     // New Layer -> spacer and spacer -> keyBar.  Compute an absolute width;
     // adding the current spacer width here makes every subsequent resize move
     // the keyframe controls farther to the right.
-    const int width = qMax(0, rulerLeft - usedLeft - 2 * m_header->spacing());
+    const int available = m_header->geometry().width() - m_header->sizeHint().width()
+                          + m_headerSpacer->sizeHint().width();
+    const int width = qBound(0, rulerLeft - usedLeft - 2 * m_header->spacing(), qMax(0, available));
     if (m_headerSpacer->sizeHint().width() == width) {
         return;
     }
-    m_headerSpacer->changeSize(width, 0, QSizePolicy::Fixed, QSizePolicy::Minimum);
+    // Let this gap shrink before Qt starts eliding the translated actions.
+    m_headerSpacer->changeSize(width, 0, QSizePolicy::Maximum, QSizePolicy::Minimum);
     m_header->invalidate();
-    // Apply the new fixed spacer in this event turn.  Waiting for a later
+    // Apply the new spacer in this event turn.  Waiting for a later
     // polish/layout pass leaves the keyframe strip briefly at the end of the
     // New Layer control after a theme or DPI change, which is visible as a
     // sideways jump and can persist until the next resize.
@@ -2879,6 +3140,55 @@ void TimelineWidget::refreshKeyFrames()
 {
     rebuildTree();
     update();
+}
+
+static QVector<int> editBoundaries(const composition::Composition& shot)
+{
+    const double fps = shot.framesPerSecond();
+    const int limit = qMax(1, qRound(shot.durationSeconds() * fps));
+    QVector<int> frames;
+    const auto add = [&](double start, double end) {
+        const int a = qBound(0, qRound(start * fps), limit);
+        const int b = qBound(0, qRound(end * fps), limit);
+        if (a < b) frames << a << b;
+    };
+    for (const auto& layer : shot.layers()) {
+        for (const auto& clip : layer.clips) add(clip.startSeconds, clip.endSeconds());
+        if (composition::layerHasSpan(layer))
+            add(layer.spanStartSeconds, composition::layerSpanEnd(layer, shot.durationSeconds()));
+    }
+    std::sort(frames.begin(), frames.end());
+    return frames;
+}
+
+void TimelineWidget::jumpToEdit(bool forward)
+{
+    if (!m_comp) return;
+    const auto frames = editBoundaries(*m_comp);
+    const int now = currentFrame();
+    if (forward) {
+        auto it = std::upper_bound(frames.cbegin(), frames.cend(), now);
+        if (it != frames.cend())
+            seekToFrame(qMin(*it, qMax(0, qRound(m_comp->durationSeconds() * m_comp->framesPerSecond()) - 1)));
+    } else {
+        auto it = std::lower_bound(frames.cbegin(), frames.cend(), now);
+        if (it != frames.cbegin()) seekToFrame(*--it);
+    }
+}
+
+void TimelineWidget::setWorkArea(double first, double end)
+{
+    m_canvas->setWorkArea(first, end);
+    emit workAreaChanged(first, end);
+}
+
+void TimelineWidget::setWorkAreaToContent()
+{
+    if (!m_comp) return;
+    const auto frames = editBoundaries(*m_comp);
+    const double fps = m_comp->framesPerSecond();
+    if (frames.isEmpty() || fps <= 0.) return;
+    setWorkArea(frames.first() / fps, frames.last() / fps);
 }
 
 void TimelineWidget::goToPreviousKeyFrame()
@@ -3046,7 +3356,7 @@ void TimelineWidget::syncLanes()
         // ruler, and the tree's viewport already starts at that same offset.
         lane.y = r.y() + kRulerHeight;
         lane.height = r.height();
-        const bool isLayerRow = item->parent() == nullptr;
+        const bool isLayerRow = item->data(0, kTimelineHeaderRowRole).toBool();
         lane.layerIndex = isLayerRow ? item->data(0, Qt::UserRole).toInt() : -1;
         const QVariant transformProp = item->data(0, Qt::UserRole + 4);
         if (!isLayerRow && transformProp.isValid()) {
@@ -3080,6 +3390,12 @@ void TimelineWidget::syncLanes()
     m_canvas->setLanes(lanes);
     m_valueGraphView->setLanes(lanes);
     m_valueGraphView->setSelectedLane(selectedLane);
+}
+
+void TimelineWidget::setCachedTimelineRanges(const QVector<QPair<int, int>>& ranges)
+{
+    m_canvas->setCachedTimelineRanges(ranges);
+    m_valueGraphView->setCachedTimelineRanges(ranges);
 }
 
 void TimelineWidget::setPlayheadPosition(double timeSeconds)

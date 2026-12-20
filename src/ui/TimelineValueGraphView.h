@@ -45,6 +45,7 @@ public:
     // so switching to the graph always lands on something.
     void setSelectedLane(int laneIndex);
     void setPlayheadPosition(double timeSeconds);
+    void setCachedTimelineRanges(const QVector<QPair<int, int>>& ranges);
 
     // Time axis, pushed from the track canvas so both pages agree.
     void setViewport(double pixelsPerSecond, int hScrollOffset, double contentWidth);
@@ -125,6 +126,7 @@ private:
     std::shared_ptr<composition::Composition> m_comp;
     QVector<TimelineLane> m_lanes;
     int m_selectedLane = -1;
+    QVector<QPair<int, int>> m_cachedTimelineRanges;
     double m_playhead = 0.0;
 
     double m_pixelsPerSecond = 40.0;

@@ -218,6 +218,27 @@ Point, Point3D, Preset, Scale, SliderFloat, SliderInt, String, TonalCurves), `FX
   `PropertyManager`, `<Model3DTransformNodeChildren>`. Узел живёт в `Model3DAssetInstance::TransformNode`
   слоя `Model3DLayer::Model3DAssetInstances`.
 
+### Куб в project_2 и project_3 (VEGAS Effects 5)
+
+- В образце `project_2/Project-VEGAS_Effects.vegfx` геометрия и материалы лежат в
+  `Model3DAsset` версии 5. `ModelFileName` указывает на OBJ. Для ссылки из слоя
+  `Model3DLayer` версии 9 используется `Model3DAssetInstances/Model3DAssetInstance`
+  версии 3. Чтение списка находится в `FUN_1802a7500`, запись слоя в `FUN_1802a7030`.
+- `AssetID` экземпляра совпадает с `Model3DAsset/ID`, `ParentLayerID` с идентификатором
+  слоя, а `ID` экземпляра с `Instances/Instance/@ID` у модели. У слоя модели допустимо
+  `Dimensions=0`. OpenVegas загружает первый экземпляр из внешнего OBJ и при сохранении
+  сохраняет исходные данные геометрии, групп и материалов в XML.
+- Двоичные поля `GeometryBatch/VertexData` и `Model3DGroup/BatchIndices` должны содержать
+  Base64 внутри секций `CDATA`. При замене обеих секций обычным текстом проект открывается,
+  но `Model3DAsset::FaceCount` и `VertexCount` возвращают ноль. Восстановление только
+  `VertexData` возвращает 12 треугольников и 36 вершин, но `Model3DGroup::ContainsGeometry`
+  для обеих групп остаётся ложным до восстановления секций `BatchIndices`.
+- В `LayerBase/PropertyManager` важно сохранять `Default` даже при наличии `Static`.
+  Для формата текста нужен элемент `PostscriptName`. Варианты без этих полей
+  приводили к `XmlParseException` при вызове `Project::CreateFromXml`.
+- Для проверки загрузки использован `Project.dll` без движка 3D и менеджера плагинов.
+  Проверка XML в этой конфигурации не оценивает готовый кадр в VEGAS Effects.
+
 ### Model3DAnimationAsset / Model3DAnimationAssetInstance (9 октября 2026)
 - Анимация модели — отдельный ассет `Model3DAnimationAsset` (файл + `AnimationIndex`), который
   играет экземпляр `Model3DAnimationAssetInstance` в списке `Model3DAssetInstance::AnimationInstances`
