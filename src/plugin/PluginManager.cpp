@@ -52,6 +52,7 @@ struct PluginEntry
 {
     std::shared_ptr<Plugin> plugin;
     EffectSpec spec;
+    bool hfpl = false;
 };
 
 QVector<EffectParameterSpec> recoveredNativeParameters(const QString& baseName)
@@ -1230,6 +1231,7 @@ private:
         PluginEntry entry;
         entry.plugin = std::make_shared<LocalPlugin>(filePath, spec);
         entry.spec = std::move(spec);
+        entry.hfpl = true;
         m_entries.push_back(entry);
     }
 
@@ -1350,7 +1352,7 @@ private:
     }
 
     // 12: slider units read as UTF-16 ("px", not "p"); 13: hidden controls.
-    static constexpr int kMetadataCacheVersion = 13;
+    static constexpr int kMetadataCacheVersion = 14;
 
     QVector<QString> m_dirs;
     Callbacks m_callbacks;
@@ -1370,18 +1372,24 @@ private:
     // names it (project::NativeEffectEntry).
     std::optional<project::NativeEffectEntry> nativeEntry(const QString& idOrGuid) const
     {
+        const QString guid = project::canonicalEffectGuid(idOrGuid);
         for (const PluginEntry& entry : m_entries) {
             const EffectSpec& spec = entry.spec;
             if (spec.guid.isEmpty()
-                || (spec.id.value() != idOrGuid && spec.guid.compare(idOrGuid, Qt::CaseInsensitive) != 0)) {
+                || (spec.id.value() != idOrGuid && spec.guid.compare(guid, Qt::CaseInsensitive) != 0)) {
                 continue;
             }
             project::NativeEffectEntry result;
             result.pluginId = spec.id.value();
             result.guid = spec.guid.toLower();
             result.name = spec.name;
-            result.versionMajor = spec.version.major();
-            result.versionMinor = spec.version.minor();
+            // PluginInfo exposes the HFPL package protocol version, not the
+            // effect version checked by the VEGAS Effects project loader.
+            // Use an unspecified version unless we have the effect version.
+            if (!entry.hfpl) {
+                result.versionMajor = spec.version.major();
+                result.versionMinor = spec.version.minor();
+            }
             using Container = project::NativeEffectEntry::Container;
             switch (spec.kind) {
             case PluginKind::GeometryEffect: result.container = Container::GeometryEffects; break;
@@ -1393,8 +1401,9 @@ private:
             }
             result.audio = spec.kind == PluginKind::AudioEffect;
             for (const EffectParameterSpec& parameter : spec.parameters) {
-                result.parameters.append({parameter.name, parameter.type, parameter.defaultValue,
-                                          parameter.choices});
+                const auto& choices = parameter.choiceValues.isEmpty()
+                    ? parameter.choices : parameter.choiceValues;
+                result.parameters.append({parameter.name, parameter.type, parameter.defaultValue, choices});
             }
             return result;
         }

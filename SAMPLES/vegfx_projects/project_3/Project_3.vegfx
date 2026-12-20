@@ -2,7 +2,7 @@
 <VegasEffectsProject AppEdition="5000" AppVersion="5.0.2.0" CurrentScreen="2" Version="0">
  <Project Version="7">
   <ID>61d4507f-7105-4d7a-b70b-016592356d59</ID>
-  <Name>Project.vegfx</Name>
+  <Name>Project_3.vegfx</Name>
   <ProjectSettings Version="9">
    <BPC>1000</BPC>
    <AntialiasingMode>1</AntialiasingMode>
@@ -17,7 +17,7 @@
     <CompositionAsset Version="19">
      <ID>1b23b962-3d86-4e8c-bddb-4cfd482e5924</ID>
      <Name>project_3</Name>
-     <CTI>258</CTI>
+     <CTI>285</CTI>
      <InPoint>0</InPoint>
      <OutPoint>600</OutPoint>
      <IsPrimary>1</IsPrimary>
@@ -50,9 +50,9 @@
         <Instance Version="8">
          <ID>988d8be8-b378-5c9d-9cbf-76b635a282db</ID>
          <Name>Color Correction Wheels</Name>
-         <PluginID>b72dc2e8-34bd-4ba2-a18f0ff908eff1ee</PluginID>
+         <PluginID>b72dc2e8-34bd-4ba2-a18f-0ff908eff1ee</PluginID>
          <PluginName>ColorCorrection</PluginName>
-         <PluginVersion Bu="0" Ma="5" Mi="0" Re="0" />
+         <PluginVersion Bu="0" Ma="1" Mi="2" Re="0" />
          <ParentID>21245a48-c62a-4505-9b81-5dfd099e0cc3</ParentID>
          <ParentTimelineID>1b23b962-3d86-4e8c-bddb-4cfd482e5924</ParentTimelineID>
          <Enabled>1</Enabled>
@@ -201,9 +201,9 @@
         <Instance Version="8">
          <ID>dc150252-447f-55f0-95ad-2250281eda46</ID>
          <Name>Vignette</Name>
-         <PluginID>91c6e9a0-4ab8-4605-be90eaf391ee1f38</PluginID>
+         <PluginID>91c6e9a0-4ab8-4605-be90-eaf391ee1f38</PluginID>
          <PluginName>Vignette</PluginName>
-         <PluginVersion Bu="0" Ma="5" Mi="0" Re="0" />
+         <PluginVersion Bu="0" Ma="1" Mi="2" Re="0" />
          <ParentID>21245a48-c62a-4505-9b81-5dfd099e0cc3</ParentID>
          <ParentTimelineID>1b23b962-3d86-4e8c-bddb-4cfd482e5924</ParentTimelineID>
          <Enabled>1</Enabled>
@@ -316,9 +316,9 @@
         <Instance Version="8">
          <ID>9cb616ae-a50d-5e42-a346-9a5b9a468b7e</ID>
          <Name>Light Leak</Name>
-         <PluginID>7f37c392-ba6b-49b1-a47eb7badd825ee7</PluginID>
+         <PluginID>7f37c392-ba6b-49b1-a47e-b7badd825ee7</PluginID>
          <PluginName>LightLeak</PluginName>
-         <PluginVersion Bu="0" Ma="5" Mi="0" Re="0" />
+         <PluginVersion Bu="0" Ma="1" Mi="2" Re="0" />
          <ParentID>21245a48-c62a-4505-9b81-5dfd099e0cc3</ParentID>
          <ParentTimelineID>1b23b962-3d86-4e8c-bddb-4cfd482e5924</ParentTimelineID>
          <Enabled>1</Enabled>
@@ -467,9 +467,9 @@
         <Instance Version="8">
          <ID>fc93243d-eefd-5bb5-a5ec-5728f262a972</ID>
          <Name>Film Grain</Name>
-         <PluginID>9c1d5ba7-2ef8-47ab-a403722cf14b9176</PluginID>
+         <PluginID>9c1d5ba7-2ef8-47ab-a403-722cf14b9176</PluginID>
          <PluginName>FilmGrain</PluginName>
-         <PluginVersion Bu="0" Ma="5" Mi="0" Re="0" />
+         <PluginVersion Bu="0" Ma="1" Mi="2" Re="0" />
          <ParentID>21245a48-c62a-4505-9b81-5dfd099e0cc3</ParentID>
          <ParentTimelineID>1b23b962-3d86-4e8c-bddb-4cfd482e5924</ParentTimelineID>
          <Enabled>1</Enabled>
@@ -480,10 +480,10 @@
           <Prop CanInterpT="0" Spatial="0" Type="1">
            <Name>filmSize</Name>
            <Default V="4">
-            <st>35mm</st>
+            <i>2</i>
            </Default>
            <Static V="4">
-            <st>35mm</st>
+            <i>2</i>
            </Static>
           </Prop>
           <Prop CanInterpT="1" Spatial="0" Type="0">
@@ -1016,9 +1016,9 @@
         <Instance Version="8">
          <ID>b57f695b-59e9-5407-b617-98f565e057cf</ID>
          <Name>Glow</Name>
-         <PluginID>69edfe14-d1f9-451c-bec435adedcb4e26</PluginID>
+         <PluginID>69edfe14-d1f9-451c-bec4-35adedcb4e26</PluginID>
          <PluginName>Glow</PluginName>
-         <PluginVersion Bu="0" Ma="5" Mi="0" Re="0" />
+         <PluginVersion Bu="0" Ma="1" Mi="2" Re="0" />
          <ParentID>faf58d39-aee3-439f-8b9c-fb7730af20fb</ParentID>
          <ParentTimelineID>1b23b962-3d86-4e8c-bddb-4cfd482e5924</ParentTimelineID>
          <Enabled>1</Enabled>
@@ -1065,10 +1065,10 @@
           <Prop CanInterpT="0" Spatial="0" Type="1">
            <Name>blendType</Name>
            <Default V="4">
-            <st>Screen</st>
+            <i>12</i>
            </Default>
            <Static V="4">
-            <st>Screen</st>
+            <i>12</i>
            </Static>
           </Prop>
           <Prop CanInterpT="1" Spatial="0" Type="0">
@@ -1101,10 +1101,10 @@
           <Prop CanInterpT="0" Spatial="0" Type="1">
            <Name>dimension</Name>
            <Default V="4">
-            <st>Horizontal &amp; Vertical</st>
+            <i>0</i>
            </Default>
            <Static V="4">
-            <st>Horizontal &amp; Vertical</st>
+            <i>0</i>
            </Static>
           </Prop>
           <Prop CanInterpT="0" Spatial="0" Type="1">
@@ -1119,10 +1119,10 @@
           <Prop CanInterpT="0" Spatial="0" Type="1">
            <Name>colorLoopingType</Name>
            <Default V="4">
-            <st>A &gt; B</st>
+            <i>0</i>
            </Default>
            <Static V="4">
-            <st>A &gt; B</st>
+            <i>0</i>
            </Static>
           </Prop>
           <Prop CanInterpT="1" Spatial="0" Type="0">
@@ -1264,9 +1264,9 @@
          <Instance Version="8">
           <ID>7f49e9fd-0821-5d73-a3d0-d64494d624c2</ID>
           <Name>Drop In By Character</Name>
-          <PluginID>53674f1b-5f64-4323-abbaa21702f5e121</PluginID>
+          <PluginID>53674f1b-5f64-4323-abba-a21702f5e121</PluginID>
           <PluginName>DropInByChar</PluginName>
-          <PluginVersion Bu="0" Ma="5" Mi="0" Re="0" />
+          <PluginVersion Bu="0" Ma="1" Mi="0" Re="0" />
           <ParentID>faf58d39-aee3-439f-8b9c-fb7730af20fb</ParentID>
           <ParentTimelineID>1b23b962-3d86-4e8c-bddb-4cfd482e5924</ParentTimelineID>
           <Enabled>1</Enabled>
@@ -1645,9 +1645,9 @@
         <Instance Version="8">
          <ID>8641b0c2-a2e4-5783-ba84-2171514fc1a8</ID>
          <Name>Glow</Name>
-         <PluginID>69edfe14-d1f9-451c-bec435adedcb4e26</PluginID>
+         <PluginID>69edfe14-d1f9-451c-bec4-35adedcb4e26</PluginID>
          <PluginName>Glow</PluginName>
-         <PluginVersion Bu="0" Ma="5" Mi="0" Re="0" />
+         <PluginVersion Bu="0" Ma="1" Mi="2" Re="0" />
          <ParentID>786d15a2-01fc-4858-a633-3e9e68725d8a</ParentID>
          <ParentTimelineID>1b23b962-3d86-4e8c-bddb-4cfd482e5924</ParentTimelineID>
          <Enabled>1</Enabled>
@@ -1694,10 +1694,10 @@
           <Prop CanInterpT="0" Spatial="0" Type="1">
            <Name>blendType</Name>
            <Default V="4">
-            <st>Screen</st>
+            <i>12</i>
            </Default>
            <Static V="4">
-            <st>Screen</st>
+            <i>12</i>
            </Static>
           </Prop>
           <Prop CanInterpT="1" Spatial="0" Type="0">
@@ -1730,10 +1730,10 @@
           <Prop CanInterpT="0" Spatial="0" Type="1">
            <Name>dimension</Name>
            <Default V="4">
-            <st>Horizontal &amp; Vertical</st>
+            <i>0</i>
            </Default>
            <Static V="4">
-            <st>Horizontal &amp; Vertical</st>
+            <i>0</i>
            </Static>
           </Prop>
           <Prop CanInterpT="0" Spatial="0" Type="1">
@@ -1748,10 +1748,10 @@
           <Prop CanInterpT="0" Spatial="0" Type="1">
            <Name>colorLoopingType</Name>
            <Default V="4">
-            <st>A &gt; B</st>
+            <i>0</i>
            </Default>
            <Static V="4">
-            <st>A &gt; B</st>
+            <i>0</i>
            </Static>
           </Prop>
           <Prop CanInterpT="1" Spatial="0" Type="0">
@@ -1805,9 +1805,9 @@
         <Instance Version="8">
          <ID>acb9b9e4-cf89-5c21-92ee-ea07b5b197db</ID>
          <Name>Chromatic Aberration</Name>
-         <PluginID>29646992-3dec-44d8-8c55c53fab139ec9</PluginID>
+         <PluginID>29646992-3dec-44d8-8c55-c53fab139ec9</PluginID>
          <PluginName>ChromaticAberration</PluginName>
-         <PluginVersion Bu="0" Ma="5" Mi="0" Re="0" />
+         <PluginVersion Bu="0" Ma="1" Mi="0" Re="0" />
          <ParentID>786d15a2-01fc-4858-a633-3e9e68725d8a</ParentID>
          <ParentTimelineID>1b23b962-3d86-4e8c-bddb-4cfd482e5924</ParentTimelineID>
          <Enabled>1</Enabled>
@@ -1881,10 +1881,10 @@
           <Prop CanInterpT="0" Spatial="0" Type="1">
            <Name>channelSelection</Name>
            <Default V="4">
-            <st>Red and Blue</st>
+            <i>0</i>
            </Default>
            <Static V="4">
-            <st>Red and Blue</st>
+            <i>0</i>
            </Static>
           </Prop>
           <Prop CanInterpT="1" Spatial="0" Type="0">
@@ -1935,37 +1935,37 @@
           <Prop CanInterpT="0" Spatial="0" Type="1">
            <Name>redDimension</Name>
            <Default V="4">
-            <st>Horizontal &amp; Vertical</st>
+            <i>0</i>
            </Default>
            <Static V="4">
-            <st>Horizontal &amp; Vertical</st>
+            <i>0</i>
            </Static>
           </Prop>
           <Prop CanInterpT="0" Spatial="0" Type="1">
            <Name>greenDimension</Name>
            <Default V="4">
-            <st>Horizontal &amp; Vertical</st>
+            <i>0</i>
            </Default>
            <Static V="4">
-            <st>Horizontal &amp; Vertical</st>
+            <i>0</i>
            </Static>
           </Prop>
           <Prop CanInterpT="0" Spatial="0" Type="1">
            <Name>blueDimension</Name>
            <Default V="4">
-            <st>Horizontal &amp; Vertical</st>
+            <i>0</i>
            </Default>
            <Static V="4">
-            <st>Horizontal &amp; Vertical</st>
+            <i>0</i>
            </Static>
           </Prop>
           <Prop CanInterpT="0" Spatial="0" Type="1">
            <Name>alphaDimension</Name>
            <Default V="4">
-            <st>Horizontal &amp; Vertical</st>
+            <i>0</i>
            </Default>
            <Static V="4">
-            <st>Horizontal &amp; Vertical</st>
+            <i>0</i>
            </Static>
           </Prop>
          </PropertyManager>
@@ -1974,9 +1974,9 @@
         <Instance Version="8">
          <ID>fe4ad602-8c2a-5fe0-83df-aa233a22e09e</ID>
          <Name>Drop Shadow</Name>
-         <PluginID>268da79f-afab-4556-bde9b52d277a567c</PluginID>
+         <PluginID>268da79f-afab-4556-bde9-b52d277a567c</PluginID>
          <PluginName>DropShadow</PluginName>
-         <PluginVersion Bu="0" Ma="5" Mi="0" Re="0" />
+         <PluginVersion Bu="0" Ma="1" Mi="2" Re="0" />
          <ParentID>786d15a2-01fc-4858-a633-3e9e68725d8a</ParentID>
          <ParentTimelineID>1b23b962-3d86-4e8c-bddb-4cfd482e5924</ParentTimelineID>
          <Enabled>1</Enabled>
@@ -2080,9 +2080,9 @@
         <Instance Version="8">
          <ID>658a2073-083e-5b8d-89a7-60c9cbc8e903</ID>
          <Name>Shake</Name>
-         <PluginID>4ee6af04-5836-447d-871a4d473253ea16</PluginID>
+         <PluginID>4ee6af04-5836-447d-871a-4d473253ea16</PluginID>
          <PluginName>Shake</PluginName>
-         <PluginVersion Bu="0" Ma="5" Mi="0" Re="0" />
+         <PluginVersion Bu="0" Ma="2" Mi="2" Re="0" />
          <ParentID>786d15a2-01fc-4858-a633-3e9e68725d8a</ParentID>
          <ParentTimelineID>1b23b962-3d86-4e8c-bddb-4cfd482e5924</ParentTimelineID>
          <Enabled>1</Enabled>
@@ -2099,28 +2099,28 @@
             <fl>0</fl>
            </Static>
            <Animation>
-            <Key OpenVegasTemporal="Linear" STp="2" Ti="0.0000" Tp="1" V="5">
+            <Key OpenVegasTemporal="Linear" STp="2" Ti="0" Tp="1" V="5">
              <TLk>0</TLk>
              <SLk>0</SLk>
              <Vl V="4">
               <fl>0</fl>
              </Vl>
             </Key>
-            <Key OpenVegasTemporal="Linear" STp="2" Ti="9666.6667" Tp="1" V="5">
+            <Key OpenVegasTemporal="Linear" STp="2" Ti="9666" Tp="1" V="5">
              <TLk>0</TLk>
              <SLk>0</SLk>
              <Vl V="4">
               <fl>0</fl>
              </Vl>
             </Key>
-            <Key OpenVegasTemporal="Linear" STp="2" Ti="10000.0000" Tp="1" V="5">
+            <Key OpenVegasTemporal="Linear" STp="2" Ti="10000" Tp="1" V="5">
              <TLk>0</TLk>
              <SLk>0</SLk>
              <Vl V="4">
               <fl>45</fl>
              </Vl>
             </Key>
-            <Key OpenVegasTemporal="Linear" STp="2" Ti="11000.0000" Tp="1" V="5">
+            <Key OpenVegasTemporal="Linear" STp="2" Ti="11000" Tp="1" V="5">
              <TLk>0</TLk>
              <SLk>0</SLk>
              <Vl V="4">
@@ -2231,10 +2231,10 @@
           <Prop CanInterpT="0" Spatial="0" Type="1">
            <Name>motionBlurMode</Name>
            <Default V="4">
-            <st>Custom</st>
+            <i>2</i>
            </Default>
            <Static V="4">
-            <st>Custom</st>
+            <i>2</i>
            </Static>
           </Prop>
           <Prop CanInterpT="1" Spatial="0" Type="0">
@@ -2258,19 +2258,19 @@
           <Prop CanInterpT="0" Spatial="0" Type="1">
            <Name>wrapX</Name>
            <Default V="4">
-            <st>Reflect</st>
+            <i>2</i>
            </Default>
            <Static V="4">
-            <st>Reflect</st>
+            <i>2</i>
            </Static>
           </Prop>
           <Prop CanInterpT="0" Spatial="0" Type="1">
            <Name>wrapY</Name>
            <Default V="4">
-            <st>Reflect</st>
+            <i>2</i>
            </Default>
            <Static V="4">
-            <st>Reflect</st>
+            <i>2</i>
            </Static>
           </Prop>
          </PropertyManager>
@@ -2860,9 +2860,9 @@
         <Instance Version="8">
          <ID>a2e1d05b-0416-5f5c-863c-3d6535a38531</ID>
          <Name>4-Point Color Gradient</Name>
-         <PluginID>49b32290-8416-4711-94d1313f36d7e345</PluginID>
+         <PluginID>49b32290-8416-4711-94d1-313f36d7e345</PluginID>
          <PluginName>4PointRamp</PluginName>
-         <PluginVersion Bu="0" Ma="5" Mi="0" Re="0" />
+         <PluginVersion Bu="0" Ma="1" Mi="2" Re="0" />
          <ParentID>b3b42311-81e5-4af7-97d1-2ab8312afe71</ParentID>
          <ParentTimelineID>1b23b962-3d86-4e8c-bddb-4cfd482e5924</ParentTimelineID>
          <Enabled>1</Enabled>
@@ -3008,10 +3008,10 @@
           <Prop CanInterpT="0" Spatial="0" Type="1">
            <Name>tansferMode</Name>
            <Default V="4">
-            <st>None</st>
+            <i>0</i>
            </Default>
            <Static V="4">
-            <st>None</st>
+            <i>0</i>
            </Static>
           </Prop>
          </PropertyManager>
@@ -3020,9 +3020,9 @@
         <Instance Version="8">
          <ID>22615594-79ed-50a3-a90c-48f9f2364970</ID>
          <Name>Grain</Name>
-         <PluginID>5120161d-4161-4c6a-a55d3320a868fb39</PluginID>
+         <PluginID>5120161d-4161-4c6a-a55d-3320a868fb39</PluginID>
          <PluginName>Grain</PluginName>
-         <PluginVersion Bu="0" Ma="5" Mi="0" Re="0" />
+         <PluginVersion Bu="0" Ma="1" Mi="2" Re="0" />
          <ParentID>b3b42311-81e5-4af7-97d1-2ab8312afe71</ParentID>
          <ParentTimelineID>1b23b962-3d86-4e8c-bddb-4cfd482e5924</ParentTimelineID>
          <Enabled>1</Enabled>
@@ -3459,9 +3459,9 @@
         <Instance Version="8">
          <ID>7e910353-e4bb-5601-a7f7-9ed3ea00b35d</ID>
          <Name>Equalizer</Name>
-         <PluginID>7885940e-43ff-4bdf-a46d06dcf72ecd3e</PluginID>
+         <PluginID>7885940e-43ff-4bdf-a46d-06dcf72ecd3e</PluginID>
          <PluginName>Equaliser</PluginName>
-         <PluginVersion Bu="0" Ma="5" Mi="0" Re="0" />
+         <PluginVersion Bu="0" Ma="1" Mi="0" Re="0" />
          <ParentID>ed17b9bf-02af-40c4-819b-1eb5fa361787</ParentID>
          <ParentTimelineID>1b23b962-3d86-4e8c-bddb-4cfd482e5924</ParentTimelineID>
          <Enabled>1</Enabled>
@@ -3574,9 +3574,9 @@
         <Instance Version="8">
          <ID>2ba7faeb-44f2-5004-8017-f4ec0d5ced01</ID>
          <Name>Echo</Name>
-         <PluginID>ead3799d-0098-486f-a56904f73ea201be</PluginID>
+         <PluginID>ead3799d-0098-486f-a569-04f73ea201be</PluginID>
          <PluginName>AudioEcho</PluginName>
-         <PluginVersion Bu="0" Ma="5" Mi="0" Re="0" />
+         <PluginVersion Bu="0" Ma="1" Mi="0" Re="0" />
          <ParentID>ed17b9bf-02af-40c4-819b-1eb5fa361787</ParentID>
          <ParentTimelineID>1b23b962-3d86-4e8c-bddb-4cfd482e5924</ParentTimelineID>
          <Enabled>0</Enabled>
@@ -3640,14 +3640,8 @@
          </Parameters>
          <Animations />
         </Effect>
-        <Effect Enabled="1" Name="Fade" PluginID="com.FXHOME.HitFilm.AudioFade" Transition="In" TransitionLength="1">
-         <Parameters />
-         <Animations />
-        </Effect>
-        <Effect Enabled="1" Name="Fade" PluginID="com.FXHOME.HitFilm.AudioFade" Transition="Out" TransitionLength="2">
-         <Parameters />
-         <Animations />
-        </Effect>
+
+
        </OpenVegasEffects>
        <LayerBase OpenVegasLabelColor="#30353e" OpenVegasLocked="0" Version="2">
         <ID>ed17b9bf-02af-40c4-819b-1eb5fa361787</ID>
@@ -3967,6 +3961,72 @@
           <Static V="4">
            <fl>0.0000</fl>
           </Static>
+          <Animation>
+           <Key STp="2" Ti="0" Tp="1" V="5">
+            <TLk>0</TLk><SLk>0</SLk>
+            <Vl V="4"><fl>-96.000000</fl></Vl>
+           </Key>
+           <Key STp="2" Ti="33" Tp="1" V="5">
+            <TLk>0</TLk><SLk>0</SLk>
+            <Vl V="4"><fl>-29.542425</fl></Vl>
+           </Key>
+           <Key STp="2" Ti="66" Tp="1" V="5">
+            <TLk>0</TLk><SLk>0</SLk>
+            <Vl V="4"><fl>-23.521825</fl></Vl>
+           </Key>
+           <Key STp="2" Ti="133" Tp="1" V="5">
+            <TLk>0</TLk><SLk>0</SLk>
+            <Vl V="4"><fl>-17.501225</fl></Vl>
+           </Key>
+           <Key STp="2" Ti="266" Tp="1" V="5">
+            <TLk>0</TLk><SLk>0</SLk>
+            <Vl V="4"><fl>-11.480625</fl></Vl>
+           </Key>
+           <Key STp="2" Ti="500" Tp="1" V="5">
+            <TLk>0</TLk><SLk>0</SLk>
+            <Vl V="4"><fl>-6.020600</fl></Vl>
+           </Key>
+           <Key STp="2" Ti="733" Tp="1" V="5">
+            <TLk>0</TLk><SLk>0</SLk>
+            <Vl V="4"><fl>-2.693971</fl></Vl>
+           </Key>
+           <Key STp="2" Ti="1000" Tp="1" V="5">
+            <TLk>0</TLk><SLk>0</SLk>
+            <Vl V="4"><fl>0.000000</fl></Vl>
+           </Key>
+           <Key STp="2" Ti="10000" Tp="1" V="5">
+            <TLk>0</TLk><SLk>0</SLk>
+            <Vl V="4"><fl>0.000000</fl></Vl>
+           </Key>
+           <Key STp="2" Ti="10500" Tp="1" V="5">
+            <TLk>0</TLk><SLk>0</SLk>
+            <Vl V="4"><fl>-2.498775</fl></Vl>
+           </Key>
+           <Key STp="2" Ti="11000" Tp="1" V="5">
+            <TLk>0</TLk><SLk>0</SLk>
+            <Vl V="4"><fl>-6.020600</fl></Vl>
+           </Key>
+           <Key STp="2" Ti="11733" Tp="1" V="5">
+            <TLk>0</TLk><SLk>0</SLk>
+            <Vl V="4"><fl>-17.501225</fl></Vl>
+           </Key>
+           <Key STp="2" Ti="11866" Tp="1" V="5">
+            <TLk>0</TLk><SLk>0</SLk>
+            <Vl V="4"><fl>-23.521825</fl></Vl>
+           </Key>
+           <Key STp="2" Ti="11933" Tp="1" V="5">
+            <TLk>0</TLk><SLk>0</SLk>
+            <Vl V="4"><fl>-29.542425</fl></Vl>
+           </Key>
+           <Key STp="2" Ti="11966" Tp="1" V="5">
+            <TLk>0</TLk><SLk>0</SLk>
+            <Vl V="4"><fl>-35.563025</fl></Vl>
+           </Key>
+           <Key STp="2" Ti="12000" Tp="1" V="5">
+            <TLk>0</TLk><SLk>0</SLk>
+            <Vl V="4"><fl>-96.000000</fl></Vl>
+           </Key>
+          </Animation>
          </Prop>
          <Prop Type="1" Spatial="0" CanInterpT="1">
           <Name>speed</Name>
@@ -4010,9 +4070,9 @@
         <Instance Version="8">
          <ID>e1425915-7e49-5250-96dc-373d927bf8c3</ID>
          <Name>Compressor</Name>
-         <PluginID>5ba616b6-f51f-46ee-8cf6feadcfcb07fd</PluginID>
+         <PluginID>5ba616b6-f51f-46ee-8cf6-feadcfcb07fd</PluginID>
          <PluginName>Compressor</PluginName>
-         <PluginVersion Bu="0" Ma="5" Mi="0" Re="0" />
+         <PluginVersion Bu="0" Ma="1" Mi="0" Re="0" />
          <ParentID>b943936b-363c-4ff2-a7b9-838bcc5666bf</ParentID>
          <ParentTimelineID>1b23b962-3d86-4e8c-bddb-4cfd482e5924</ParentTimelineID>
          <Enabled>1</Enabled>
@@ -4098,9 +4158,9 @@
         <Instance Version="8">
          <ID>4b50c231-e439-56d1-b44a-7c1094841dfd</ID>
          <Name>Large Room</Name>
-         <PluginID>85a8bc4f-f212-4902-bf0fa716dd9c7d40</PluginID>
+         <PluginID>85a8bc4f-f212-4902-bf0f-a716dd9c7d40</PluginID>
          <PluginName>LargeRoom</PluginName>
-         <PluginVersion Bu="0" Ma="5" Mi="0" Re="0" />
+         <PluginVersion Bu="0" Ma="1" Mi="0" Re="0" />
          <ParentID>b943936b-363c-4ff2-a7b9-838bcc5666bf</ParentID>
          <ParentTimelineID>1b23b962-3d86-4e8c-bddb-4cfd482e5924</ParentTimelineID>
          <Enabled>1</Enabled>
@@ -4141,14 +4201,8 @@
          </Parameters>
          <Animations />
         </Effect>
-        <Effect Enabled="1" Name="Fade" PluginID="com.FXHOME.HitFilm.AudioFade" Transition="In" TransitionLength="2">
-         <Parameters />
-         <Animations />
-        </Effect>
-        <Effect Enabled="1" Name="Fade" PluginID="com.FXHOME.HitFilm.AudioFade" Transition="Out" TransitionLength="1.5">
-         <Parameters />
-         <Animations />
-        </Effect>
+
+
        </OpenVegasEffects>
        <LayerBase OpenVegasLabelColor="#30353e" OpenVegasLocked="0" Version="2">
         <ID>b943936b-363c-4ff2-a7b9-838bcc5666bf</ID>
@@ -4468,6 +4522,72 @@
           <Static V="4">
            <fl>0.0000</fl>
           </Static>
+          <Animation>
+           <Key STp="2" Ti="0" Tp="1" V="5">
+            <TLk>0</TLk><SLk>0</SLk>
+            <Vl V="4"><fl>-96.000000</fl></Vl>
+           </Key>
+           <Key STp="2" Ti="33" Tp="1" V="5">
+            <TLk>0</TLk><SLk>0</SLk>
+            <Vl V="4"><fl>-35.563025</fl></Vl>
+           </Key>
+           <Key STp="2" Ti="66" Tp="1" V="5">
+            <TLk>0</TLk><SLk>0</SLk>
+            <Vl V="4"><fl>-29.542425</fl></Vl>
+           </Key>
+           <Key STp="2" Ti="133" Tp="1" V="5">
+            <TLk>0</TLk><SLk>0</SLk>
+            <Vl V="4"><fl>-23.521825</fl></Vl>
+           </Key>
+           <Key STp="2" Ti="266" Tp="1" V="5">
+            <TLk>0</TLk><SLk>0</SLk>
+            <Vl V="4"><fl>-17.501225</fl></Vl>
+           </Key>
+           <Key STp="2" Ti="1000" Tp="1" V="5">
+            <TLk>0</TLk><SLk>0</SLk>
+            <Vl V="4"><fl>-6.020600</fl></Vl>
+           </Key>
+           <Key STp="2" Ti="1500" Tp="1" V="5">
+            <TLk>0</TLk><SLk>0</SLk>
+            <Vl V="4"><fl>-2.498775</fl></Vl>
+           </Key>
+           <Key STp="2" Ti="2000" Tp="1" V="5">
+            <TLk>0</TLk><SLk>0</SLk>
+            <Vl V="4"><fl>0.000000</fl></Vl>
+           </Key>
+           <Key STp="2" Ti="8500" Tp="1" V="5">
+            <TLk>0</TLk><SLk>0</SLk>
+            <Vl V="4"><fl>0.000000</fl></Vl>
+           </Key>
+           <Key STp="2" Ti="8866" Tp="1" V="5">
+            <TLk>0</TLk><SLk>0</SLk>
+            <Vl V="4"><fl>-2.434672</fl></Vl>
+           </Key>
+           <Key STp="2" Ti="9266" Tp="1" V="5">
+            <TLk>0</TLk><SLk>0</SLk>
+            <Vl V="4"><fl>-6.215797</fl></Vl>
+           </Key>
+           <Key STp="2" Ti="9733" Tp="1" V="5">
+            <TLk>0</TLk><SLk>0</SLk>
+            <Vl V="4"><fl>-15.002451</fl></Vl>
+           </Key>
+           <Key STp="2" Ti="9866" Tp="1" V="5">
+            <TLk>0</TLk><SLk>0</SLk>
+            <Vl V="4"><fl>-21.023050</fl></Vl>
+           </Key>
+           <Key STp="2" Ti="9933" Tp="1" V="5">
+            <TLk>0</TLk><SLk>0</SLk>
+            <Vl V="4"><fl>-27.043650</fl></Vl>
+           </Key>
+           <Key STp="2" Ti="9966" Tp="1" V="5">
+            <TLk>0</TLk><SLk>0</SLk>
+            <Vl V="4"><fl>-33.064250</fl></Vl>
+           </Key>
+           <Key STp="2" Ti="10000" Tp="1" V="5">
+            <TLk>0</TLk><SLk>0</SLk>
+            <Vl V="4"><fl>-96.000000</fl></Vl>
+           </Key>
+          </Animation>
          </Prop>
          <Prop Type="1" Spatial="0" CanInterpT="1">
           <Name>speed</Name>
@@ -4562,6 +4682,95 @@
       <UseAdaptiveSamples>1</UseAdaptiveSamples>
      </RenderSettings>
      <Layers>
+      <CameraLayer Version="5">
+       <Dimensions>1</Dimensions>
+       <HasDoF>0</HasDoF>
+       <AutoOrient>0</AutoOrient>
+       <AutoOrientPathAxis>3</AutoOrientPathAxis>
+       <AutoOrientLayer>00000000-0000-0000-0000-000000000000</AutoOrientLayer>
+       <FocusDistanceLayer>00000000-0000-0000-0000-000000000000</FocusDistanceLayer>
+       <NearClip>1</NearClip>
+       <FarClip>100000</FarClip>
+       <HorizontalFilmSize>36</HorizontalFilmSize>
+       <VerticalFilmSize>20.25</VerticalFilmSize>
+       <LayerBase Version="2">
+        <ID>5a234dc9-c50b-4070-b992-7aa524444e33</ID>
+        <Name>Camera</Name>
+        <CompID>32195af6-062e-4cf6-965b-9e11db892d5a</CompID>
+        <ParentLayerID>00000000-0000-0000-0000-000000000000</ParentLayerID>
+        <StartFrame>0</StartFrame>
+        <EndFrame>600</EndFrame>
+        <BlendMode>0</BlendMode>
+        <Visible>1</Visible>
+        <Muted>0</Muted>
+        <Locked>0</Locked>
+        <MotionBlurOn>0</MotionBlurOn>
+        <Label>-1</Label>
+        <BehaviorEffects />
+        <PropertyManager Version="7">
+         <Prop Type="0" Spatial="0" CanInterpT="1">
+          <Name>zoom</Name>
+          <Default V="4">
+           <fl>1866.67</fl>
+          </Default>
+         </Prop>
+         <Prop Type="0" Spatial="0" CanInterpT="1">
+          <Name>rotationY</Name>
+          <Default V="4">
+           <fl>0</fl>
+          </Default>
+         </Prop>
+         <Prop Type="0" Spatial="1" CanInterpT="1">
+          <Name>position</Name>
+          <Default V="4">
+           <p3 Z="1866.67" X="0" Y="0" />
+          </Default>
+         </Prop>
+         <Prop Type="0" Spatial="1" CanInterpT="1">
+          <Name>target</Name>
+          <Default V="4">
+           <p3 Z="0" X="0" Y="0" />
+          </Default>
+         </Prop>
+         <Prop Type="0" Spatial="0" CanInterpT="1">
+          <Name>aperture</Name>
+          <Default V="4">
+           <fl>17.72</fl>
+          </Default>
+         </Prop>
+         <Prop Type="0" Spatial="1" CanInterpT="1">
+          <Name>orientation</Name>
+          <Default V="4">
+           <or Z="0" X="0" Y="0" />
+          </Default>
+         </Prop>
+         <Prop Type="0" Spatial="0" CanInterpT="1">
+          <Name>rotationX</Name>
+          <Default V="4">
+           <fl>0</fl>
+          </Default>
+         </Prop>
+         <Prop Type="0" Spatial="0" CanInterpT="1">
+          <Name>rotationZ</Name>
+          <Default V="4">
+           <fl>0</fl>
+          </Default>
+         </Prop>
+         <Prop Type="0" Spatial="0" CanInterpT="1">
+          <Name>focusDistance</Name>
+          <Default V="4">
+           <fl>1866.67</fl>
+          </Default>
+         </Prop>
+         <Prop Type="0" Spatial="0" CanInterpT="1">
+          <Name>blurDoF</Name>
+          <Default V="4">
+           <fl>100</fl>
+          </Default>
+         </Prop>
+        </PropertyManager>
+       </LayerBase>
+      </CameraLayer>
       <TextLayer OpenVegasAnchorZ="0" OpenVegasDimension="3D" OpenVegasKeyTimes="layer" OpenVegasKind="Text" OpenVegasMuted="0" OpenVegasOrientationX="0" OpenVegasOrientationY="0" OpenVegasOrientationZ="0" OpenVegasParentLayerID="b079bc13-587d-48a2-80d9-e87b8a438cbb" OpenVegasPositionZ="291.5618896484375" OpenVegasRotationX="0" OpenVegasRotationY="0" OpenVegasScaleZ="100" Version="13">
        <AutoOrient>0</AutoOrient>
        <AutoOrientPathAxis>1</AutoOrientPathAxis>
@@ -4650,9 +4859,9 @@
         <Instance Version="8">
          <ID>e7609fe1-e37e-5120-95f2-a80b4c18183d</ID>
          <Name>Glow</Name>
-         <PluginID>69edfe14-d1f9-451c-bec435adedcb4e26</PluginID>
+         <PluginID>69edfe14-d1f9-451c-bec4-35adedcb4e26</PluginID>
          <PluginName>Glow</PluginName>
-         <PluginVersion Bu="0" Ma="5" Mi="0" Re="0" />
+         <PluginVersion Bu="0" Ma="1" Mi="2" Re="0" />
          <ParentID>db57b1aa-90c7-4338-a63f-3c5070f17e91</ParentID>
          <ParentTimelineID>32195af6-062e-4cf6-965b-9e11db892d5a</ParentTimelineID>
          <Enabled>1</Enabled>
@@ -4699,10 +4908,10 @@
           <Prop CanInterpT="0" Spatial="0" Type="1">
            <Name>blendType</Name>
            <Default V="4">
-            <st>Screen</st>
+            <i>12</i>
            </Default>
            <Static V="4">
-            <st>Screen</st>
+            <i>12</i>
            </Static>
           </Prop>
           <Prop CanInterpT="1" Spatial="0" Type="0">
@@ -4735,10 +4944,10 @@
           <Prop CanInterpT="0" Spatial="0" Type="1">
            <Name>dimension</Name>
            <Default V="4">
-            <st>Horizontal &amp; Vertical</st>
+            <i>0</i>
            </Default>
            <Static V="4">
-            <st>Horizontal &amp; Vertical</st>
+            <i>0</i>
            </Static>
           </Prop>
           <Prop CanInterpT="0" Spatial="0" Type="1">
@@ -4753,10 +4962,10 @@
           <Prop CanInterpT="0" Spatial="0" Type="1">
            <Name>colorLoopingType</Name>
            <Default V="4">
-            <st>A &gt; B</st>
+            <i>0</i>
            </Default>
            <Static V="4">
-            <st>A &gt; B</st>
+            <i>0</i>
            </Static>
           </Prop>
           <Prop CanInterpT="1" Spatial="0" Type="0">
@@ -4919,10 +5128,10 @@
          <Prop Type="0" CanInterpT="1" Spatial="0">
           <Name>scale</Name>
           <Default V="4">
-           <sc X="100.0000" Y="100.0000" Z="100.0000" />
+           <sc X="85.0000" Y="85.0000" Z="100.0000" />
           </Default>
           <Static V="4">
-           <sc X="100.0000" Y="100.0000" Z="100.0000" />
+           <sc X="85.0000" Y="85.0000" Z="100.0000" />
           </Static>
          </Prop>
          <Prop Type="0" CanInterpT="1" Spatial="1">
@@ -5226,7 +5435,7 @@
        <Masks />
        <IncludeInDepthMap>1</IncludeInDepthMap>
       </TextLayer>
-      <AssetLayer OpenVegasAnchorZ="0" OpenVegasDimension="3D" OpenVegasKeyTimes="layer" OpenVegasKind="Media" OpenVegasMuted="1" OpenVegasOrientationX="0" OpenVegasOrientationY="0" OpenVegasOrientationZ="0" OpenVegasParentLayerID="b079bc13-587d-48a2-80d9-e87b8a438cbb" OpenVegasPositionZ="-291.5618896484375" OpenVegasRotationX="0" OpenVegasRotationY="180" OpenVegasScaleZ="100" Version="17">
+      <AssetLayer OpenVegasAnchorZ="0" OpenVegasDimension="3D" OpenVegasKeyTimes="layer" OpenVegasKind="Media" OpenVegasMuted="0" OpenVegasOrientationX="0" OpenVegasOrientationY="0" OpenVegasOrientationZ="0" OpenVegasParentLayerID="b079bc13-587d-48a2-80d9-e87b8a438cbb" OpenVegasPositionZ="-288.675" OpenVegasRotationX="0" OpenVegasRotationY="180" OpenVegasScaleZ="100" Version="17">
        <AutoOrient>0</AutoOrient>
        <AutoOrientPathAxis>1</AutoOrientPathAxis>
        <AutoOrientLayer>00000000-0000-0000-0000-000000000000</AutoOrientLayer>
@@ -5245,7 +5454,7 @@
         <EndFrame>600</EndFrame>
         <BlendMode>0</BlendMode>
         <Visible>1</Visible>
-        <Muted>1</Muted>
+        <Muted>0</Muted>
         <Locked>0</Locked>
         <MotionBlurOn>0</MotionBlurOn>
         <BehaviorEffects />
@@ -5271,10 +5480,10 @@
          <Prop Type="0" CanInterpT="1" Spatial="1">
           <Name>position</Name>
           <Default V="4">
-           <p3 X="0.0000" Y="0.0000" Z="-291.5619" />
+           <p3 X="0.0000" Y="0.0000" Z="-288.6750" />
           </Default>
           <Static V="4">
-           <p3 X="0.0000" Y="0.0000" Z="-291.5619" />
+           <p3 X="0.0000" Y="0.0000" Z="-288.6750" />
           </Static>
          </Prop>
          <Prop Type="0" CanInterpT="1" Spatial="0">
@@ -5739,9 +5948,9 @@
          <Instance Version="8">
           <ID>401cd996-1092-5f38-9950-7983520ed998</ID>
           <Name>Typewriter</Name>
-          <PluginID>3b6ff0c5-ff88-4045-b5bbbf7590caf80b</PluginID>
+          <PluginID>3b6ff0c5-ff88-4045-b5bb-bf7590caf80b</PluginID>
           <PluginName>Typewriter</PluginName>
-          <PluginVersion Bu="0" Ma="5" Mi="0" Re="0" />
+          <PluginVersion Bu="0" Ma="1" Mi="0" Re="0" />
           <ParentID>f2ad4893-8e20-4e42-8fcd-7ccc0b8cc25f</ParentID>
           <ParentTimelineID>32195af6-062e-4cf6-965b-9e11db892d5a</ParentTimelineID>
           <Enabled>1</Enabled>
@@ -6191,9 +6400,9 @@
         <Instance Version="8">
          <ID>14996379-4ec4-5cc6-93c4-559f26027d96</ID>
          <Name>Extrude</Name>
-         <PluginID>78cb0067-16ed-433c-9e48b9ab81cf5534</PluginID>
+         <PluginID>78cb0067-16ed-433c-9e48-b9ab81cf5534</PluginID>
          <PluginName>Extrude</PluginName>
-         <PluginVersion Bu="0" Ma="5" Mi="0" Re="0" />
+         <PluginVersion Bu="0" Ma="1" Mi="0" Re="0" />
          <ParentID>6ed0fe1e-f7fb-45e5-ad24-7cac370ab87a</ParentID>
          <ParentTimelineID>32195af6-062e-4cf6-965b-9e11db892d5a</ParentTimelineID>
          <Enabled>1</Enabled>
@@ -6213,10 +6422,10 @@
           <Prop CanInterpT="0" Spatial="0" Type="1">
            <Name>extrudeFace</Name>
            <Default V="4">
-            <st>Front &amp; Back</st>
+            <i>2</i>
            </Default>
            <Static V="4">
-            <st>Front &amp; Back</st>
+            <i>2</i>
            </Static>
           </Prop>
           <Prop CanInterpT="0" Spatial="0" Type="1">
@@ -6785,9 +6994,9 @@
          <Instance Version="8">
           <ID>74ddcd11-832d-5449-aaff-0f2623e4b283</ID>
           <Name>Wavy Style</Name>
-          <PluginID>333e3a37-edfd-4824-837d619a4b6a7327</PluginID>
+          <PluginID>333e3a37-edfd-4824-837d-619a4b6a7327</PluginID>
           <PluginName>WavyStyle</PluginName>
-          <PluginVersion Bu="0" Ma="5" Mi="0" Re="0" />
+          <PluginVersion Bu="0" Ma="1" Mi="0" Re="0" />
           <ParentID>9d48885c-d3a9-4051-9169-aab8e0a87414</ParentID>
           <ParentTimelineID>32195af6-062e-4cf6-965b-9e11db892d5a</ParentTimelineID>
           <Enabled>1</Enabled>
@@ -7238,9 +7447,9 @@
         <Instance Version="8">
          <ID>31a1de37-6404-58c9-b819-fe912f88d2d8</ID>
          <Name>Drop Shadow</Name>
-         <PluginID>268da79f-afab-4556-bde9b52d277a567c</PluginID>
+         <PluginID>268da79f-afab-4556-bde9-b52d277a567c</PluginID>
          <PluginName>DropShadow</PluginName>
-         <PluginVersion Bu="0" Ma="5" Mi="0" Re="0" />
+         <PluginVersion Bu="0" Ma="1" Mi="2" Re="0" />
          <ParentID>23165c6e-22e5-472f-ab2f-6ec9e9fab810</ParentID>
          <ParentTimelineID>32195af6-062e-4cf6-965b-9e11db892d5a</ParentTimelineID>
          <Enabled>1</Enabled>
@@ -7784,17 +7993,17 @@
         </Tokens>
         <Formats>
          <Format BaselineShift="0" Capitalization="0" HorizontalScale="1" ID="7365b190-23ce-58d6-9a91-b038c44e1482" Leading="1" Script="0" Size="121" Strikethrough="0" StrokeLocation="0" Tracking="0" Underline="0" Version="4" VerticalScale="1">
-          <Family>Segoe UI</Family>
-          <Style>Segoe UI Bold</Style>
+          <Family>Yu Gothic</Family>
+          <Style>Yu Gothic Bold</Style>
           <FillColor A="1" B="1" G="0.862745" R="0.862745" />
-          <PostscriptName>SegoeUI-Bold</PostscriptName>
+          <PostscriptName>YuGothic-Bold</PostscriptName>
          </Format>
         </Formats>
        </TextBox>
        <OpenVegasTextStyle Version="1">
         <Value>日本語</Value>
         <Value>121</Value>
-        <Value>Segoe UI</Value>
+        <Value>Yu Gothic</Value>
         <Value>Bold</Value>
         <Value>#dcdcff</Value>
         <Value>0.00</Value>
@@ -7837,9 +8046,9 @@
         <Instance Version="8">
          <ID>98b13f5f-d963-5893-a2f5-5e8a5c4b5490</ID>
          <Name>Bevel</Name>
-         <PluginID>554ce7d1-2ece-4d2e-bb45cae637f61825</PluginID>
+         <PluginID>554ce7d1-2ece-4d2e-bb45-cae637f61825</PluginID>
          <PluginName>Bevel</PluginName>
-         <PluginVersion Bu="0" Ma="5" Mi="0" Re="0" />
+         <PluginVersion Bu="0" Ma="1" Mi="0" Re="0" />
          <ParentID>b9aa5ec7-93d1-4740-abb7-d837b02aa98d</ParentID>
          <ParentTimelineID>32195af6-062e-4cf6-965b-9e11db892d5a</ParentTimelineID>
          <Enabled>1</Enabled>
@@ -7868,10 +8077,10 @@
           <Prop CanInterpT="0" Spatial="0" Type="1">
            <Name>BevelFace</Name>
            <Default V="4">
-            <st>Front &amp; Back</st>
+            <i>2</i>
            </Default>
            <Static V="4">
-            <st>Front &amp; Back</st>
+            <i>2</i>
            </Static>
           </Prop>
           <Prop CanInterpT="0" Spatial="0" Type="1">
@@ -7892,7 +8101,7 @@
          <Parameters>
           <Value Index="0">日本語</Value>
           <Value Index="1">121</Value>
-          <Value Index="2">Segoe UI</Value>
+          <Value Index="2">Yu Gothic</Value>
           <Value Index="3">Bold</Value>
           <Value Index="4">#dcdcff</Value>
           <Value Index="5">0.00</Value>
@@ -8292,7 +8501,7 @@
        <Masks />
        <IncludeInDepthMap>1</IncludeInDepthMap>
       </TextLayer>
-      <Model3DLayer OpenVegasAnchorZ="0" OpenVegasDimension="3D" OpenVegasKeyTimes="layer" OpenVegasKind="Model" OpenVegasModelPath="../project_2/model/cube.obj" OpenVegasMuted="0" OpenVegasOrientationX="0" OpenVegasOrientationY="0" OpenVegasOrientationZ="0" OpenVegasPositionZ="0" OpenVegasRotationX="0" OpenVegasRotationY="0" OpenVegasScaleZ="100" Version="9">
+      <Model3DLayer OpenVegasAnchorZ="0" OpenVegasDimension="3D" OpenVegasKeyTimes="layer" OpenVegasKind="Model" OpenVegasModelPath="cube-screen.obj" OpenVegasMuted="0" OpenVegasOrientationX="0" OpenVegasOrientationY="0" OpenVegasOrientationZ="0" OpenVegasPositionZ="0" OpenVegasRotationX="0" OpenVegasRotationY="0" OpenVegasScaleZ="100" Version="9">
        <OpenVegasModelImport>
         <ImportFlipZY>0</ImportFlipZY>
         <ImportCenterAnchor>1</ImportCenterAnchor>
@@ -8434,7 +8643,7 @@
            <p3 X="0.0000" Y="0.0000" Z="0.0000" />
           </Static>
           <Animation>
-           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="0.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="0" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -8444,7 +8653,7 @@
              <p3 X="0.0000" Y="0.0000" Z="0.0000" />
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="2500.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="2500" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -8455,7 +8664,7 @@
              <p3 X="0.0000" Y="60.0000" Z="0.0000" />
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="5000.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="5000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -8466,7 +8675,7 @@
              <p3 X="0.0000" Y="-0.0000" Z="0.0000" />
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="7500.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="7500" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -8477,7 +8686,7 @@
              <p3 X="0.0000" Y="-60.0000" Z="0.0000" />
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="10000.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="10000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -8488,7 +8697,7 @@
              <p3 X="0.0000" Y="0.0000" Z="0.0000" />
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="12500.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="12500" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -8499,7 +8708,7 @@
              <p3 X="0.0000" Y="60.0000" Z="0.0000" />
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="15000.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="15000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -8510,7 +8719,7 @@
              <p3 X="0.0000" Y="-0.0000" Z="0.0000" />
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="17500.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="17500" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -8521,7 +8730,7 @@
              <p3 X="0.0000" Y="-60.0000" Z="0.0000" />
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="20000.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="20000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -8542,35 +8751,35 @@
            <sc X="100.0000" Y="100.0000" Z="100.0000" />
           </Static>
           <Animation>
-           <Key OpenVegasTemporal="Linear" STp="2" Ti="0.0000" Tp="1" V="5">
+           <Key OpenVegasTemporal="Linear" STp="2" Ti="0" Tp="1" V="5">
             <TLk>0</TLk>
             <SLk>0</SLk>
             <Vl V="4">
              <sc X="100.0000" Y="100.0000" Z="100.0000" />
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Linear" STp="2" Ti="9333.3333" Tp="1" V="5">
+           <Key OpenVegasTemporal="Linear" STp="2" Ti="9333" Tp="1" V="5">
             <TLk>0</TLk>
             <SLk>0</SLk>
             <Vl V="4">
              <sc X="100.0000" Y="100.0000" Z="100.0000" />
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Linear" STp="2" Ti="10000.0000" Tp="1" V="5">
+           <Key OpenVegasTemporal="Linear" STp="2" Ti="10000" Tp="1" V="5">
             <TLk>0</TLk>
             <SLk>0</SLk>
             <Vl V="4">
              <sc X="125.0000" Y="125.0000" Z="125.0000" />
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Linear" STp="2" Ti="10666.6667" Tp="1" V="5">
+           <Key OpenVegasTemporal="Linear" STp="2" Ti="10666" Tp="1" V="5">
             <TLk>0</TLk>
             <SLk>0</SLk>
             <Vl V="4">
              <sc X="100.0000" Y="100.0000" Z="100.0000" />
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Linear" STp="2" Ti="20000.0000" Tp="1" V="5">
+           <Key OpenVegasTemporal="Linear" STp="2" Ti="20000" Tp="1" V="5">
             <TLk>0</TLk>
             <SLk>0</SLk>
             <Vl V="4">
@@ -8597,7 +8806,7 @@
            <fl>0.0000</fl>
           </Static>
           <Animation>
-           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="0.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="0" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -8607,7 +8816,7 @@
              <fl>-20.0000</fl>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="4000.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="4000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -8618,7 +8827,7 @@
              <fl>70.0000</fl>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="8000.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="8000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -8629,7 +8838,7 @@
              <fl>160.0000</fl>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="11000.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="11000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -8640,7 +8849,7 @@
              <fl>200.0000</fl>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="15000.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="15000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -8651,7 +8860,7 @@
              <fl>290.0000</fl>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="20000.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="20000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -8672,7 +8881,7 @@
            <fl>0.0000</fl>
           </Static>
           <Animation>
-           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="0.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="0" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -8682,7 +8891,7 @@
              <fl>30.0000</fl>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="5000.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="5000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -8693,7 +8902,7 @@
              <fl>210.0000</fl>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="10000.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="10000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -8704,7 +8913,7 @@
              <fl>330.0000</fl>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="14000.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="14000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -8715,7 +8924,7 @@
              <fl>480.0000</fl>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="20000.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="20000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -8736,7 +8945,7 @@
            <fl>0.0000</fl>
           </Static>
           <Animation>
-           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="0.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="0" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -8746,7 +8955,7 @@
              <fl>0.0000</fl>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="6666.6667" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="6666" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -8757,7 +8966,7 @@
              <fl>45.0000</fl>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="12000.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="12000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -8768,7 +8977,7 @@
              <fl>-30.0000</fl>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="17333.3333" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="17333" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -8779,7 +8988,7 @@
              <fl>90.0000</fl>
             </Vl>
            </Key>
-           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="20000.0000" Tp="6" V="5">
+           <Key OpenVegasTemporal="Manual Bezier" STp="2" Ti="20000" Tp="6" V="5">
             <TLk>0</TLk>
             <InInf>0.0000</InInf>
             <OuInf>0.0000</OuInf>
@@ -9047,19 +9256,19 @@
        <Width>1920</Width>
        <Height>1080</Height>
        <Masks />
-       <Dimensions>0</Dimensions>
+       <Dimensions>2</Dimensions>
        <IncludeInDepthMap>1</IncludeInDepthMap>
        <DepthLayerID>00000000-0000-0000-0000-000000000000</DepthLayerID>
        <Model3DAssetInstances>
         <Model3DAssetInstance Version="3">
          <ID>f3aab0ef-d9ed-45c7-bd9e-306cebe91c91</ID>
-         <Name>cube.obj</Name>
+         <Name>cube-screen.obj</Name>
          <AssetID>5b008121-2747-047e-c4ac-45a603d5054f</AssetID>
          <ParentCompID>32195af6-062e-4cf6-965b-9e11db892d5a</ParentCompID>
          <ParentLayerID>b079bc13-587d-48a2-80d9-e87b8a438cbb</ParentLayerID>
          <Model3DTransformNode Version="3">
           <ID>1ea94438-0e6f-491a-ba88-4b8aae4e0eae</ID>
-          <GroupName>cube.obj</GroupName>
+          <GroupName>cube-screen.obj</GroupName>
           <GroupID>e9f809d8-c426-4ef9-89c2-106bfbfc78ea</GroupID>
           <PropertyManager Version="7">
            <Prop Type="0" CanInterpT="1" Spatial="0">
@@ -10486,8 +10695,8 @@
     </MediaAsset>
     <Model3DAsset Version="5">
      <ID>5b008121-2747-047e-c4ac-45a603d5054f</ID>
-     <Name>cube.obj</Name>
-     <ModelFileName>D:/Devs/Cpp/OpenVegas_Effects/SAMPLES/vegfx_projects/project_2/model/cube.obj</ModelFileName>
+     <Name>cube-screen.obj</Name>
+     <ModelFileName>D:/Devs/Cpp/OpenVegas_Effects/SAMPLES/vegfx_projects/project_3/cube-screen.obj</ModelFileName>
      <ParentFolderID>00000000-0000-0000-0000-000000000000</ParentFolderID>
      <IsHidden>0</IsHidden>
      <BoundingBoxWidth>577.35</BoundingBoxWidth>
@@ -10496,7 +10705,7 @@
      <BoundingBoxCenter X="0" Z="0" Y="0" />
      <Model3DGroup Version="0">
       <ID>e9f809d8-c426-4ef9-89c2-106bfbfc78ea</ID>
-      <Name>cube.obj</Name>
+      <Name>cube-screen.obj</Name>
       <UseTransformation>1</UseTransformation>
       <BoundingBoxWidth>0</BoundingBoxWidth>
       <BoundingBoxHeight>0</BoundingBoxHeight>
@@ -10537,7 +10746,7 @@
        <BoundingBoxCenter X="0" Z="0" Y="0" />
        <BottomLeftCorner X="-288.675" Z="-288.675" Y="-288.675" />
        <TopRightCorner X="288.675" Z="288.675" Y="288.675" />
-       <VertexData><![CDATA[a1aQw2tWkMNrVpDDAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAABrVpBDa1aQw2tWkMMAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAGtWkENrVpBDa1aQwwAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAAAAAAAAAa1aQw2tWkMNrVpDDAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAABrVpBDa1aQQ2tWkMMAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAGtWkMNrVpBDa1aQwwAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAAAAAAAAAa1aQw2tWkMNrVpBDAAAAAAAAAAAAAIC/AAAAAAAAAAAAAAAAAAAAAAAAAABrVpDDa1aQQ2tWkEMAAAAAAAAAAAAAgL8AAAAAAAAAAAAAAAAAAAAAAAAAAGtWkENrVpBDa1aQQwAAAAAAAAAAAACAvwAAAAAAAAAAAAAAAAAAAAAAAAAAa1aQw2tWkMNrVpBDAAAAAAAAAAAAAIC/AAAAAAAAAAAAAAAAAAAAAAAAAABrVpBDa1aQQ2tWkEMAAAAAAAAAAAAAgL8AAAAAAAAAAAAAAAAAAAAAAAAAAGtWkENrVpDDa1aQQwAAAAAAAAAAAACAvwAAAAAAAAAAAAAAAAAAAAAAAAAAa1aQw2tWkMNrVpDDAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABrVpDDa1aQw2tWkEMAAAAAAACAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGtWkENrVpDDa1aQQwAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAa1aQw2tWkMNrVpDDAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABrVpBDa1aQw2tWkEMAAAAAAACAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGtWkENrVpDDa1aQwwAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAa1aQQ2tWkENrVpDDAAAAAAAAgL8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABrVpBDa1aQQ2tWkEMAAAAAAACAvwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGtWkMNrVpBDa1aQQwAAAAAAAIC/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAa1aQQ2tWkENrVpDDAAAAAAAAgL8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABrVpDDa1aQQ2tWkEMAAAAAAACAvwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGtWkMNrVpBDa1aQwwAAAAAAAIC/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA]]></VertexData>
+       <VertexData><![CDATA[a1aQw2tWkMNrVpBDAAAAAAAAAAAAAIC/AAAAAAAAAAAAAAAAAAAAAAAAAABrVpDDa1aQQ2tWkEMAAAAAAAAAAAAAgL8AAAAAAAAAAAAAAAAAAAAAAAAAAGtWkENrVpBDa1aQQwAAAAAAAAAAAACAvwAAAAAAAAAAAAAAAAAAAAAAAAAAa1aQw2tWkMNrVpBDAAAAAAAAAAAAAIC/AAAAAAAAAAAAAAAAAAAAAAAAAABrVpBDa1aQQ2tWkEMAAAAAAAAAAAAAgL8AAAAAAAAAAAAAAAAAAAAAAAAAAGtWkENrVpDDa1aQQwAAAAAAAAAAAACAvwAAAAAAAAAAAAAAAAAAAAAAAAAAa1aQw2tWkMNrVpDDAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABrVpDDa1aQw2tWkEMAAAAAAACAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGtWkENrVpDDa1aQQwAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAa1aQw2tWkMNrVpDDAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABrVpBDa1aQw2tWkEMAAAAAAACAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGtWkENrVpDDa1aQwwAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAa1aQQ2tWkENrVpDDAAAAAAAAgL8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABrVpBDa1aQQ2tWkEMAAAAAAACAvwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGtWkMNrVpBDa1aQQwAAAAAAAIC/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAa1aQQ2tWkENrVpDDAAAAAAAAgL8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABrVpDDa1aQQ2tWkEMAAAAAAACAvwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGtWkMNrVpBDa1aQwwAAAAAAAIC/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA]]></VertexData>
       </GeometryBatch>
       <GeometryBatch Version="1">
        <Name>Sides</Name>

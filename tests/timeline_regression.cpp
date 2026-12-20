@@ -14900,7 +14900,7 @@ private slots:
         glow.pluginId = "com.test.Glow"; glow.guid = "11111111-2222-3333-4444-555555555555";
         glow.name = "Glow"; glow.versionMajor = 2; glow.versionMinor = 1;
         glow.container = Entry::Container::Effects;
-        glow.parameters = {{"radius", "double", "10", {}}, {"mode", "int", "0", {"Add", "Screen"}},
+        glow.parameters = {{"radius", "double", "10", {}}, {"mode", "string", "Add", {"Add", "Screen"}},
                            {"enabled2", "bool", "false", {}}, {"tint", "color", "#ff0000", {}},
                            {"center", "point2d", "0,0", {}}, {"source", "layer", "", {}},
                            {"caption", "string", "", {}}, {"note", "label", "", {}}};
@@ -15008,7 +15008,7 @@ private slots:
         QCOMPARE(read.size(), 3);
         QCOMPARE(read[0].pluginId.value(), QString("com.test.Glow"));
         QCOMPARE(read[0].name, QString("My Glow"));
-        QCOMPARE(read[0].parameterValues, (QStringList {"12.5", "1", "true", "#00ff80", "40,-20", sourceLayer,
+        QCOMPARE(read[0].parameterValues, (QStringList {"12.5", "Screen", "true", "#00ff80", "40,-20", sourceLayer,
                                                          "Hi <there>", ""}));
         QCOMPARE(read[0].instanceData, fx0Bytes());
         QVERIFY(read[0].isAnimated(0));
@@ -15401,10 +15401,10 @@ private slots:
         file.close();
         QVERIFY(xml.contains(QStringLiteral("OpenVegasKeyTimes=\"layer\"")));
         // The keys at 2 s and 3 s of the shot are 0 ms and 1000 ms of the layer.
-        QVERIFY2(xml.contains(QStringLiteral("Ti=\"0.0000\"")) && xml.contains(QStringLiteral("Ti=\"1000.0000\""))
-                     && xml.contains(QStringLiteral("Ti=\"500.0000\"")),
+        QVERIFY2(xml.contains(QStringLiteral("Ti=\"0\"")) && xml.contains(QStringLiteral("Ti=\"1000\""))
+                     && xml.contains(QStringLiteral("Ti=\"500\"")),
                  "relative key times");
-        QVERIFY(!xml.contains(QStringLiteral("Ti=\"2000.0000\"")));
+        QVERIFY(!xml.contains(QStringLiteral("Ti=\"2000\"")));
         const auto keysOf = [&](const QString& text) {
             QFile out(path); if (!out.open(QIODevice::WriteOnly | QIODevice::Truncate)) return QVector<int>();
             out.write(text.toUtf8()); out.close();
@@ -17633,9 +17633,9 @@ private slots:
         QTest::newRow("cube") << QString("project_2/project_2.vegfx");
         QTest::newRow("plain-text-mesh") << QString("project_2/project_2.vegfx");
         QTest::newRow("reference") << QString("project_2/Project-VEGAS_Effects.vegfx");
-        QTest::newRow("nested") << QString("project_3/Project.vegfx");
+        QTest::newRow("nested") << QString("project_3/Project_3.vegfx");
         if (!qEnvironmentVariableIsEmpty("OPENVEGAS_WIDGET_AUDIT"))
-            QTest::newRow("plugins") << QString("project_3/Project.vegfx");
+            QTest::newRow("plugins") << QString("project_3/Project_3.vegfx");
     }
 
     void nativeModelProjectsSurviveResave() {
@@ -17689,7 +17689,8 @@ private slots:
         }
         // VEGAS Effects 5 stores 11 floats per vertex and a 64-bit batch
         // index per group. It silently ignores text nodes for both buffers.
-        const auto checkCube = [](const QDomElement& asset) {
+        const bool hasVideoFace = relative.contains("project_3");
+        const auto checkCube = [hasVideoFace](const QDomElement& asset) {
             const auto vertices = asset.elementsByTagName("VertexData");
             const auto indices = asset.elementsByTagName("BatchIndices");
             QCOMPARE(vertices.size(), 2);
@@ -17700,7 +17701,8 @@ private slots:
                 QVERIFY(data.isCDATASection());
                 QVERIFY(index.isCDATASection());
                 const auto bytes = QByteArray::fromBase64(data.nodeValue().toLatin1());
-                QCOMPARE(bytes.size(), (i == 0 ? 8 : 4) * 3 * 11 * 4);
+                const int triangles = i == 0 ? (hasVideoFace ? 6 : 8) : 4;
+                QCOMPARE(bytes.size(), triangles * 3 * 11 * 4);
                 QCOMPARE(index.nodeValue(), i == 0 ? QString("AAAAAAAAAAA=") : QString("AQAAAAAAAAA="));
             }
         };
@@ -17744,16 +17746,41 @@ private slots:
             QVERIFY(prop.hasAttribute("Type") && prop.hasAttribute("CanInterpT") && prop.hasAttribute("Spatial"));
             QVERIFY(!prop.firstChildElement("Default").isNull());
         }
-        if (relative.contains("project_3")) {
+        if (hasVideoFace) {
+            QCOMPARE(layer.firstChildElement("Dimensions").text(), QString("2"));
+            const auto cameras = doc.elementsByTagName("CameraLayer");
+            QCOMPARE(cameras.count(), 1);
+            const auto camera = cameras.at(0).toElement();
+            QCOMPARE(camera.attribute("Version"), QString("5"));
+            QCOMPARE(camera.firstChildElement("Dimensions").text(), QString("1"));
             const auto faces = doc.elementsByTagName("PostscriptName");
             QCOMPARE(faces.size(), 7);
+            QStringList fontNames;
             for (int i = 0; i < faces.size(); ++i)
-                QCOMPARE(faces.at(i).toElement().text(), QString("SegoeUI-Bold"));
+                fontNames.append(faces.at(i).toElement().text());
+            QCOMPARE(fontNames.count("YuGothic-Bold"), 1);
+            QCOMPARE(fontNames.count("SegoeUI-Bold"), 6);
             int effects = 0;
+            int filmSizeProperties = 0;
             const auto instances = doc.elementsByTagName("Instance");
-            for (int i = 0; i < instances.size(); ++i)
-                if (!instances.at(i).toElement().firstChildElement("PluginID").isNull()) ++effects;
+            for (int i = 0; i < instances.size(); ++i) {
+                const auto effect = instances.at(i).toElement();
+                const auto guid = effect.firstChildElement("PluginID");
+                if (guid.isNull()) continue;
+                QCOMPARE(guid.text().size(), 36);
+                QVERIFY(!QUuid(guid.text()).isNull());
+                if (plugins) QCOMPARE(effect.firstChildElement("PluginVersion").attribute("Ma"), QString("0"));
+                const auto props = effect.elementsByTagName("Prop");
+                for (int j = 0; j < props.size(); ++j) {
+                    const auto prop = props.at(j).toElement();
+                    if (prop.firstChildElement("Name").text() != QStringLiteral("filmSize")) continue;
+                    QCOMPARE(prop.firstChildElement("Static").firstChildElement("i").text(), QString("2"));
+                    ++filmSizeProperties;
+                }
+                ++effects;
+            }
             QCOMPARE(effects, 22);
+            QCOMPARE(filmSizeProperties, 1);
         }
         QCOMPARE(instance.firstChildElement("ID").text(),
                  asset.firstChildElement("Instances").firstChildElement("Instance").attribute("ID"));
@@ -17784,26 +17811,67 @@ private slots:
         const QString folder = QStringLiteral(OPENVEGAS_SOURCE_DIR) + "/SAMPLES/vegfx_projects/project_3";
         composition::Composition shot;
         auto media = std::make_shared<media::MediaManager>();
-        QVERIFY(project::VegfxSerializer::loadFromFile(folder + "/Project.vegfx", &shot, media.get()).isSuccess());
+        QVERIFY(project::VegfxSerializer::loadFromFile(folder + "/Project_3.vegfx", &shot, media.get()).isSuccess());
         const auto find = [](const composition::Composition& shot, const QString& name) -> const composition::Layer* {
             for (const auto& layer : shot.layers())
                 if (layer.name == name) return &layer;
             return nullptr;
         };
+        const auto checkMusicFade = [&](const QString& name, double fadeIn, double fadeOut) {
+            const auto* layer = find(shot, name);
+            QVERIFY(layer && layer->clips.size() == 1);
+            const auto& clip = layer->clips.first();
+            QVERIFY(std::none_of(clip.effects.cbegin(), clip.effects.cend(),
+                                 [](const auto& effect) { return effect.isTransition(); }));
+            const double start = clip.startSeconds;
+            const double end = clip.endSeconds();
+            const auto levelAt = [&](double seconds) {
+                return layer->audioLevelAtSeconds(seconds, shot.framesPerSecond());
+            };
+            QVERIFY(levelAt(start) <= -90.0);
+            QVERIFY(qAbs(levelAt(start + fadeIn / 2.0) + 6.0206) < 0.1);
+            QCOMPARE(levelAt(start + fadeIn), 0.0);
+            QCOMPARE(levelAt(end - fadeOut), 0.0);
+            QVERIFY(qAbs(levelAt(end - fadeOut / 2.0) + 6.0206) < 0.3);
+            QVERIFY(levelAt(end) <= -90.0);
+        };
+        checkMusicFade(QStringLiteral("Mauiwowi"), 1.0, 2.0);
+        checkMusicFade(QStringLiteral("MakeMe"), 2.0, 1.5);
         const auto* scene = find(shot, "Cube Scene");
         QVERIFY(scene && !scene->clips.isEmpty() && scene->clips.first().nestedComposition);
         const auto& cubeScene = *scene->clips.first().nestedComposition;
         const auto* cube = find(cubeScene, "Cube");
         const auto* screen = find(cubeScene, "Big Buck Bunny");
         const auto* label = find(cubeScene, "EFFECTS");
-        QVERIFY(cube && screen && label && !label->visible && screen->visible && screen->muted);
+        QVERIFY(cube && screen && label && !label->visible && screen->visible);
+        QCOMPARE(cube->transform.rotationYCurve.locations(), (QVector<int>{0, 150, 300, 420, 600}));
+        QVERIFY(cube->transform.rotationYAt(90) != cube->transform.rotationYAt(150));
+        for (const auto& face : {QStringLiteral("OpenVegas"), QStringLiteral("3D"), QStringLiteral("Тест"),
+                                 QStringLiteral("HFPL"), QStringLiteral("日本語")}) {
+            const auto* text = find(cubeScene, face);
+            QVERIFY(text && text->visible && text->parentLayerId == cube->id);
+        }
         QVERIFY(screen->parentLayerId == cube->id);
         QCOMPARE(screen->dimension, composition::LayerDimension::ThreeD);
-        QCOMPARE(screen->transform.positionZ, label->transform.positionZ);
+        // The square video closes the opening at the minimum Z of the mesh.
+        QCOMPARE(screen->transform.position, label->transform.position);
+        const auto mesh = media->modelMesh(cube->modelAssetId);
+        QVector3D low, high;
+        QVERIFY(mesh.bounds(&low, &high));
+        QCOMPARE(mesh.triangleCount(), 10);
+        QVERIFY(qAbs(screen->transform.positionZ - low.z()) < 0.001);
+        for (const auto& face : mesh.triangles) {
+            const auto onOpening = [&](int vertex) { return mesh.positions.at(vertex).z() == low.z(); };
+            QVERIFY(!std::all_of(std::begin(face.position), std::end(face.position), onOpening));
+        }
         QCOMPARE(screen->transform.rotationYDegrees, label->transform.rotationYDegrees);
         QCOMPARE(screen->clips.size(), 1);
         const auto square = screen->clips.first().nestedComposition;
         QVERIFY(square);
+        QVERIFY(qAbs(square->width() * screen->transform.scalePercent.x() / 100.0 - (high.x() - low.x())) < 0.001);
+        QVERIFY(qAbs(square->height() * screen->transform.scalePercent.y() / 100.0 - (high.y() - low.y())) < 0.001);
+        const auto* video = find(*square, "big_buck_bunny_720p-60fps.mp4");
+        QVERIFY(video && video->muted);
         const auto asset = media->assetByFilePath(project3VideoPath(folder));
         QVERIFY(asset.isValid());
         // A unique colour per column distinguishes a crop from a resize or an off-centre cut.
@@ -17829,7 +17897,7 @@ private slots:
         });
         auto shot = std::make_shared<composition::Composition>();
         auto media = std::make_shared<media::MediaManager>();
-        const QString path = samples + "/vegfx_projects/project_3/Project.vegfx";
+        const QString path = samples + "/vegfx_projects/project_3/Project_3.vegfx";
         QVERIFY(project::VegfxSerializer::loadFromFile(path, shot.get(), media.get()).isSuccess());
         media::VideoDecoder decoder(project3VideoPath(QFileInfo(path).absolutePath()));
         const QSize size(shot->width(), shot->height());

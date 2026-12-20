@@ -1071,7 +1071,7 @@ NativePluginInfo loadNativePluginMetadata(const QString& filePath,
     // The GUID is laid out like a Windows GUID: first three fields
     // little-endian, the last eight bytes in order.
     const uchar* g = reinterpret_cast<const uchar*>(block.constData() + kSlotGuid);
-    info.guid = QStringLiteral("%1%2%3%4-%5%6-%7%8-%9%10%11%12%13%14%15%16")
+    info.guid = QStringLiteral("%1%2%3%4-%5%6-%7%8-%9%10-%11%12%13%14%15%16")
                     .arg(g[3], 2, 16, QLatin1Char('0'))
                     .arg(g[2], 2, 16, QLatin1Char('0'))
                     .arg(g[1], 2, 16, QLatin1Char('0'))
