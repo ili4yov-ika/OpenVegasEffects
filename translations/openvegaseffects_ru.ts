@@ -6943,6 +6943,18 @@ Do you want to import sequences as videos, or import individual images?</source>
         <translation>Как импортировать «%1»?</translation>
     </message>
     <message>
+        <source>Extract All Layers</source>
+        <translation>Извлечь все слои</translation>
+    </message>
+    <message>
+        <source>Convert to PNG</source>
+        <translation>Конвертировать в PNG</translation>
+    </message>
+    <message>
+        <source>PNG files are saved in a folder next to the Photoshop document. Extracting layers keeps them editable and omits Photoshop effects.</source>
+        <translation>Файлы PNG сохраняются в папку рядом с документом Photoshop. Извлечённые слои можно редактировать. Эффекты Photoshop не переносятся.</translation>
+    </message>
+    <message>
         <location filename="../src/ui/MainWindow.cpp" line="3128"/>
         <source>As one composite shot, its layers come in as a shot of their own, placed as one layer. As separate layers, they go straight onto the shot in front. As one image, the document is flattened.</source>
         <translation>Единой композицией — слои документа станут отдельной композицией, вставленной одним слоем. Отдельными слоями — слои попадут прямо в текущую композицию. Одним изображением — документ будет сведён.</translation>

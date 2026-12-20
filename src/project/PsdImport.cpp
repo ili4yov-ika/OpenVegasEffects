@@ -995,6 +995,41 @@ bool onlyCameraRaw(const QVariantMap& smartObject)
 
 namespace {
 
+QString safePngName(QString name)
+{
+    static const QRegularExpression unsafe(QStringLiteral(R"([^\p{L}\p{M}\p{N} _.-])"));
+    name.replace(unsafe, QStringLiteral("_"));
+    return name.trimmed().left(80);
+}
+
+QString writeExtractedPng(const QImage& image, const QString& directory,
+                         const QString& name, QString* error)
+{
+    if (image.isNull()) {
+        *error = PsdImportText::tr("The pixels for “%1” could not be decoded.").arg(name);
+        return {};
+    }
+    const QImage rgba = image.convertToFormat(QImage::Format_RGBA8888);
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    hash.addData(QByteArray::number(rgba.width()) + 'x' + QByteArray::number(rgba.height()) + ':');
+    hash.addData(QByteArrayView(reinterpret_cast<const char*>(rgba.constBits()), rgba.sizeInBytes()));
+    const auto file = QDir(directory).filePath(safePngName(name) + QLatin1Char('-')
+                     + QString::fromLatin1(hash.result().left(10).toHex()) + QStringLiteral(".png"));
+    if (QFileInfo::exists(file)) return file;
+    QSaveFile output(file);
+    if (!QDir().mkpath(directory) || !output.open(QIODevice::WriteOnly)
+        || !rgba.save(&output, "PNG") || !output.commit()) {
+        *error = PsdImportText::tr("Could not save PNG “%1”.").arg(QDir::toNativeSeparators(file));
+        return {};
+    }
+    return file;
+}
+
+QString psdPngDirectory(const QFileInfo& file)
+{
+    return file.dir().absoluteFilePath(file.completeBaseName() + QLatin1Char('_') + file.suffix().toUpper());
+}
+
 // What one document's import needs besides the document.
 struct ImportContext
 {
@@ -1128,9 +1163,11 @@ constexpr int kMaxNesting = 4;
 // A document and each of its embedded PSD/PSB sources are editable shots.
 std::shared_ptr<composition::Composition> importDocument(const media::PsdDocument& document,
                                                          const QString& documentPath, const QString& name, int depth,
-                                                         ImportContext& context)
+                                                         ImportContext& context,
+                                                         const QString& pngDirectory = {})
 {
     const PsdImportOptions& options = context.options;
+    const bool extract = !pngDirectory.isEmpty();
     const EffectSpecLookup& specOf = context.specOf;
     media::MediaManager& media = context.media;
     QStringList* notes = &context.result->notes;
@@ -1175,11 +1212,19 @@ std::shared_ptr<composition::Composition> importDocument(const media::PsdDocumen
     };
     const auto clipOf = [&](const QString& assetPath) {
         composition::Clip clip;
-        clip.startSeconds = 0.0;
         clip.durationSeconds = options.durationSeconds;
-        if (!assetPath.isEmpty() && media.importFile(assetPath).isSuccess())
-            clip.mediaId = media.assetByFilePath(assetPath).id();
+        if (!assetPath.isEmpty()) {
+            const auto imported = media.importFile(assetPath);
+            if (imported.isSuccess()) clip.mediaId = media.assetByFilePath(assetPath).id();
+            else if (extract) context.result->error = imported.message();
+        }
         return clip;
+    };
+    const auto pngClip = [&](const QImage& image, const QString& name) {
+        return clipOf(writeExtractedPng(image, pngDirectory, name, &context.result->error));
+    };
+    const auto layerClip = [&](const QString& assetPath, const QString& name) {
+        return extract ? pngClip(media::readStillImage(assetPath), name) : clipOf(assetPath);
     };
     // The unclipped pixel layer a clipped one is clipped to: the nearest
     // below it in its group, past the other clipped ones.
@@ -1225,6 +1270,14 @@ std::shared_ptr<composition::Composition> importDocument(const media::PsdDocumen
                                .arg(record.name, photoshopModeName(record.blendKey),
                                     composition::blendModeDisplayName(layer.blendMode)));
 
+        if (extract && record.kind == media::PsdLayer::Kind::Adjustment) {
+            layer.kind = composition::LayerKind::Grade;
+            layer.clips.append(clipOf(QString()));
+            layers.append(layer);
+            styles.append(QVector<composition::Effect>());
+            ++context.result->layerCount;
+            continue;
+        }
         if (record.kind == media::PsdLayer::Kind::Adjustment) {
             std::optional<composition::Effect> effect;
             const auto modern = record.adjustmentKey == QLatin1String("CgEd")
@@ -1301,6 +1354,32 @@ std::shared_ptr<composition::Composition> importDocument(const media::PsdDocumen
             ++context.result->layerCount;
             continue;
         }
+        const QString pngName = QStringLiteral("%1_%2").arg(records.size() - i, 3, 10, QLatin1Char('0'))
+                                    .arg(record.name);
+        // A solid fill with no stored colour channels gets its alpha from the masks.
+        if (extract && record.rect.isEmpty() && record.fillColor.isValid()) {
+            const int base = record.clipping ? baseOf(i) : -1;
+            QString maskPath = documentPath + QLatin1String(media::kPsdMaskMarker) + QString::number(record.id);
+            if (base >= 0)
+                maskPath += QLatin1String(media::kPsdClipMarker) + QString::number(records.at(base).id);
+            QImage fill = media::readStillImage(maskPath).convertToFormat(QImage::Format_RGBA8888);
+            for (int y = 0; y < fill.height(); ++y) {
+                uchar* row = fill.scanLine(y);
+                for (int x = 0; x < fill.width(); ++x, row += 4) {
+                    row[0] = record.fillColor.red();
+                    row[1] = record.fillColor.green();
+                    row[2] = record.fillColor.blue();
+                }
+            }
+            layer.opacity *= record.fillOpacity / 255.0;
+            layer.clips.append(pngClip(fill, pngName));
+            if (!context.result->error.isEmpty()) return {};
+            layers.append(layer);
+            styles.append(QVector<composition::Effect>());
+            layerOfRecord.insert(i, int(layers.size()) - 1);
+            ++context.result->layerCount;
+            continue;
+        }
         // A Solid Color fill layer saved without pixels: its colour over the
         // whole document, as a Plane, shaped by its masks.
         if (record.rect.isEmpty() && record.fillColor.isValid()) {
@@ -1314,17 +1393,25 @@ std::shared_ptr<composition::Composition> importDocument(const media::PsdDocumen
             if (record.fillOpacity < 255) layer.opacity *= record.fillOpacity / 255.0;
             layerOfRecord.insert(i, int(layers.size()));
             layers.append(layer);
-            styles.append(psdLayerStyleEffects(record.effects, document.globalLightAngle(), QSizeF(document.size()),
-                                               specOf, record.name, notes));
+            styles.append(extract ? QVector<composition::Effect>()
+                                  : psdLayerStyleEffects(record.effects, document.globalLightAngle(),
+                                                         QSizeF(document.size()), specOf, record.name, notes));
             ++context.result->layerCount;
             continue;
         }
         if (record.rect.isEmpty() && record.kind != media::PsdLayer::Kind::SmartObject) {
             // Keep empty Photoshop rows, including empty clipping masks.
-            layer.kind = composition::LayerKind::Plane;
-            layer.planeColor = Qt::transparent;
-            layer.opacity = 0.0;
-            layer.clips.append(clipOf(QString()));
+            if (extract) {
+                QImage empty(1, 1, QImage::Format_RGBA8888);
+                empty.fill(Qt::transparent);
+                layer.clips.append(pngClip(empty, pngName));
+                if (!context.result->error.isEmpty()) return {};
+            } else {
+                layer.kind = composition::LayerKind::Plane;
+                layer.planeColor = Qt::transparent;
+                layer.opacity = 0.0;
+                layer.clips.append(clipOf(QString()));
+            }
             layers.append(layer);
             styles.append(QVector<composition::Effect>());
             ++context.result->layerCount;
@@ -1347,11 +1434,11 @@ std::shared_ptr<composition::Composition> importDocument(const media::PsdDocumen
             const QString sourcePath = documentPath + QLatin1String(media::kPsdSourceMarker) + uid;
             const bool embedded = document.linkedFiles().contains(uid);
             const auto inner = embedded && depth + 1 <= kMaxNesting ? media::openPsdDocument(sourcePath) : nullptr;
-            if (inner || hasFilters) {
+            if (inner || hasFilters || (extract && embedded)) {
                 bool complete = true;
                 QStringList filterNotes;
                 QVector<composition::Effect> filters;
-                if (hasFilters) filters = psdSmartFilterEffects(smart, specOf, record.name, &complete, &filterNotes);
+                if (!extract && hasFilters) filters = psdSmartFilterEffects(smart, specOf, record.name, &complete, &filterNotes);
                 const QSize sourceSize = inner ? inner->size() : embedded ? media::stillImageSize(sourcePath) : QSize();
                 composition::LayerTransform placement;
                 const bool placed = sourceSize.isValid()
@@ -1364,8 +1451,12 @@ std::shared_ptr<composition::Composition> importDocument(const media::PsdDocumen
                 if (inner && !nested && !inner->layers().isEmpty()) {
                     const QString innerName =
                         QFileInfo(document.linkedFiles().value(uid).name.remove(QChar(0))).completeBaseName();
-                    nested = importDocument(*inner, sourcePath, innerName.isEmpty() ? record.name : innerName,
-                                            depth + 1, context);
+                    const QString label = innerName.isEmpty() ? record.name : innerName;
+                    const QString innerDirectory = extract ? QDir(pngDirectory).filePath(
+                        safePngName(label) + (inner->isLargeDocument() ? QStringLiteral("_PSB") : QStringLiteral("_PSD")))
+                        : QString();
+                    nested = importDocument(*inner, sourcePath, label, depth + 1, context, innerDirectory);
+                    if (!context.result->error.isEmpty()) return {};
                     if (nested->layers().isEmpty()) {
                         nested.reset();
                     } else {
@@ -1436,7 +1527,7 @@ std::shared_ptr<composition::Composition> importDocument(const media::PsdDocumen
                 for (const QString& note : filterNotes) addNote(notes, note);
                 // Missing filters must not flatten an entire editable PSB.
                 // For a bitmap source we can still use the baked pixels.
-                if (placed && (nested || (complete && hasFilters))) {
+                if (placed && (nested || (complete && (hasFilters || extract)))) {
                     fromSource = true;
                     pendingVignette = vignette;
                     if (maskShape) applyMaskShape(layer, *maskShape);
@@ -1453,7 +1544,7 @@ std::shared_ptr<composition::Composition> importDocument(const media::PsdDocumen
                         clip.nestedComposition = nested;
                         layer.clips.append(clip);
                     } else {
-                        layer.clips.append(clipOf(sourcePath));
+                        layer.clips.append(layerClip(sourcePath, pngName));
                     }
                     effects = filters;
                 } else if (hasFilters || inner) {
@@ -1481,13 +1572,31 @@ std::shared_ptr<composition::Composition> importDocument(const media::PsdDocumen
                 addNote(notes, PsdImportText::tr("%1: it is clipped to a layer that cannot be found; it is shown unclipped.")
                                    .arg(record.name));
             placeAtRect(layer, record.rect);
-            layer.clips.append(clipOf(assetPath));
+            if (extract && record.rect.isEmpty()) {
+                QImage empty(1, 1, QImage::Format_RGBA8888);
+                empty.fill(Qt::transparent);
+                layer.clips.append(pngClip(empty, pngName));
+                if (!context.result->error.isEmpty()) return {};
+                layers.append(layer);
+                styles.append(QVector<composition::Effect>());
+                ++context.result->layerCount;
+                continue;
+            }
+            layer.clips.append(layerClip(assetPath, pngName));
+        }
+        if (extract) {
+            for (auto& mask : layer.masks) {
+                if (mask.imagePath.isEmpty()) continue;
+                mask.imagePath = writeExtractedPng(media::readStillImage(mask.imagePath), pngDirectory,
+                                                   pngName + QStringLiteral("_mask"), &context.result->error);
+            }
+            if (!context.result->error.isEmpty()) return {};
         }
         if (!layer.clips.first().mediaId.isValid()) {
             addNote(notes, PsdImportText::tr("%1: its pixels could not be read.").arg(record.name));
             continue;
         }
-        const QVector<composition::Effect> style = psdLayerStyleEffects(
+        const QVector<composition::Effect> style = extract ? QVector<composition::Effect>() : psdLayerStyleEffects(
             record.effects, document.globalLightAngle(), QSizeF(record.rect.size()), specOf, record.name, notes);
         // Fill opacity fades the pixels but not the effects in Photoshop;
         // here the layer's opacity fades both.
@@ -1538,10 +1647,28 @@ PsdImportResult importPsdComposition(const QString& path, media::MediaManager& m
                                                      : probe.errorString();
         return result;
     }
-    ImportContext context{media, specOf, options,
+    const QFileInfo info(file);
+    const QString output = options.extractPngLayers ? psdPngDirectory(info) : QString();
+    if (!output.isEmpty() && !QDir().mkpath(output)) {
+        result.error = PsdImportText::tr("Could not create “%1”.").arg(QDir::toNativeSeparators(output));
+        return result;
+    }
+    std::optional<media::MediaManager> staging;
+    if (options.extractPngLayers) staging.emplace();
+    ImportContext context{staging ? *staging : media, specOf, options,
                           options.lookDirectory.isEmpty() ? defaultLookDirectory() : options.lookDirectory, &result, {}};
-    result.shot = importDocument(*document, file, QFileInfo(path).completeBaseName(), 0, context);
+    result.shot = importDocument(*document, file, info.completeBaseName(), 0, context, output);
+    if (staging && result.shot) {
+        for (const auto& asset : staging->assets()) media.adoptAsset(*staging, asset.id());
+    }
     return result;
+}
+
+QString convertPsdToPng(const QString& path, QString* error)
+{
+    const QFileInfo file(path);
+    return writeExtractedPng(media::readStillImage(file.absoluteFilePath()), psdPngDirectory(file),
+                             file.completeBaseName(), error);
 }
 
 PsdImportResult importLayeredImageComposition(const QString& path, media::MediaManager& media,

@@ -100,6 +100,9 @@
 #include <QLibraryInfo>
 #include <QSqlDatabase>
 #include <QBuffer>
+#include <QPainter>
+#include <QPainterPath>
+#include <tuple>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -2188,6 +2191,51 @@ private slots:
     // when the layer count is negative; with a positive count the extra
     // channels are saved selections and the image is opaque (project_4's
     // document has two, a shadow's, and is opaque in Photoshop).
+    void photoshopExtractionWritesPortablePngMedia() {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const QString file = directory.filePath(QStringLiteral("Многослойный.psd"));
+        {
+            QFile source(file);
+            QVERIFY(source.open(QIODevice::WriteOnly));
+            QVERIFY(source.write(psdTestDocument()) > 0);
+        }
+        media::MediaManager assets;
+        project::PsdImportOptions options;
+        options.extractPngLayers = true;
+        const auto result = project::importPsdComposition(file, assets, {}, options);
+        QVERIFY2(result.shot, qPrintable(result.error));
+        QCOMPARE(result.layerCount, 9);
+        const auto& layers = result.shot->layers();
+        QCOMPARE(layers.at(4).name, QStringLiteral("Группа"));
+        QCOMPARE(layers.at(6).parentLayerId, layers.at(4).id);
+        QCOMPARE(layers.at(7).blendMode, QString("Multiply"));
+        QCOMPARE(layers.at(7).transform.position, QPointF(-60, 25));
+        for (const auto& layer : layers) {
+            for (const auto& clip : layer.clips) QVERIFY(clip.effects.isEmpty());
+            for (const auto& mask : layer.masks)
+                QVERIFY(mask.imagePath.isEmpty() || QFileInfo(mask.imagePath).suffix() == "png");
+        }
+
+        const QDir output(directory.filePath(QStringLiteral("Многослойный_PSD")));
+        const auto extracted = assets.assets();
+        QVERIFY(!extracted.isEmpty());
+        for (const auto& asset : extracted) {
+            QCOMPARE(QFileInfo(asset.filePath()).absolutePath(), output.absolutePath());
+            QCOMPARE(QFileInfo(asset.filePath()).suffix(), QString("png"));
+            QVERIFY(!QImage(asset.filePath()).isNull());
+        }
+        const auto repeated = project::importPsdComposition(file, assets, {}, options);
+        QVERIFY2(repeated.shot, qPrintable(repeated.error));
+        QCOMPARE(assets.assets().size(), extracted.size());
+        QString error;
+        const QString flattened = project::convertPsdToPng(file, &error);
+        QVERIFY2(!flattened.isEmpty(), qPrintable(error));
+        QCOMPARE(QFileInfo(flattened).absolutePath(), output.absolutePath());
+        QCOMPARE(QImage(flattened).convertToFormat(QImage::Format_RGBA8888),
+                 media::readStillImage(file).convertToFormat(QImage::Format_RGBA8888));
+    }
+
     void photoshopFlattenedImageTransparency() {
         QImage flat(4, 2, QImage::Format_RGBA8888);
         flat.fill(Qt::transparent);
@@ -4371,14 +4419,39 @@ private slots:
         QVERIFY2(failed.isEmpty(), qPrintable(failed.join(", ")));
     }
 
-    // Rebuild the layered cassette sample only when explicitly requested.
-    // Preview frames are rendered from the re-opened project, never the PSD composite.
+    // Rebuild the cassette sample from the same PNGs the import dialog produces.
     void buildProject4() {
         const QString out = qEnvironmentVariable("OPENVEGAS_PROJECT4_OUT");
         if (out.isEmpty()) QSKIP("Set OPENVEGAS_PROJECT4_OUT to generate the animated cassette");
         const QString root = QStringLiteral(OPENVEGAS_SOURCE_DIR) + "/SAMPLES";
         const QString file = root + "/vegfx_projects/project_4/Slowed__Reverb_Mashup_Compila.psd";
+        const QDir output(out);
         QVERIFY(QDir().mkpath(out));
+        auto media = std::make_shared<media::MediaManager>();
+        project::PsdImportOptions options;
+        options.extractPngLayers = true;
+        options.fpsNumerator = 30;
+        options.durationSeconds = 6.0;
+        const auto result = project::importPsdComposition(file, *media, {}, options);
+        QVERIFY2(result.shot, qPrintable(result.error));
+        QCOMPARE(result.layerCount, 43);
+        QCOMPARE(result.nestedShots.size(), 2);
+
+        auto shot = result.shot;
+        const auto table = shot->layers().first().clips.first().nestedComposition;
+        QVERIFY(table);
+        QCOMPARE(table->displaySize(), QSize(6942, 6054));
+        for (const auto& comp : {shot, result.nestedShots.first(), result.nestedShots.last()}) {
+            for (const auto& layer : comp->layers()) {
+                for (const auto& clip : layer.clips) {
+                    QVERIFY(clip.effects.isEmpty());
+                    if (clip.nestedComposition || !clip.mediaId.isValid()) continue;
+                    const auto asset = media->assetById(clip.mediaId);
+                    QCOMPARE(QFileInfo(asset.filePath()).suffix(), QString("png"));
+                }
+            }
+        }
+
         auto plugins = plugin::createPluginManager();
         plugins->setPluginDirs({root + "/VEGAS_Effects/Plugins"});
         QVERIFY(plugins->scan().isSuccess());
@@ -4386,204 +4459,240 @@ private slots:
             plugin::releaseNativeEffectThreadRenderer();
             plugin::clearNativeEffectModules();
         });
+        auto rows = table->layers();
+        const auto find = [&rows](const QString& name) {
+            for (int i = 0; i < rows.size(); ++i)
+                if (rows.at(i).name == name) return i;
+            return -1;
+        };
+        const int notesIndex = find(QStringLiteral("myImage (2)"));
+        const int deckIndex = find(QStringLiteral("Слой 4"));
+        QVERIFY(notesIndex >= 0 && deckIndex >= 0);
+        auto& notes = rows[notesIndex];
+        const QString detailDir = output.filePath("Cassette details");
+        QVERIFY(QDir().mkpath(detailDir));
+        const auto pngAsset = [&](const QString& name, const QImage& image) -> core::Identifier {
+            const QString png = QDir(detailDir).filePath(name + QStringLiteral(".png"));
+            if (!image.save(png) || media->importFile(png).isFailure()) return {};
+            return media->assetByFilePath(png).id();
+        };
 
-        constexpr int fps = 24, frames = 144;
-        const QString path = QDir(out).absoluteFilePath("Project.vegfx");
-        if (!qEnvironmentVariableIsSet("OPENVEGAS_PROJECT4_PREVIEW_ONLY")) {
-            auto media = std::make_shared<media::MediaManager>();
-            project::PsdImportOptions options;
-            options.fpsNumerator = fps;
-            options.durationSeconds = double(frames) / fps;
-            options.lookDirectory = QDir(out).absoluteFilePath("Looks");
-            options.renderShot = [media](const auto& shot) { return render::renderCompositionFrame(shot, media, 0); };
-            auto result = project::importPsdComposition(file, *media, [&](const QString& id) {
-                return plugins->spec(plugin::PluginId(id));
-            }, options);
-            QVERIFY2(result.shot, qPrintable(result.error));
-            qInfo() << result.layerCount << "layers" << result.notes;
-            QCOMPARE(result.nestedShots.size(), 2);
-            auto shot = result.shot;
-            shot->setCompositeShots(result.nestedShots);
-            auto& main = shot->layerRef(shot->layers().size() - 1);
-            auto inner = main.clips.first().nestedComposition;
-            QVERIFY(inner);
-            QCOMPARE(inner->displaySize(), QSize(6942, 6054));
-            const auto ease = [](composition::KeyFrameList& curve, double first, double middle) {
-                for (int f : {0, frames / 2, frames})
-                    curve.set(f, f == frames / 2 ? middle : first, composition::TemporalType::EasyEase);
-            };
-            // Push towards the label. Compensate for the large off-centre
-            // PSB so the focal point stays on the tape throughout the move.
-            auto& camera = main.transform;
-            const auto pos = camera.position;
-            ease(camera.scaleXCurve, 100, 112);
-            ease(camera.scaleYCurve, 100, 112);
-            ease(camera.positionXCurve, pos.x(), pos.x() + (pos.x() + 520) * .12);
-            ease(camera.positionYCurve, pos.y(), pos.y() + (pos.y() + 60) * .12);
-
-            auto layers = inner->layers();
-            int bodyIndex = -1;
-            for (int i = 0; i < layers.size(); ++i) {
-                auto& layer = layers[i];
-                if (!layer.layerGroup && layer.name == "Cassette") bodyIndex = i;
-                if (layer.name.startsWith("myImage")) {
-                    const double x = layer.transform.position.x();
-                    ease(layer.transform.positionXCurve, x, x + 24 + i * 2);
-                }
-                if (layer.blendMode == "Soft Light" && layer.visible)
-                    ease(layer.transform.opacityCurve, layer.opacity * 100, 36);
-                if (layer.blendMode == "Overlay" && layer.visible)
-                    ease(layer.transform.opacityCurve, layer.opacity * 100, 92);
-                if (layer.name != "YOUR DESING HERE") continue;
-                auto label = layer.clips.first().nestedComposition;
-                QVERIFY(label);
-                for (int j = 0; j < label->layers().size(); ++j) {
-                    auto& text = label->layerRef(j);
-                    if (text.name.startsWith("Slowed")) {
-                        const double y = text.transform.position.y();
-                        ease(text.transform.positionYCurve, y, y + 9);
-                    } else if (text.name.startsWith("Side") || text.name == "Vol 1") {
-                        ease(text.transform.opacityCurve, 100, 65);
-                    }
-                }
-            }
-            QVERIFY(bodyIndex >= 0);
-            auto& body = layers[bodyIndex];
-            QVERIFY(body.masks.isEmpty());
-            // The hubs are part of the cassette bitmap. A single inverted
-            // two-contour mask cuts them out; rotating copies of the original
-            // layer show through the holes, leaving the wood underneath still.
-            composition::LayerMask cutout;
-            cutout.name = "Reel openings";
-            cutout.shape = composition::MaskShape::Freehand;
-            cutout.inverted = true;
-            QVector<composition::Layer> hubs;
-            for (const QPointF center : {QPointF(949, 4717), QPointF(1703, 4498)}) {
-                const double radius = 110;
-                const auto start = center + QPointF(radius, 0);
-                cutout.points << start;
-                for (int k = 1; k < 64; ++k) {
-                    const double a = 2 * 3.141592653589793 * k / 64;
-                    cutout.points << center + QPointF(qCos(a), qSin(a)) * radius;
-                }
-                cutout.points << start;
-                composition::Layer hub;
-                hub.name = hubs.isEmpty() ? "Supply reel" : "Take-up reel";
-                hub.clips = body.clips;
-                hub.transform = body.transform;
-                const auto delta = center - QPointF(inner->width() / 2., inner->height() / 2.);
-                hub.transform.anchorPoint = QPointF(delta.x(), -delta.y()) - body.transform.position;
-                hub.transform.rotationCurve.set(0, 0.);
-                hub.transform.rotationCurve.set(frames, hubs.isEmpty() ? -720. : -360.);
-                composition::LayerMask mask;
-                mask.shape = composition::MaskShape::Ellipse;
-                mask.bounds = QRectF(center.x() - radius, center.y() - radius, radius * 2, radius * 2);
-                mask.name = hub.name;
-                hub.masks << mask;
-                hubs << hub;
-            }
-            cutout.bounds = QPolygonF(cutout.points).boundingRect();
-            // Keep the original Photoshop layer count and group structure.
-            auto reels = std::make_shared<composition::Composition>();
-            reels->setName("Cassette - reels");
-            reels->setSize(inner->width(), inner->height());
-            reels->setFrameRate(fps, 1);
-            reels->setDurationSeconds(options.durationSeconds);
-            auto base = body;
-            base.id = composition::Layer().id;
-            base.parentLayerId = {};
-            base.masks << cutout;
-            hubs.append(base);
-            reels->setLayers(hubs);
-            body.transform = {};
-            auto& bodyClip = body.clips.first();
-            bodyClip.mediaId = core::Identifier(QStringLiteral("composition:") + reels->id().value());
-            bodyClip.nestedCompositionId = reels->id();
-            bodyClip.nestedComposition = reels;
-            inner->setLayers(layers);
-            result.nestedShots.append(reels);
-            shot->setCompositeShots(result.nestedShots);
-            shot->setOpenShots({shot->id().value(), inner->id().value()}, inner->id().value());
-            project::ProjectSaveOptions save;
-            save.useRelativePaths = true;
-            QVERIFY(project::VegfxSerializer::saveToFile(path, *shot, *media, save).isSuccess());
+        // Align the corner's image axes with its diagonal hinge. Scaling
+        // perpendicular to the hinge foreshortens the tip as it folds.
+        const QImage paper(media->assetById(notes.clips.first().mediaId).filePath());
+        QCOMPARE(paper.size(), QSize(1801, 2307));
+        const QPointF hingeTop(239, 7), hingeLeft(26, 201);
+        const QPointF hinge = (hingeTop + hingeLeft) / 2.0;
+        QPainterPath tip;
+        tip.addPolygon(QPolygonF({{-10, -10}, {257, -10}, hingeTop, hingeLeft, {-10, 230}}));
+        tip.closeSubpath();
+        QImage tipPixels(paper.size(), QImage::Format_ARGB32_Premultiplied);
+        tipPixels.fill(Qt::transparent);
+        {
+            QPainter painter(&tipPixels);
+            painter.setRenderHint(QPainter::Antialiasing);
+            painter.fillPath(tip, Qt::white);
+            painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
+            painter.drawImage(0, 0, paper);
         }
-        auto loaded = std::make_shared<composition::Composition>();
-        auto media = std::make_shared<media::MediaManager>();
-        QVERIFY(project::VegfxSerializer::loadFromFile(path, loaded.get(), media.get()).isSuccess());
-        const auto& main = loaded->layers().last().clips.first();
-        QVERIFY(main.nestedComposition);
-        QCOMPARE(loaded->activeShotId(), main.nestedComposition->id().value());
-        QCOMPARE(loaded->openShotIds(), QStringList({loaded->id().value(), loaded->activeShotId()}));
-        QVERIFY(QFileInfo::exists(main.effects.first().parameterValues.first()));
-        const auto& rows = main.nestedComposition->layers();
-        QCOMPARE(rows.size(), 27);
-        QCOMPARE(rows.at(3).name, QStringLiteral("Слой 11"));
-        QCOMPARE(rows.at(7).name, QString("Cassette"));
-        QCOMPARE(rows.at(10).name, rows.at(7).name);
-        QVERIFY(rows.at(7).clips.isEmpty());
-        QVERIFY(rows.at(10).clips.first().nestedComposition);
-        QCOMPARE(rows.at(19).name, QString("BG"));
+        QImage sheet = paper.convertToFormat(QImage::Format_ARGB32_Premultiplied);
+        {
+            QPainter painter(&sheet);
+            painter.setCompositionMode(QPainter::CompositionMode_DestinationOut);
+            // Overlap the two alpha edges at the hinge so they meet when the sheet is flat.
+            painter.translate(-2, -2);
+            painter.fillPath(tip, Qt::white);
+        }
+        const double axis = qRadiansToDegrees(std::atan2(hingeLeft.y() - hingeTop.y(), hingeTop.x() - hingeLeft.x()));
+        QImage alignedTip(440, 440, QImage::Format_ARGB32_Premultiplied);
+        alignedTip.fill(Qt::transparent);
+        {
+            QPainter painter(&alignedTip);
+            painter.setRenderHint(QPainter::SmoothPixmapTransform);
+            painter.translate(alignedTip.width() * .5, alignedTip.height() * .5);
+            painter.rotate(axis);
+            painter.translate(-hinge);
+            painter.drawImage(0, 0, tipPixels);
+        }
+        auto paperShot = std::make_shared<composition::Composition>();
+        paperShot->setName("Paper — wind");
+        paperShot->setSize(paper.width(), paper.height());
+        paperShot->setFrameRate(options.fpsNumerator, 1);
+        paperShot->setDurationSeconds(options.durationSeconds);
+        composition::Layer sheetLayer;
+        sheetLayer.name = "Sheet";
+        sheetLayer.clips = notes.clips;
+        sheetLayer.clips.first().mediaId = pngAsset("Paper sheet", sheet);
+        QVERIFY(sheetLayer.clips.first().mediaId.isValid());
+        composition::Layer flap;
+        flap.name = "Corner — wind";
+        flap.clips = notes.clips;
+        flap.clips.first().mediaId = pngAsset("Paper corner", alignedTip);
+        QVERIFY(flap.clips.first().mediaId.isValid());
+        flap.transform.position = QPointF(hinge.x() - paper.width() * .5, paper.height() * .5 - hinge.y());
+        flap.transform.rotationDegrees = -axis;
+        for (const auto& [frame, scale] : {std::pair{0, 100.0}, {8, 74.0}, {16, 94.0}, {24, 100.0}})
+            flap.transform.scaleYCurve.set(frame, scale, composition::TemporalType::EasyEase);
+        const auto shadow = plugins->spec(plugin::PluginId("com.FXHOME.HitFilm.DropShadow"));
+        QVERIFY(shadow.id.isValid());
+        composition::Effect contactShadow;
+        contactShadow.name = "Drop Shadow";
+        contactShadow.pluginId = shadow.id;
+        for (const auto& parameter : shadow.parameters) {
+            const int index = contactShadow.parameterValues.size();
+            contactShadow.parameterValues.append(parameter.defaultValue);
+            if (parameter.name == "distance_f") contactShadow.parameterValues[index] = "12";
+            if (parameter.name == "radius_f") contactShadow.parameterValues[index] = "10";
+            if (parameter.name != "opacity") continue;
+            contactShadow.parameterValues[index] = "0";
+            auto& depth = contactShadow.animation[index];
+            depth.set(0, 0.0);
+            depth.set(8, 0.32);
+            depth.set(16, 0.12);
+            depth.set(24, 0.0);
+        }
+        flap.clips.first().effects.append(contactShadow);
+        paperShot->setLayers({flap, sheetLayer});
+        auto& noteClip = notes.clips.first();
+        noteClip.nestedComposition = paperShot;
+        noteClip.nestedCompositionId = paperShot->id();
+        noteClip.mediaId = core::Identifier(QStringLiteral("composition:") + paperShot->id().value());
+
+        const auto deck = rows.at(deckIndex);
+        const QImage photograph(media->assetById(deck.clips.first().mediaId).filePath());
+        QCOMPARE(photograph.size(), QSize(5206, 5311));
+        QVector<composition::Layer> details;
+        const auto addDetail = [&](const QString& name, const QRect& crop, const QPainterPath& outline) {
+            QImage patch(crop.size(), QImage::Format_ARGB32_Premultiplied);
+            patch.fill(Qt::transparent);
+            {
+                QPainter painter(&patch);
+                painter.setRenderHint(QPainter::Antialiasing);
+                painter.fillPath(outline, Qt::white);
+                painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
+                painter.drawImage(patch.rect(), photograph, crop);
+            }
+            const auto id = pngAsset(name, patch);
+            if (!id.isValid()) return false;
+            auto& layer = details.emplaceBack();
+            layer.name = name;
+            const QPointF photoCentre(photograph.width() * .5, photograph.height() * .5);
+            const QPointF offset = QRectF(crop).center() - photoCentre;
+            layer.transform.position = QPointF(offset.x(), -offset.y());
+            auto& clip = layer.clips.emplaceBack();
+            clip.mediaId = id;
+            clip.durationSeconds = options.durationSeconds;
+            return true;
+        };
+        constexpr int playFrame = 90, lastFrame = 180, radius = 48;
+        for (const auto& [name, centre, turns] : {
+                 std::tuple<QString, QPoint, double>{"Supply reel", {3049, 2405}, -3.0},
+                 std::tuple<QString, QPoint, double>{"Take-up reel", {3377, 1978}, -2.35}}) {
+            QPainterPath disk;
+            disk.addEllipse(QRectF(1, 1, 2 * radius - 2, 2 * radius - 2));
+            QVERIFY(addDetail(name, QRect(centre - QPoint(radius, radius), QSize(2 * radius, 2 * radius)), disk));
+            auto& spin = details.last().transform.rotationCurve;
+            spin.set(0, 0.0);
+            spin.set(playFrame, 0.0);
+            spin.set(lastFrame, 360.0 * turns);
+        }
+        QPainterPath key;
+        key.addPolygon(QPolygonF({{3, 119}, {119, 5}, {203, 86}, {93, 202}}));
+        key.closeSubpath();
+        QVERIFY(addDetail("Play key", QRect(3695, 2800, 208, 208), key));
+        auto& press = details.last().transform;
+        for (const int frame : {0, playFrame - 1, playFrame + 2}) {
+            const QPointF at = press.position + (frame > playFrame ? QPointF(9, -9) : QPointF());
+            press.positionXCurve.set(frame, at.x());
+            press.positionYCurve.set(frame, at.y());
+        }
+        auto cassette = std::make_shared<composition::Composition>();
+        cassette->setName("Recorder — cassette and Play key");
+        cassette->setSize(photograph.width(), photograph.height());
+        cassette->setFrameRate(options.fpsNumerator, 1);
+        cassette->setDurationSeconds(options.durationSeconds);
+        auto photographLayer = deck;
+        photographLayer.id = composition::Layer().id;
+        photographLayer.parentLayerId = {};
+        photographLayer.transform = {};
+        details.append(photographLayer);
+        cassette->setLayers(details);
+        auto& deckClip = rows[deckIndex].clips.first();
+        deckClip.nestedComposition = cassette;
+        deckClip.nestedCompositionId = cassette->id();
+        deckClip.mediaId = core::Identifier(QStringLiteral("composition:") + cassette->id().value());
+
+        // The PSB rows stay on the main timeline, in their original order.
+        // Separate the 3D planes just enough to break ties in depth.
         for (int i = 0; i < rows.size(); ++i) {
-            const auto& row = rows.at(i);
-            QCOMPARE(row.layerGroup, i == 7 || i == 19);
-            QCOMPARE(row.visible, i != 6 && i != 18 && i != 24);
-            if (i > 19) QCOMPARE(row.parentLayerId, rows.at(19).id);
-            else if (i > 7 && i < 19) QCOMPARE(row.parentLayerId, rows.at(7).id);
-            else QVERIFY(!row.parentLayerId.isValid());
+            auto& row = rows[i];
+            if (row.kind == composition::LayerKind::Grade) continue;
+            row.dimension = composition::LayerDimension::ThreeD;
+            if (!row.layerGroup) row.transform.positionZ = (rows.size() - i) * 0.02;
         }
-        for (int i : {20, 21, 22}) {
-            QCOMPARE(rows.at(i).adjustmentTarget, rows.at(23).id);
-            QVERIFY(!rows.at(i).clips.first().effects.isEmpty());
+        shot->setName("Project_4");
+        shot->setSize(1920, 1080);
+        auto camera = ui::newCameraLayer(*shot);
+        camera.name = "Camera — paper to cassette";
+        struct View { int frame; double x; double y; double width; double roll; };
+        for (const View view : {View{0, 2650, 4510, 1050, 0}, View{24, 2650, 4510, 1050, 0},
+                                View{53, 3740, 3635, 2800, -8}, View{80, 4890, 2630, 1800, -18},
+                                View{93, 4890, 2630, 1800, -18},
+                                View{127, 4750, 2395, 1150, -41}, View{179, 4750, 2395, 1150, -41}}) {
+            const auto ease = composition::TemporalType::EasyEase;
+            camera.transform.positionXCurve.set(view.frame, view.x - table->width() * .5, ease);
+            camera.transform.positionYCurve.set(view.frame, table->height() * .5 - view.y, ease);
+            camera.transform.positionZCurve.set(view.frame, camera.camera.zoom * view.width / shot->width(), ease);
+            camera.transform.rotationCurve.set(view.frame, view.roll, ease);
         }
-        if (!qEnvironmentVariableIsSet("OPENVEGAS_PROJECT4_PREVIEW_ONLY")) {
-            panel->setMediaManager(media);
-            panel->setComposition(main.nestedComposition);
-            panel->resize(1500, 790);
-            panel->show();
-            tree()->setFixedWidth(620);
-            QTest::qWait(100);
-            QCOMPARE(tree()->topLevelItemCount(), 9);
-            QVERIFY(tree()->layerItem(9)->text(0).contains("[Composite]"));
-            QVERIFY(tree()->layerItem(10)->text(0).contains("[Composite]"));
-            QVERIFY(tree()->layerItem(7)->isExpanded());
-            QVERIFY(tree()->layerItem(19)->isExpanded());
-            QCOMPARE(tree()->layerItem(7)->childCount(), 11);
-            QCOMPARE(tree()->layerItem(19)->childCount(), 7);
-            QVERIFY(tree()->grab().save(QDir(out).filePath("Layers.png")));
+        rows.prepend(camera);
+        shot->setLayers(rows);
+        auto nestedShots = result.nestedShots;
+        nestedShots.removeAll(table);
+        nestedShots.append(paperShot);
+        nestedShots.append(cassette);
+        shot->setCompositeShots(nestedShots);
+        shot->setOpenShots({shot->id().value()}, shot->id().value());
+
+        const QString path = output.filePath("Project_4.vegfx");
+        project::ProjectSaveOptions save;
+        save.useRelativePaths = true;
+        const auto saved = project::VegfxSerializer::saveToFile(path, *shot, *media, save);
+        QVERIFY2(saved.isSuccess(), qPrintable(saved.message()));
+
+        auto loaded = std::make_shared<composition::Composition>();
+        auto loadedMedia = std::make_shared<media::MediaManager>();
+        const auto reopened = project::VegfxSerializer::loadFromFile(path, loaded.get(), loadedMedia.get());
+        QVERIFY2(reopened.isSuccess(), qPrintable(reopened.message()));
+        QCOMPARE(loaded->layers().first().transform.positionXCurve.locations(),
+                 (QVector<int>{0, 24, 53, 80, 93, 127, 179}));
+        QCOMPARE(loaded->layers().size(), table->layers().size() + 1);
+        for (int i = 0; i < table->layers().size(); ++i) {
+            QCOMPARE(loaded->layers().at(i + 1).name, table->layers().at(i).name);
+            QVERIFY(loaded->layers().at(i + 1).parentLayerId == table->layers().at(i).parentLayerId);
         }
-        bool title = false;
-        for (const auto& layer : main.nestedComposition->layers()) {
-            QVERIFY(!layer.locked);
-            if (layer.name != "YOUR DESING HERE") continue;
-            const auto label = layer.clips.first().nestedComposition;
-            QVERIFY(label);
-            for (const auto& text : label->layers())
-                if (text.name.startsWith("Slowed")) title = !text.transform.positionYCurve.isEmpty();
-        }
-        QVERIFY(title);
         const auto preview = qEnvironmentVariable("OPENVEGAS_PROJECT4_PREVIEW");
         if (preview.isEmpty()) return;
         QVERIFY(QDir().mkpath(preview));
         render::RenderWorker worker;
         worker.setComposition(loaded);
-        worker.setMediaManager(media);
+        worker.setMediaManager(loadedMedia);
         QImage frame;
         connect(&worker, &render::RenderWorker::frameReady, this, [&](int, QByteArray pixels, QSize size) {
             frame = render::imageFromFrame(std::move(pixels), size);
         });
-        QElapsedTimer clock;
-        clock.start();
-        for (int i = 0; i < frames; ++i) {
+        QImage opening;
+        for (int index : {0, 8, 24, 53, 88, 98, 127, 150}) {
             render::FrameRequest request;
-            request.size = QSize(1080, 720);
-            request.frameIndex = i;
-            request.timeSeconds = double(i) / fps;
+            request.size = QSize(960, 540);
+            request.frameIndex = index;
+            request.timeSeconds = double(index) / options.fpsNumerator;
             frame = {};
             worker.renderFrame(request, {});
             QVERIFY(!frame.isNull());
-            QVERIFY(frame.save(QDir(preview).filePath(QString("frame-%1.png").arg(i, 3, 10, QChar('0')))));
-            if (i % 12 == 0) qInfo() << "frame" << i << "elapsed" << clock.elapsed();
+            if (index == 0) opening = frame;
+            if (index == 8) QVERIFY2(frame != opening, "The paper corner did not move during the opening shot.");
+            QVERIFY(frame.save(QDir(preview).filePath(QString("frame-%1.png").arg(index, 3, 10, QChar('0')))));
         }
     }
 
@@ -15033,7 +15142,10 @@ private slots:
         QCOMPARE(again.count("<PluginID>deadbeef-0000-0000-0000-000000000000</PluginID>"), 1);
         QCOMPARE(again.count("Somebody Else's"), 2);   // Instance Name and the extension's copy
         QDomDocument againDocument; QVERIFY(againDocument.setContent(again));
-        QCOMPARE(againDocument.elementsByTagName("Effects").size(), 1);
+        const auto againLayer = againDocument.elementsByTagName("AssetLayer").at(0).toElement();
+        QCOMPARE(againLayer.elementsByTagName("Effects").size(), 1);
+        QVERIFY(!againDocument.documentElement().firstChildElement("Project")
+                     .firstChildElement("Effects").hasChildNodes());
         // An effect taken off goes from the file too (the list follows the model).
         back.layerRef(0).clips[0].effects.remove(1);
         QVERIFY(project::VegfxSerializer::saveToFile(path, back, media2).isSuccess());

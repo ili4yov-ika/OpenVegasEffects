@@ -39,6 +39,8 @@ struct PsdImportOptions
     int fpsDenominator = 1;
     double durationSeconds = 5.0;
     int audioSampleRate = 48000;
+    // Write ordinary PNG media next to the document and omit Photoshop effects.
+    bool extractPngLayers = false;
     // Where the look-up tables made for Curves and for Camera Raw go
     // (.cube files the LUT effect reads); empty: "Photoshop Looks" in the
     // application's data folder.
@@ -65,6 +67,10 @@ struct PsdImportResult
 // added to `media`.
 PsdImportResult importPsdComposition(const QString& path, media::MediaManager& media,
                                      const EffectSpecLookup& specOf, const PsdImportOptions& options);
+
+// Saves the flattened Photoshop image as a PNG beside the document, in the
+// same output folder used by layer extraction.
+QString convertPsdToPng(const QString& path, QString* error);
 
 // Reads an OpenRaster or Inkscape SVG document. Its clips reference layers
 // in the original file, like the Photoshop importer.
