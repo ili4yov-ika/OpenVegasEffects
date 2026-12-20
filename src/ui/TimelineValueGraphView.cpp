@@ -419,6 +419,13 @@ TimelineValueGraphView::Grab TimelineValueGraphView::hitTest(const QPoint& pos, 
     return Grab::None;
 }
 
+void TimelineValueGraphView::setCachedTimelineRanges(const QVector<QPair<int, int>>& ranges)
+{
+    if (m_cachedTimelineRanges == ranges) return;
+    m_cachedTimelineRanges = ranges;
+    update(0, kTimelineCacheY, width(), 2);
+}
+
 void TimelineValueGraphView::paintEvent(QPaintEvent*)
 {
     QPainter painter(this);
@@ -447,6 +454,8 @@ void TimelineValueGraphView::paintEvent(QPaintEvent*)
         painter.drawText(x + 3, kTimelineRulerHeight - 9,
                          QStringLiteral("%1s").arg(t, 0, 'f', timeStep < std::lround(fps) ? 2 : 0));
     }
+
+    paintTimelineCacheLine(painter, m_cachedTimelineRanges, pixelsPerFrame, m_hOffset);
 
     // ---- the grid (ValueGraphGridGraphicsItem::paint, 1404a8f60) -----------
     if (plot.height() > 0) {
@@ -757,11 +766,16 @@ void TimelineValueGraphView::wheelEvent(QWheelEvent* event)
         return;
     }
 
-    // Ctrl+wheel zooms time, Shift+wheel pans - the same bindings the track
-    // canvas uses, forwarded to it because it owns the time axis. Alt+wheel
-    // zooms the value axis, which only this page has, and only while Auto Zoom
-    // is off: with it on the range is recomputed and a manual zoom would be
-    // overwritten on the next repaint.
+    // With manual scaling the modifiers zoom the value axis at the cursor.
+    if ((event->modifiers() & (Qt::AltModifier | Qt::ControlModifier | Qt::ShiftModifier)) && !m_autoZoom) {
+        const double anchor = valueAtY(event->position().y());
+        const double factor = delta > 0 ? 0.8 : 1.25;
+        m_valueLow = anchor + (m_valueLow - anchor) * factor;
+        m_valueHigh = anchor + (m_valueHigh - anchor) * factor;
+        update();
+        event->accept();
+        return;
+    }
     if (event->modifiers() & Qt::ControlModifier) {
         const int anchorContentX = event->position().toPoint().x() + m_hOffset;
         emit zoomRequested(delta > 0 ? 1.25 : 0.8, anchorContentX);
@@ -770,15 +784,6 @@ void TimelineValueGraphView::wheelEvent(QWheelEvent* event)
     }
     if (event->modifiers() & Qt::ShiftModifier) {
         emit scrollRequested(m_hOffset - delta);
-        event->accept();
-        return;
-    }
-    if ((event->modifiers() & Qt::AltModifier) && !m_autoZoom) {
-        const double anchor = valueAtY(event->position().y());
-        const double factor = delta > 0 ? 0.8 : 1.25;
-        m_valueLow = anchor + (m_valueLow - anchor) * factor;
-        m_valueHigh = anchor + (m_valueHigh - anchor) * factor;
-        update();
         event->accept();
         return;
     }

@@ -81,6 +81,7 @@
 #include "license/LicenseManager.h"
 #include "media/ExrImage.h"
 #include "media/PsdDocument.h"
+#include "media/LayeredImage.h"
 #include "project/EffectPresets.h"
 #include "project/PsdImport.h"
 #include "project/VegfxSerializer.h"
@@ -200,19 +201,23 @@ public:
         , m_index(index)
     {
         for (const composition::Layer& layer : comp->layers()) {
-            m_parentLinks.append(qMakePair(layer.id, layer.parentLayerId));
+            if (layer.parentLayerId == m_layer.id || layer.adjustmentTarget == m_layer.id)
+                m_parentLinks.append(Link{layer.id, layer.parentLayerId, layer.adjustmentTarget, layer.visible});
         }
     }
 
     void undo() override
     {
         m_comp->insertLayer(m_index, m_layer);
-        // removeLayer promotes children to root. Restore every recorded link
-        // when the parent comes back so structural Undo is lossless.
-        for (int i = 0; i < m_comp->layers().size(); ++i) {
-            composition::Layer& layer = m_comp->layerRef(i);
-            for (const auto& link : m_parentLinks) {
-                if (link.first == layer.id) { layer.parentLayerId = link.second; break; }
+        // Restore both folder membership and clipped grades disabled on removal.
+        for (const auto& link : m_parentLinks) {
+            for (int i = 0; i < m_comp->layers().size(); ++i) {
+                if (m_comp->layers().at(i).id != link.id) continue;
+                auto& layer = m_comp->layerRef(i);
+                layer.parentLayerId = link.parent;
+                layer.adjustmentTarget = link.target;
+                layer.visible = link.visible;
+                break;
             }
         }
         m_window->refreshAfterModelChange();
@@ -228,7 +233,8 @@ private:
     MainWindow* m_window;
     composition::Composition* m_comp;
     composition::Layer m_layer;
-    QVector<QPair<core::Identifier, core::Identifier>> m_parentLinks;
+    struct Link { core::Identifier id, parent, target; bool visible; };
+    QVector<Link> m_parentLinks;
     int m_index;
 };
 
@@ -295,8 +301,8 @@ QString importFileFilter()
                        .arg(media, models));
     filters.append(QCoreApplication::translate("openvegas::ui::MainWindow", "Media Files (%1)")
                        .arg(media));
-    filters.append(QCoreApplication::translate("openvegas::ui::MainWindow", "Photoshop Documents (%1)")
-                       .arg(QStringLiteral("*.psd *.psb")));
+    filters.append(QCoreApplication::translate("openvegas::ui::MainWindow", "Layered Images (%1)")
+                       .arg(QStringLiteral("*.psd *.psb *.ora *.svg")));
     // The per-format model entries come from the reference's own filter string
     // (1412d0000) rather than being restated here, so the list a user scrolls
     // reads exactly as the original's does.
@@ -424,10 +430,10 @@ MainWindow::MainWindow(app::AppMain* owner, QWidget* parent)
     m_undoStack->setUndoLimit(qMax(0, startupSettings.value(
         QStringLiteral("Options/MaxUndo"), 30).toInt()));
 
-    // The form supplies the menu bar and its actions. It also installs a
-    // placeholder central widget; the native dock layout needs no central widget.
     m_ui->setupUi(this);
-    delete takeCentralWidget();
+    // Qt needs a central item that can grow vertically for the bottom dock
+    // separator to give space back to the upper docks. Keep it zero-width.
+    m_ui->centralwidget->setFixedWidth(0);
     setWindowIcon(QApplication::windowIcon());
     updateWindowTitle();
     buildUi();
@@ -489,17 +495,30 @@ MainWindow::MainWindow(app::AppMain* owner, QWidget* parent)
                 }
             });
 
-    m_playbackTimer.setInterval(80); // ~12.5 fps preview
+    m_playbackTimer.setTimerType(Qt::PreciseTimer);
     connect(&m_playbackTimer, &QTimer::timeout, this, &MainWindow::onTransportTick);
     connect(&m_autoRenderCacheTimer, &QTimer::timeout, this, [this] {
         if (!m_autoRenderCache || m_playbackTimer.isActive() || !m_renderManager
             || !m_composition || !m_viewer || m_renderManager->isCaching()) {
             return;
         }
-        const double scale = m_viewer->renderScale(false);
-        const QSize size(qMax(1, int(m_composition->width() * scale + 0.5)),
-                         qMax(1, int(m_composition->height() * scale + 0.5)));
-        m_renderManager->startPlaybackCache(m_playbackTime, size, m_viewer->renderEffects(false));
+        if (m_composition->layers().isEmpty()) return;
+        m_idleCaching = true;
+        m_renderManager->startPlaybackCache(0, previewSize(true), m_viewer->renderEffects(true), false, true);
+        if (!m_renderManager->isCaching()) m_idleCaching = false;
+    });
+    m_cacheLineTimer.setSingleShot(true);
+    m_cacheLineTimer.setInterval(120);
+    connect(&m_cacheLineTimer, &QTimer::timeout, this, [this] {
+        if (!m_renderManager || !m_composition || !m_timeline) return;
+        const QSize paused = previewSize(false);
+        const QSize playing = previewSize(true);
+        const bool pausedEffects = m_viewer->renderEffects(false);
+        const bool playingEffects = m_viewer->renderEffects(true);
+        auto ranges = m_renderManager->cachedTimelineRanges(paused, pausedEffects);
+        if (playing != paused || playingEffects != pausedEffects)
+            ranges += m_renderManager->cachedTimelineRanges(playing, playingEffects);
+        m_timeline->setCachedTimelineRanges(ranges);
     });
 
     m_autoSaveTimer.setSingleShot(false);
@@ -524,6 +543,13 @@ MainWindow::MainWindow(app::AppMain* owner, QWidget* parent)
 
 MainWindow::~MainWindow()
 {
+    // QUndoStack clears its commands during QObject child teardown. At
+    // that point its menu callbacks can no longer dereference m_ui.
+    m_undoStack->blockSignals(true);
+    // AudioPlayer::stop also runs on destruction and reports zero levels.
+    // Stop the engine while the panels exist and retire the meter callbacks.
+    m_audio->blockSignals(true);
+    m_audio->stop();
     m_videoDecodeTimer.stop();
     m_previewDecoder.discardPending();
     // StartPanel is deliberately not parented to QMainWindow: restoreState()
@@ -552,7 +578,7 @@ void MainWindow::restoreWindowGeometry()
     settings.endGroup();
 
     const bool restored =
-        !geometry.isEmpty() && restoreGeometry(geometry) && restoreState(dockState, kLayoutStateVersion);
+        !geometry.isEmpty() && restoreGeometry(geometry) && restoreDockLayout(dockState);
     if (restored) {
         if (windowStateFlags & Qt::WindowMaximized) {
             setWindowState(windowState() | Qt::WindowMaximized);
@@ -568,6 +594,22 @@ void MainWindow::restoreWindowGeometry()
     resize(1400, qMin(900, available.height() - 32));
     move(available.center() - rect().center());
     setWindowState(windowState() | Qt::WindowMaximized);
+    // Qt distributes spare space to the final dock on first show. Size the
+    // groups once the maximized geometry is known, only for a fresh layout.
+    QTimer::singleShot(0, this, [this] {
+        if (!m_currentFilePath.isEmpty()) return;
+        resizeDocks({m_mediaPanel, m_viewerDock, m_effectsPanel},
+                    {width() * 22 / 100, width() * 59 / 100, width() * 19 / 100}, Qt::Horizontal);
+        resizeDocks({m_viewerDock, m_timeline}, {height() * 55 / 100, height() * 40 / 100}, Qt::Vertical);
+    });
+}
+
+bool MainWindow::restoreDockLayout(const QByteArray& state)
+{
+    const bool restored = restoreState(state, kLayoutStateVersion);
+    // Qt 6.9 can drop the central layout item when restoring a dock state.
+    if (!centralWidget()) setCentralWidget(m_ui->centralwidget);
+    return restored;
 }
 
 void MainWindow::saveWindowGeometry()
@@ -699,7 +741,7 @@ void MainWindow::applyWorkspace(const QString& name)
     settings.endGroup();
     settings.endGroup();
     if (!state.isEmpty()) {
-        restoreState(state, kLayoutStateVersion);
+        restoreDockLayout(state);
     }
     giveBottomDockTheCorners(this);
     loadWorkspaces();
@@ -722,8 +764,8 @@ void MainWindow::buildUi()
     addDockWidget(Qt::LeftDockWidgetArea, m_mediaPanel);
 
     // Native dock tabs share one bottom row and retain Qt's drag/split targets.
-    // No central widget: the middle dock group occupies the space between the
-    // left and right columns, above the timeline.
+    // The middle dock group fills the space between the left and right columns,
+    // above the timeline.
     m_viewerDock = new QDockWidget(tr("Viewer"), this);
     m_viewerDock->setObjectName(QStringLiteral("ViewerDock"));
     auto* viewerPage = new ViewerPanel(m_viewerDock);
@@ -895,7 +937,10 @@ void MainWindow::buildUi()
         // A shot that stops being 3D drops the multi-view layout, as the
         // reference's viewer does (FUN_1408e6df0, SetLayout(0)).
         const bool is3D = m_composition && compositionIs3D(*m_composition);
-        if (m_lastShotIs3D && !is3D && m_viewer) m_viewer->setLayout(ViewerWidget::ViewerLayout::Single);
+        if (m_lastShotIs3D && !is3D && m_viewer) {
+            m_viewer->setLayout(ViewerWidget::ViewerLayout::Single);
+            m_viewer->setViewType(0, int(render::ViewType::ActiveCamera));
+        }
         m_lastShotIs3D = is3D;
     });
     connect(m_historyPanel, &HistoryPanel::undoRequested, m_undoStack, &QUndoStack::undo);
@@ -1619,6 +1664,23 @@ void MainWindow::addTransportShortcuts()
     // with the same keys, and two actions sharing a shortcut on one widget make
     // it ambiguous - Qt then fires neither, so zooming by keyboard did nothing.
 
+    const auto command = [this](const char* name, const char* keys, auto run) {
+        auto* action = new QAction(this);
+        action->setObjectName(QString::fromLatin1(name));
+        action->setShortcut(QKeySequence::fromString(QString::fromLatin1(keys), QKeySequence::PortableText));
+        connect(action, &QAction::triggered, this, run);
+        addAction(action);
+    };
+    command("newCompositeShot", "Ctrl+Shift+N", &MainWindow::newCompositeShot);
+    command("newPlane", "Ctrl+Shift+A", [this] { onAddNewLayer(composition::LayerKind::Plane); });
+    command("convertCompositeShot", "Ctrl+M", &MainWindow::makeCompositeShotFromSelection);
+    command("closeAllCompositeShots", "Ctrl+Shift+W", [this] {
+        if (!m_rootComposition) return;
+        m_openCompositions = {m_rootComposition};
+        activateComposition(m_rootComposition);
+        m_timeline->showStartPage();
+    });
+
     // New layer commands, with the reference's own defaults (Ctrl+Alt+N opens
     // the menu; each kind has its own key).
     struct LayerShortcut
@@ -1676,17 +1738,17 @@ void MainWindow::addTransportShortcuts()
     auto* jKey = new QAction(this);
     jKey->setObjectName(QStringLiteral("transportShuttleBackward"));
     jKey->setShortcut(QKeySequence(Qt::Key_J)); // id 32
-    connect(jKey, &QAction::triggered, this, [this] { shuttle(-2.0); });
+    connect(jKey, &QAction::triggered, this, [this] { shuttle(-1); });
     addAction(jKey);
     auto* kKey = new QAction(this);
     kKey->setObjectName(QStringLiteral("transportShuttleStop"));
     kKey->setShortcut(QKeySequence(Qt::Key_K)); // id 34
-    connect(kKey, &QAction::triggered, this, [this] { shuttle(0.0); });
+    connect(kKey, &QAction::triggered, this, [this] { shuttle(0); });
     addAction(kKey);
     auto* lKey = new QAction(this);
     lKey->setObjectName(QStringLiteral("transportShuttleForward"));
     lKey->setShortcut(QKeySequence(Qt::Key_L)); // id 33
-    connect(lKey, &QAction::triggered, this, [this] { shuttle(2.0); });
+    connect(lKey, &QAction::triggered, this, [this] { shuttle(1); });
     addAction(lKey);
 
     OptionsDialog::applyShortcuts(this);
@@ -1903,12 +1965,19 @@ void MainWindow::wireSignals()
     });
     m_timeline->setUndoStack(m_undoStack);
     m_controlsPanel->setUndoStack(m_undoStack);
+    connect(m_timeline, &TimelineWidget::workAreaChanged, this, [this](double first, double end) {
+        m_inPoint = first;
+        m_outPoint = end;
+        if (m_composition) {
+            const double fps = qMax(1., m_composition->framesPerSecond());
+            m_composition->setWorkArea(qRound64(qMax(0., first) * fps),
+                                       end < 0 ? -1 : qRound64(end * fps));
+        }
+    });
     connect(m_timeline, &TimelineWidget::preRenderRequested, this, [this] {
         if (!m_renderManager || !m_composition) return;
         if (m_renderManager->isCaching()) { m_renderManager->cancelPlaybackCache(); return; }
-        const double scale = m_viewer->renderScale(true);
-        const QSize size(qMax(1, qRound(m_composition->width() * scale)), qMax(1, qRound(m_composition->height() * scale)));
-        m_renderManager->startPlaybackCache(m_playbackTime, size, m_viewer->renderEffects(true));
+        m_renderManager->startPlaybackCache(m_playbackTime, previewSize(true), m_viewer->renderEffects(true));
     });
     connect(m_timeline, &TimelineWidget::compositionPropertiesChanged, this, [this] {
         if (!m_composition) return;
@@ -1970,6 +2039,7 @@ void MainWindow::wireSignals()
     connect(m_timeline, &TimelineWidget::clipSelected, this, [this](int layerIndex, int clipIndex) {
         m_selectedLayer = layerIndex;
         m_selectedClip = clipIndex;
+        updateViewerMask();
         const int inspectorClip = clipIndex < 0 && m_composition && layerIndex >= 0
             && layerIndex < m_composition->layers().size() && m_composition->layers()[layerIndex].clips.size() == 1 ? 0 : clipIndex;
         m_controlsPanel->setSelection(layerIndex, inspectorClip);
@@ -1999,6 +2069,9 @@ void MainWindow::wireSignals()
     connect(m_timeline, &TimelineWidget::shotPreRenderRequested,
             this, &MainWindow::handlePreRenderRequest);
     connect(m_timeline, &TimelineWidget::mediaDropped, this, &MainWindow::addDroppedMediaLayer);
+    connect(m_timeline, &TimelineWidget::filesDropped, this, [this](const QStringList& paths, int row, double seconds) {
+        importFilesAt(paths, qMax(0, row), seconds);
+    });
     connect(m_timeline, &TimelineWidget::compositeShotDropped, this, &MainWindow::addDroppedShotLayer);
     connect(m_timeline, &TimelineWidget::compositionTabActivated, this, [this](int index) {
         if (index >= 0 && index < m_openCompositions.size())
@@ -2117,10 +2190,10 @@ void MainWindow::wireSignals()
         },
         [this] {
             if (!m_composition) return;
-            // One step for the whole drag, named as the timeline names a
-            // Position edit.
-            const QString title = QCoreApplication::translate("openvegas::ui::TimelineWidget", "Set %1")
-                                      .arg(QCoreApplication::translate("Transform", "Position"));
+            const QString property = m_modelNodeOverlay->rotatesModel()
+                ? QCoreApplication::translate("Transform", "Rotation")
+                : QCoreApplication::translate("Transform", "Position");
+            const QString title = QCoreApplication::translate("openvegas::ui::TimelineWidget", "Set %1").arg(property);
             m_undoStack->push(new LayerStackCommand(
                 m_composition, m_modelNodeDragBefore, m_composition->layers(), title, [this] {
                     m_projectModified = true;
@@ -2132,7 +2205,6 @@ void MainWindow::wireSignals()
             m_modelNodeDragBefore.clear();
             m_timeline->refreshKeyFrames();
         });
-    m_viewer->addOverlay(m_modelNodeOverlay.get());
     m_instanceHost = std::make_unique<NativeInstanceHost>(
         [this] { return m_composition; }, [this] { return m_mediaManager; });
     connect(m_instanceHost.get(), &NativeInstanceHost::effectChanged, this, [this] {
@@ -2260,6 +2332,8 @@ void MainWindow::wireSignals()
             m_controlsPanel->refresh();
         });
     m_viewer->addOverlay(m_sceneObjectOverlay.get());
+    // Give the model handles the first chance at overlapping pointer hits.
+    m_viewer->addOverlay(m_modelNodeOverlay.get());
     plugin::setNativeCustomUiRedrawHandler([viewer = QPointer<ViewerWidget>(m_viewer)] {
         if (viewer) viewer->update();
     });
@@ -2282,6 +2356,10 @@ void MainWindow::wireSignals()
         }
         m_timeline->addMaskToLayer(m_selectedLayer, shape, bounds);
         requestRenderFrame();
+    });
+    connect(m_viewer, &ViewerWidget::maskPointTypeRequested, this,
+            [this](const QString& id, const QVector<int>& points, bool curved) {
+        m_timeline->setMaskPointType(m_selectedLayer, id, points, curved);
     });
     connect(m_viewer, &ViewerWidget::freehandMaskCreationRequested, this,
             [this](const QVector<QPointF>& points) {
@@ -2309,7 +2387,7 @@ void MainWindow::wireSignals()
     });
     // A new preview resolution or quality profile only shows once a frame has
     // been rendered under it.
-    connect(m_viewer, &ViewerWidget::renderQualityChanged, this, &MainWindow::requestRenderFrame);
+    connect(m_viewer, &ViewerWidget::renderQualityChanged, this, [this] { requestRenderFrame(); });
     // A view's camera menu: another view starts where the reference places
     // its camera, and Reset Current View puts it back there.
     connect(m_viewer, &ViewerWidget::viewTypeChanged, this, [this](int view, int type) {
@@ -2430,7 +2508,7 @@ void MainWindow::wireSignals()
         m_projectModified = true;
         updateWindowTitle();
         // Rebuild audio with the new stream/interpretation settings as well.
-        if (m_playing && m_audio) {
+        if (m_playing && m_audio && m_playbackRate == 1) {
             prepareAudioSource();
             m_audio->play(m_playbackTime);
         }
@@ -2520,13 +2598,17 @@ void MainWindow::bindModel(std::shared_ptr<composition::Composition> composition
     m_renderManager = renderManager;
     applyTimelineCacheOptions(true);
     if (m_renderManager) {
+        connect(m_renderManager, &render::RenderManager::timelineCacheChanged,
+                this, &MainWindow::scheduleCacheLineUpdate, Qt::UniqueConnection);
         connect(m_renderManager, &render::RenderManager::playbackCacheProgress, this, [this](int n, int total) {
+            if (m_idleCaching) return;
             statusBar()->showMessage(tr("Playback cache: %1 / %2 frames (256 MiB budget)").arg(n).arg(total));
         });
         connect(m_renderManager, &render::RenderManager::playbackCacheFinished, this, [this] {
+            if (m_idleCaching) { m_idleCaching = false; return; }
             statusBar()->showMessage(tr("Playback cache ready: %1 frames").arg(m_renderManager->cachedFrameCount()), 5000);
         });
-        connect(m_renderManager, &render::RenderManager::playbackCacheFailed, this, [this](const QString& reason) { statusBar()->showMessage(reason, 8000); });
+        connect(m_renderManager, &render::RenderManager::playbackCacheFailed, this, [this](const QString& reason) { m_idleCaching = false; statusBar()->showMessage(reason, 8000); });
     }
     m_timeline->setComposition(m_composition);
     m_timeline->setMediaManager(m_mediaManager);
@@ -2614,13 +2696,15 @@ void MainWindow::bindModel(std::shared_ptr<composition::Composition> composition
 
     if (m_renderManager && m_composition) {
         connect(m_renderManager, &render::RenderManager::frameReady, this,
-                [this](int, QByteArray rgba, QSize size) {
+                [this](int index, QByteArray rgba, QSize size) {
+                    if (!m_playing && index != m_renderedFrameIndex - 1) return;
                     const QImage frame = render::imageFromFrame(std::move(rgba), size);
                     if (frame.isNull()) return;
                     m_viewer->setFrame(frame);
                     // Hosting the Viewer, the 360 tab shows the frame through it.
                     if (m_viewer360->isVisible() && !m_viewer360->hostsViewer())
                         m_viewer360->setFrame(frame);
+                    handlePausedMediaState(m_renderManager->lastFrameComplete());
                 });
     }
 }
@@ -2700,8 +2784,7 @@ void MainWindow::onEffectActivated(const plugin::EffectSpec& spec)
     m_controlsPanel->setSelection(m_selectedLayer, m_selectedClip);
     m_controlsPanel->raise();
     if (m_timeline) {
-        // Rebuild the lane tree so the new effect row appears, without the
-        // playhead reset that refreshAfterModelChange() does.
+        // Rebuild the lane tree so the new effect row appears.
         m_timeline->setComposition(m_composition);
         m_timeline->update();
     }
@@ -2709,11 +2792,63 @@ void MainWindow::onEffectActivated(const plugin::EffectSpec& spec)
     statusBar()->showMessage(tr("Applied %1").arg(effect.name));
 }
 
-void MainWindow::requestRenderFrame()
+void MainWindow::scheduleCacheLineUpdate()
 {
-    if (!m_renderManager || !m_composition) {
-        return;
+    if (!m_cacheLineTimer.isActive()) m_cacheLineTimer.start();
+}
+
+QSize MainWindow::previewSize(bool playing) const
+{
+    const double scale = m_viewer->renderScale(playing);
+    return QSize(qMax(1, qRound(m_composition->width() * scale)),
+                 qMax(1, qRound(m_composition->height() * scale)));
+}
+
+void MainWindow::updatePlayheadDisplay(double seconds)
+{
+    m_timeline->setPlayheadPosition(seconds);
+    m_controlsPanel->setCurrentTime(seconds);
+    m_viewer->setTimecode(seconds);
+    m_layerPanel->setCurrentTime(seconds);
+    if (m_transportBar) m_transportBar->setTimecode(seconds);
+}
+
+void MainWindow::handlePausedMediaState(bool complete)
+{
+    if (m_playing || complete) return;
+    m_waitingForPreviewMedia = true;
+    // A decoder can complete while the renderer is still drawing the miss.
+    if (m_previewVideoRevision != m_videoFrameRevision) requestRenderFrame(false);
+}
+
+void MainWindow::updateViewerMask()
+{
+    const composition::LayerMask* current = nullptr;
+    if (m_composition && m_selectedLayer >= 0 && m_selectedLayer < m_composition->layers().size()) {
+        const auto& layer = m_composition->layers().at(m_selectedLayer);
+        const auto selected = m_timeline->selectedMaskId();
+        for (const auto& mask : layer.masks) {
+            if (!layer.locked && mask.shape == composition::MaskShape::Freehand
+                && (selected.isEmpty() || selected == mask.id.value())) current = &mask;
+        }
     }
+    if (current) m_viewer->setMaskNodes(current->id.value(), current->points);
+    else m_viewer->setMaskNodes({}, {});
+}
+
+void MainWindow::requestRenderFrame(bool interruptCache)
+{
+    if (!m_composition) return;
+    const bool playing = m_playbackTimer.isActive();
+    const double renderTime = render::previewFrameAt(*m_composition, m_playbackTime)
+                            / qMax(1.0, m_composition->framesPerSecond());
+    if (!playing) m_playbackTime = renderTime;
+    updatePlayheadDisplay(renderTime);
+    updateViewerMask();
+    if (!m_renderManager) return;
+    if (!playing && interruptCache) m_renderManager->cancelPlaybackCache();
+    m_previewVideoRevision = m_videoFrameRevision;
+    m_waitingForPreviewMedia = false;
     // Tracked layers whose effects moved or whose data an undo put back get
     // their matrices again before the frame is drawn.
     if (m_instanceHost) {
@@ -2722,8 +2857,7 @@ void MainWindow::requestRenderFrame()
     }
     updateProxyPreview();
     m_renderManager->setPreRenderDirectory(preRenderRoot());
-    m_viewer->setTimecode(m_playbackTime);
-    m_layerPanel->setCurrentTime(m_playbackTime);
+    m_viewer->setSceneToolsVisible(compositionIs3D(*m_composition));
     double cameraFov = render::sceneCameraOf(m_composition.get(), m_composition->displaySize(),
                                              compositionFrameAt(*m_composition, m_playbackTime))
                            .fieldOfViewDegrees;
@@ -2733,14 +2867,12 @@ void MainWindow::requestRenderFrame()
     // button (reference toolButtonPlaybackQuality), which keeps a separate
     // setting for playing and for paused - the point of the pair being that a
     // project can preview at 1/2 while it runs and at Full once it stops.
-    const bool playing = m_playbackTimer.isActive();
-    const double scale = m_viewer->renderScale(playing);
-    const QSize renderSize(qMax(1, int(m_composition->width() * scale + 0.5)),
-                           qMax(1, int(m_composition->height() * scale + 0.5)));
+    const QSize renderSize = previewSize(playing);
     const bool withEffects = m_viewer->renderEffects(playing);
-    m_renderManager->requestFrame(m_renderedFrameIndex++, m_playbackTime, renderSize, withEffects, false,
+    m_renderManager->requestFrame(m_renderedFrameIndex++, renderTime, renderSize, withEffects, false,
         playing ? render::FramePurpose::Playback : render::FramePurpose::PausedPreview);
     requestViewFrames(renderSize, withEffects);
+    scheduleCacheLineUpdate();
     if (m_autoRenderCache && !playing) {
         m_autoRenderCacheTimer.start(); // restarted by every new paused frame
     }
@@ -2765,9 +2897,12 @@ void MainWindow::requestViewFrames(const QSize& size, bool withEffects)
         if (!m_viewRenderers[view]) {
             auto* renderer = new render::RenderManager(this);
             connect(renderer, &render::RenderManager::frameReady, this,
-                    [this, view](int, QByteArray rgba, QSize frameSize) {
+                    [this, view, renderer](int index, QByteArray rgba, QSize frameSize) {
+                        if (m_viewRenderers[view] != renderer ||
+                            (!m_playing && index != m_renderedFrameIndex)) return;
                         const QImage frame = render::imageFromFrame(std::move(rgba), frameSize);
                         if (!frame.isNull()) m_viewer->setViewFrame(view, frame);
+                        handlePausedMediaState(renderer->lastFrameComplete());
                     });
             m_viewRenderers[view] = renderer;
         }
@@ -3023,7 +3158,7 @@ void MainWindow::updateMotionPathOverlay()
 }
 
 bool MainWindow::addModelLayer(const QString& path, const model3d::ImportSettings& settings,
-                               const QVector<model3d::Material>& materials)
+                               const QVector<model3d::Material>& materials, int above, double seconds)
 {
     if (!m_composition || !m_mediaManager) {
         return false;
@@ -3044,6 +3179,11 @@ bool MainWindow::addModelLayer(const QString& path, const model3d::ImportSetting
         return false;
     }
 
+    return placeModelLayer(asset, above, seconds);
+}
+
+bool MainWindow::placeModelLayer(const media::MediaAsset& asset, int above, double seconds)
+{
     // A model layer is a scene object: it is born in 3D, because there is
     // nothing for it to be in the composition's plane.
     composition::Layer layer;
@@ -3051,6 +3191,8 @@ bool MainWindow::addModelLayer(const QString& path, const model3d::ImportSetting
     layer.kind = composition::LayerKind::Model3D;
     layer.dimension = composition::LayerDimension::ThreeD;
     layer.modelAssetId = asset.id();
+    layer.parentLayerId = m_composition->folderAtInsertion(above);
+    layer.spanStartSeconds = seconds;
     layer.visible = true;
     layer.blendMode = QStringLiteral("None");
     layer.opacity = 1.0;
@@ -3061,8 +3203,9 @@ bool MainWindow::addModelLayer(const QString& path, const model3d::ImportSetting
         m_mediaPanel->refresh();
         return false;
     }
-    m_undoStack->push(new AddLayerCommand(this, m_composition.get(), layer, text));
+    m_undoStack->push(new AddLayerCommand(this, m_composition.get(), layer, text, above));
     m_undoStack->endMacro();
+    if (above >= 0) focusDroppedLayer(above, seconds);
     m_mediaPanel->refresh();
     statusBar()->showMessage(tr("Imported %1").arg(asset.fileName()));
     return true;
@@ -3070,11 +3213,18 @@ bool MainWindow::addModelLayer(const QString& path, const model3d::ImportSetting
 
 void MainWindow::importFiles(const QStringList& files)
 {
+    importFilesAt(files, -1, 0.0);
+}
+
+void MainWindow::importFilesAt(const QStringList& files, int above, double seconds)
+{
     if (files.isEmpty() || !m_mediaManager || !m_composition) {
         return;
     }
 
-    double cursor = 0.0;
+    double cursor = seconds;
+    const bool onTimeline = above >= 0;
+    const int firstRow = above;
     int imported = 0;
     int models = 0;
     // Reference ImageSequenceHelper (FUN_140385190, ShowImageSequenceImportDialog):
@@ -3098,15 +3248,20 @@ void MainWindow::importFiles(const QStringList& files)
             }) == QMessageBox::Yes;
     }
     QSet<QString> importedSequences;
-    QStringList photoshopNotes;
-    // Photoshop documents: asked for each how it comes in, or once for all
-    // of them when the answer is to hold for the rest.
-    const int photoshopCount = int(std::count_if(files.cbegin(), files.cend(),
-                                                 [](const QString& f) { return media::isPsdFile(f); }));
-    std::optional<PhotoshopImport> photoshopForAll;
-    const auto askPhotoshopImport = [&](const QString& file) -> std::optional<PhotoshopImport> {
-        if (photoshopForAll) return photoshopForAll;
-        QMessageBox box(QMessageBox::Question, tr("Import Photoshop Document"),
+    QStringList layeredNotes;
+    const auto hasLayers = [](const QString& file) {
+        if (media::isPsdFile(file)) return true;
+        if (!media::isLayeredImageFile(file)) return false;
+        const auto document = media::openLayeredImage(file);
+        return document && !document->layers().isEmpty();
+    };
+    QSet<QString> layeredFiles;
+    for (const QString& file : files)
+        if (hasLayers(file)) layeredFiles.insert(file);
+    std::optional<LayeredImport> modeForAll;
+    const auto askLayeredImport = [&](const QString& file) -> std::optional<LayeredImport> {
+        if (modeForAll) return modeForAll;
+        QMessageBox box(QMessageBox::Question, tr("Import Layered Image"),
                         tr("How should \"%1\" be imported?").arg(QFileInfo(file).fileName()),
                         QMessageBox::NoButton, this);
         box.setInformativeText(tr("As one composite shot, its layers come in as a shot of their own, "
@@ -3117,19 +3272,21 @@ void MainWindow::importFiles(const QStringList& files)
         QPushButton* flat = box.addButton(tr("As One Image"), QMessageBox::AcceptRole);
         box.addButton(QMessageBox::Cancel);
         box.setDefaultButton(shot);
-        if (photoshopCount > 1)
-            box.setCheckBox(new QCheckBox(tr("Import the other Photoshop documents the same way"), &box));
+        if (layeredFiles.size() > 1)
+            box.setCheckBox(new QCheckBox(tr("Import the other layered images the same way"), &box));
         box.exec();
-        std::optional<PhotoshopImport> kind;
-        if (box.clickedButton() == shot) kind = PhotoshopImport::CompositeShot;
-        else if (box.clickedButton() == layers) kind = PhotoshopImport::Layers;
-        else if (box.clickedButton() == flat) kind = PhotoshopImport::FlattenedImage;
-        if (kind && box.checkBox() && box.checkBox()->isChecked()) photoshopForAll = kind;
+        std::optional<LayeredImport> kind;
+        if (box.clickedButton() == shot) kind = LayeredImport::CompositeShot;
+        else if (box.clickedButton() == layers) kind = LayeredImport::Layers;
+        else if (box.clickedButton() == flat) kind = LayeredImport::FlattenedImage;
+        if (kind && box.checkBox() && box.checkBox()->isChecked()) modeForAll = kind;
         return kind;
     };
     const double sequenceRate = m_composition->fpsDenominator() > 0
         ? double(m_composition->fpsNumerator()) / m_composition->fpsDenominator() : 30.0;
     for (const QString& file : files) {
+        // Use the same time on successive layers for a multi-file drop.
+        if (onTimeline) cursor = seconds;
         if (asSequences && sequenceOf.contains(file)) {
             const QStringList& run = sequenceOf[file];
             if (importedSequences.contains(run.first())) continue; // one clip per run
@@ -3140,6 +3297,10 @@ void MainWindow::importFiles(const QStringList& files)
             }
             ++imported;
             const media::MediaAsset asset = m_mediaManager->assetByFilePath(sequencePath);
+            if (onTimeline) {
+                addDroppedMediaLayer(sequencePath, above++, seconds);
+                continue;
+            }
             offerCompositionMatch(asset);
             m_composition->addClip(QStringLiteral("V1"), asset.id(), cursor,
                                    asset.durationSeconds());
@@ -3166,16 +3327,19 @@ void MainWindow::importFiles(const QStringList& files)
                                          .arg(QFileInfo(file).fileName()));
                 continue;
             }
-            if (addModelLayer(file, dialog.settings(), dialog.editedMaterials())) {
+            if (addModelLayer(file, dialog.settings(), dialog.editedMaterials(), above, seconds)) {
+                if (onTimeline) ++above;
                 ++models;
             }
             continue;
         }
-        if (media::isPsdFile(file)) {
-            const auto kind = askPhotoshopImport(file);
+        if (layeredFiles.contains(file)) {
+            const auto kind = askLayeredImport(file);
             if (!kind) continue;                                  // cancelled
-            if (*kind != PhotoshopImport::FlattenedImage
-                && importPhotoshopLayers(file, cursor, &photoshopNotes, *kind)) {
+            const int layerCount = m_composition->layers().size();
+            if (*kind != LayeredImport::FlattenedImage
+                && importImageLayers(file, cursor, &layeredNotes, *kind, above)) {
+                if (onTimeline) above += m_composition->layers().size() - layerCount;
                 ++imported;
                 continue;
             }
@@ -3188,6 +3352,10 @@ void MainWindow::importFiles(const QStringList& files)
         }
         ++imported;
         const media::MediaAsset asset = m_mediaManager->assetByFilePath(file);
+        if (onTimeline) {
+            addDroppedMediaLayer(file, above++, seconds);
+            continue;
+        }
         offerCompositionMatch(asset);
         double duration = asset.durationSeconds();
         if (duration <= 0.0) {
@@ -3202,27 +3370,29 @@ void MainWindow::importFiles(const QStringList& files)
     m_mediaPanel->refresh();
     m_projectModified = true;
     updateWindowTitle();
+    if (onTimeline && above > firstRow) focusDroppedLayer(firstRow, seconds);
     // Models are counted apart from footage: they land as layers rather than as
     // clips, so "3 media files" would be a lie about what just happened.
     const QString summary =
         models > 0 ? tr("Imported %1 media file(s) and %2 3D model(s)").arg(imported).arg(models)
                    : tr("Imported %1 media file(s)").arg(imported);
-    if (m_historyPanel) {
+    // A timeline drop already has entries from the layer undo commands.
+    if (m_historyPanel && !onTimeline) {
         m_historyPanel->addEntry(summary);
     }
     statusBar()->showMessage(summary);
     requestRenderFrame();
-    if (!photoshopNotes.isEmpty()) {
-        for (const QString& note : photoshopNotes) OV_LOG_INFO(QStringLiteral("Photoshop import: ") + note);
+    if (!layeredNotes.isEmpty()) {
+        for (const QString& note : layeredNotes) OV_LOG_INFO(QStringLiteral("Layered image import: ") + note);
         showPrompt(this, QStringLiteral("PsdImportNotes"), QMessageBox::Information, tr("Import"),
-                   tr("Some parts of the Photoshop document could not be carried over:\n\n%1")
-                       .arg(photoshopNotes.join(QLatin1Char('\n'))),
+                   tr("Some parts of the layered image could not be carried over:\n\n%1")
+                       .arg(layeredNotes.join(QLatin1Char('\n'))),
                    QMessageBox::Ok, QMessageBox::Ok);
     }
 }
 
-bool MainWindow::importPhotoshopLayers(const QString& file, double& cursor, QStringList* notes,
-                                       PhotoshopImport kind)
+bool MainWindow::importImageLayers(const QString& file, double& cursor, QStringList* notes,
+                                       LayeredImport kind, int above)
 {
     if (!m_rootComposition || !m_composition || !m_mediaManager) return false;
     project::PsdImportOptions options;
@@ -3240,10 +3410,11 @@ bool MainWindow::importPhotoshopLayers(const QString& file, double& cursor, QStr
     const project::EffectSpecLookup specOf = [plugins](const QString& identifier) {
         return plugins ? plugins->spec(plugin::PluginId(identifier)) : plugin::EffectSpec();
     };
-    const project::PsdImportResult result =
-        project::importPsdComposition(file, *m_mediaManager, specOf, options);
+    const project::PsdImportResult result = media::isPsdFile(file)
+        ? project::importPsdComposition(file, *m_mediaManager, specOf, options)
+        : project::importLayeredImageComposition(file, *m_mediaManager, options);
     if (!result.error.isEmpty())
-        OV_LOG_WARN(QStringLiteral("Photoshop import failed for %1: %2").arg(file, result.error));
+        OV_LOG_WARN(QStringLiteral("Layered image import failed for %1: %2").arg(file, result.error));
     if (!result.shot || result.layerCount == 0) return false;
     const std::shared_ptr<composition::Composition> shot = result.shot;
     // Names of their own among the project's shots: the documents embedded
@@ -3252,7 +3423,7 @@ bool MainWindow::importPhotoshopLayers(const QString& file, double& cursor, QStr
     QStringList names;
     for (const auto& existing : allProjectShots()) names.append(existing->name());
     QVector<std::shared_ptr<composition::Composition>> added = result.nestedShots;
-    if (kind != PhotoshopImport::Layers) added.append(shot);
+    if (kind != LayeredImport::Layers) added.append(shot);
     for (const auto& each : added) {
         const QString base = each->name();
         for (int n = 2; names.contains(each->name()); ++n) each->setName(QStringLiteral("%1 %2").arg(base).arg(n));
@@ -3262,7 +3433,8 @@ bool MainWindow::importPhotoshopLayers(const QString& file, double& cursor, QStr
     for (const QString& note : result.notes)
         notes->append(QStringLiteral("%1 - %2").arg(QFileInfo(file).fileName(), note));
 
-    if (kind == PhotoshopImport::Layers) {
+    const auto folder = m_composition->folderAtInsertion(above);
+    if (kind == LayeredImport::Layers) {
         // The document centred in the shot in front: transforms are already
         // from the centre; masks, in pixels, move by the difference of the
         // two sizes, and a Plane without masks keeps to the document's frame.
@@ -3271,6 +3443,7 @@ bool MainWindow::importPhotoshopLayers(const QString& file, double& cursor, QStr
         const QVector<composition::Layer> layers = shot->layers();
         for (int k = int(layers.size()) - 1; k >= 0; --k) {   // bottom first, each on top
             composition::Layer layer = layers.at(k);
+            if (!layer.parentLayerId.isValid()) layer.parentLayerId = folder;
             for (composition::Clip& clip : layer.clips) clip.startSeconds += cursor;
             for (composition::LayerMask& mask : layer.masks) {
                 mask.bounds.translate(offset);
@@ -3283,7 +3456,7 @@ bool MainWindow::importPhotoshopLayers(const QString& file, double& cursor, QStr
                 frame.bounds = QRectF(offset, QSizeF(shot->displaySize()));
                 layer.masks.append(frame);
             }
-            m_composition->insertLayer(0, layer);
+            m_composition->insertLayer(qMax(0, above), layer);
         }
         const double length = shot->durationSeconds();
         if (m_composition->durationSeconds() < cursor + length) m_composition->setDurationSeconds(cursor + length);
@@ -3302,7 +3475,8 @@ bool MainWindow::importPhotoshopLayers(const QString& file, double& cursor, QStr
     layer.name = shot->name();
     layer.kind = composition::LayerKind::Media;
     layer.clips.append(clip);
-    m_composition->insertLayer(0, layer);         // on top, as a new layer goes
+    layer.parentLayerId = folder;
+    m_composition->insertLayer(qMax(0, above), layer);
     if (m_composition->durationSeconds() < cursor + clip.durationSeconds)
         m_composition->setDurationSeconds(cursor + clip.durationSeconds);
     cursor += clip.durationSeconds;
@@ -3698,6 +3872,9 @@ void MainWindow::makeCompositeShotFromSelection()
     child->setPixelAspect(m_composition->pixelAspect(), m_composition->customPixelAspect());
     child->setFrameRate(m_composition->fpsNumerator(), m_composition->fpsDenominator());
 
+    selected = m_composition->expandedLayerRows(selected, true);
+    QSet<QString> movedIds;
+    for (int index : selected) movedIds.insert(m_composition->layers().at(index).id.value());
     QVector<composition::Layer> childLayers;
     double firstTime = std::numeric_limits<double>::max();
     double lastTime = 0.0;
@@ -3718,7 +3895,21 @@ void MainWindow::makeCompositeShotFromSelection()
     // The layers start that much earlier in the new shot, their keys too.
     const int firstFrame = int(std::lround(firstTime * double(child->fpsNumerator())
                                            / qMax(1, child->fpsDenominator())));
+    // A common external transform belongs on the new instance. Neither
+    // composition may keep layer references across the shot boundary.
+    core::Identifier commonParent;
+    bool firstRoot = true;
     for (composition::Layer& layer : childLayers) {
+        if (!movedIds.contains(layer.parentLayerId.value())) {
+            if (firstRoot) commonParent = layer.parentLayerId;
+            else if (commonParent != layer.parentLayerId) commonParent = {};
+            firstRoot = false;
+            layer.parentLayerId = {};
+        }
+        if (layer.adjustmentTarget.isValid() && !movedIds.contains(layer.adjustmentTarget.value())) {
+            layer.adjustmentTarget = {};
+            layer.visible = false;
+        }
         for (composition::Clip& clip : layer.clips) clip.startSeconds -= firstTime;
         if (composition::layerHasSpan(layer)) {
             layer.spanStartSeconds = qMax(0.0, layer.spanStartSeconds - firstTime);
@@ -3736,6 +3927,9 @@ void MainWindow::makeCompositeShotFromSelection()
     for (int i = selected.size() - 1; i >= 0; --i) parentLayers.removeAt(selected.at(i));
     composition::Layer nestedLayer;
     nestedLayer.name = child->name();
+    nestedLayer.parentLayerId = commonParent;
+    for (auto& remaining : parentLayers)
+        if (movedIds.contains(remaining.parentLayerId.value())) remaining.parentLayerId = {};
     nestedLayer.kind = composition::LayerKind::Media;
     composition::Clip nestedClip;
     nestedClip.mediaId = core::Identifier(QStringLiteral("composition:") + child->id().value());
@@ -4043,6 +4237,10 @@ void MainWindow::onOptions()
         connect(m_optionsDialog, &OptionsDialog::preRendersAboutToBeDeleted, this, [this] {
             if (m_preRenders) m_preRenders->cancelAll();
         });
+        connect(m_optionsDialog, &OptionsDialog::timelineCacheCleared, this, [this](const QString& path) {
+            if (m_renderManager && QDir(path) == QDir(m_renderManager->diskCache().directory()))
+                m_renderManager->forgetDiskTimelineFrames();
+        });
         // Other plugin folders: looked through again, the menus rebuilt.
         connect(m_optionsDialog, &OptionsDialog::pluginFoldersChanged, this, [this] {
             if (m_pluginRescan) m_pluginRescan();
@@ -4217,12 +4415,17 @@ void MainWindow::applyTimelineCacheOptions(bool prune)
         }
     }
     // Automatic render cache: once the timeline has been idle for the delay,
-    // cache from the playhead onwards.
-    m_autoRenderCache = settings.value(QStringLiteral("Options/UseAutomaticRenderCache"), false).toBool();
+    // fill the missing frames from the beginning of the shot.
+    m_autoRenderCache = settings.value(QStringLiteral("Options/UseAutomaticRenderCache"), true).toBool();
     m_autoRenderCacheTimer.setSingleShot(true);
     m_autoRenderCacheTimer.setInterval(
         qMax(0, settings.value(QStringLiteral("Options/RenderCacheDelay"), 2).toInt()) * 1000);
-    if (!m_autoRenderCache) m_autoRenderCacheTimer.stop();
+    if (!m_autoRenderCache) {
+        m_autoRenderCacheTimer.stop();
+        if (m_idleCaching && m_renderManager) m_renderManager->cancelPlaybackCache();
+    } else if (!m_playing && m_composition) {
+        m_autoRenderCacheTimer.start();
+    }
 }
 
 void MainWindow::offerCompositionMatch(const media::MediaAsset& asset)
@@ -4494,8 +4697,6 @@ void MainWindow::refreshAfterModelChange()
     refreshMediaAndInspector();
     updateTextPanelSelection();
     updateWindowTitle();
-    m_playbackTime = 0.0;
-    m_timeline->setPlayheadPosition(0.0);
     // VegfxSerializer has already restored the composition's frame rate and
     // duration at this point.  Keep the viewer transport in sync as well:
     // otherwise it retains the ten-second range of the blank startup project.
@@ -4510,9 +4711,6 @@ void MainWindow::refreshAfterModelChange()
                                      m_composition->fpsDenominator());
         m_transportBar->setDuration(m_composition->durationSeconds());
         m_transportBar->setTimecode(m_playbackTime);
-    }
-    if (m_controlsPanel) {
-        m_controlsPanel->setCurrentTime(0.0);
     }
     requestRenderFrame();
 }
@@ -4716,10 +4914,10 @@ QVector<std::shared_ptr<composition::Composition>> MainWindow::allProjectShots()
 }
 
 namespace {
-// The Photoshop document a shot was imported from: the one every picture of
+// The layered image a shot was imported from: the one every picture of
 // its layers comes from - for a shot whose layer nests an embedded
 // document's shot, that document's parent. Empty for any other shot.
-QString photoshopDocumentOf(const composition::Composition& shot, const media::MediaManager& media, int depth = 0)
+QString layeredDocumentOf(const composition::Composition& shot, const media::MediaManager& media, int depth = 0)
 {
     if (depth > 8) return {};
     QString document;
@@ -4727,16 +4925,21 @@ QString photoshopDocumentOf(const composition::Composition& shot, const media::M
         for (const composition::Clip& clip : layer.clips) {
             QString part;
             if (clip.nestedComposition) {
-                const QString inner = photoshopDocumentOf(*clip.nestedComposition, media, depth + 1);
+                const QString inner = layeredDocumentOf(*clip.nestedComposition, media, depth + 1);
                 const qsizetype at = inner.lastIndexOf(QLatin1String(media::kPsdSourceMarker));
                 if (at < 0) return {};
                 part = inner.left(at);
             } else if (clip.mediaId.isValid()) {
                 const QString path = media.assetById(clip.mediaId).filePath();
-                if (!media::isPsdMarkerPath(path)) return {};
-                part = path.contains(QLatin1String(media::kPsdLayerMarker))
-                    ? media::psdDocumentOfPath(path)
-                    : path.left(path.lastIndexOf(QLatin1String(media::kPsdSourceMarker)));
+                if (media::isImageLayerPath(path)) {
+                    part = media::imageLayerSource(path);
+                } else if (media::isPsdMarkerPath(path)) {
+                    part = path.contains(QLatin1String(media::kPsdLayerMarker))
+                        ? media::psdDocumentOfPath(path)
+                        : path.left(path.lastIndexOf(QLatin1String(media::kPsdSourceMarker)));
+                } else {
+                    return {};
+                }
             } else {
                 continue;                               // a Grade layer
             }
@@ -4761,9 +4964,9 @@ void MainWindow::refreshCompositeShotList()
         entry.durationSeconds = shot->durationSeconds();
         entry.primary = shot->isPrimary();
         entry.open = m_openCompositions.contains(shot);
-        // A shot of a Photoshop document shows the document's picture.
+        // A shot from a layered image shows the document's picture.
         if (m_mediaManager && shot != m_rootComposition)
-            entry.previewPath = photoshopDocumentOf(*shot, *m_mediaManager);
+            entry.previewPath = layeredDocumentOf(*shot, *m_mediaManager);
         entries.append(entry);
     }
     m_mediaPanel->setCompositeShots(entries);
@@ -5059,6 +5262,19 @@ void MainWindow::saveCompositeShotToFile(const QString& shotId)
     statusBar()->showMessage(tr("Saved %1 to %2").arg(shot->name(), QDir::toNativeSeparators(path)));
 }
 
+void MainWindow::focusDroppedLayer(int row, double seconds)
+{
+    // Structural undo commands rebuild the timeline at time zero. Return
+    // to the actual drop frame, where the inserted clip is visible.
+    m_playbackTime = qBound(0.0, seconds, m_composition->durationSeconds());
+    m_timeline->showTimelinePage();
+    m_timeline->setPlayheadPosition(m_playbackTime);
+    m_timeline->selectLayer(row);
+    m_controlsPanel->setCurrentTime(m_playbackTime);
+    if (m_transportBar) m_transportBar->setTimecode(m_playbackTime);
+    requestRenderFrame();
+}
+
 void MainWindow::addDroppedMediaLayer(const QString& filePath, int above, double seconds)
 {
     if (!m_composition || !m_mediaManager || filePath.isEmpty()) return;
@@ -5069,7 +5285,7 @@ void MainWindow::addDroppedMediaLayer(const QString& filePath, int above, double
     }
     const media::MediaAsset asset = m_mediaManager->assetByFilePath(filePath);
     if (asset.kind() == media::MediaKind::Model3D) {
-        statusBar()->showMessage(tr("Use Import to place a 3D model"));
+        placeModelLayer(asset, qMax(0, above), seconds);
         return;
     }
     if (asset.kind() == media::MediaKind::Model3DAnimation) {
@@ -5105,7 +5321,9 @@ void MainWindow::addDroppedMediaLayer(const QString& filePath, int above, double
     layer.kind = composition::LayerKind::Media;
     layer.clips.append(clip);
     const QString text = tr("Add layer '%1'").arg(layer.name);
+    layer.parentLayerId = m_composition->folderAtInsertion(above);
     m_undoStack->push(new AddLayerCommand(this, m_composition.get(), layer, text, qMax(0, above)));
+    focusDroppedLayer(qMax(0, above), seconds);
     statusBar()->showMessage(tr("Added layer '%1'").arg(layer.name));
 }
 
@@ -5137,7 +5355,9 @@ void MainWindow::addDroppedShotLayer(const QString& shotId, int above, double se
     layer.kind = composition::LayerKind::Media;
     layer.clips.append(clip);
     const QString text = tr("Add layer '%1'").arg(layer.name);
+    layer.parentLayerId = m_composition->folderAtInsertion(above);
     m_undoStack->push(new AddLayerCommand(this, m_composition.get(), layer, text, qMax(0, above)));
+    focusDroppedLayer(qMax(0, above), seconds);
     statusBar()->showMessage(tr("Added layer '%1'").arg(layer.name));
 }
 
@@ -5204,6 +5424,8 @@ void MainWindow::onNewProject()
     if (m_rootComposition != m_composition) activateComposition(m_rootComposition);
     m_undoStack->clear();
     m_rootComposition->clear();
+    m_timeline->setWorkArea(-1, -1);
+    m_playbackTime = 0.0;
     m_rootComposition->setName(QCoreApplication::translate("Composition", "Untitled"));
     app::applyNewProjectDefaults(*m_rootComposition);
     m_openCompositions = {m_rootComposition};
@@ -5292,27 +5514,22 @@ bool MainWindow::openProjectFile(const QString& path)
     m_undoStack->clear();
     if (m_renderManager) m_renderManager->setComposition(m_composition);
     resetCompositionTabs();
+    const double fps = qMax(1.0, m_composition->framesPerSecond());
+    m_timeline->setWorkArea(m_composition->workIn() > 0 ? m_composition->workIn() / fps : -1,
+                            m_composition->workOut() > 0 ? m_composition->workOut() / fps : -1);
+    // Restore the root CTI before switching tabs saves it back to the shot.
+    m_playbackTime = m_composition->currentFrame() / qMax(1.0, m_composition->framesPerSecond());
     refreshAfterModelChange();
     if (m_timeline) m_timeline->showTimelinePage();
     // The shot that was in front when the project was saved.
     if (const auto active = projectShot(m_rootComposition->activeShotId());
         active && active != m_composition && m_openCompositions.contains(active))
         activateComposition(active);
-    // Back where the shot's playhead was when it was saved (<CTI>).
-    {
-        const double fps = double(m_composition->fpsNumerator()) / qMax(1, m_composition->fpsDenominator());
-        const double seconds = qBound(0.0, m_composition->currentFrame() / qMax(1.0, fps),
-                                      m_composition->durationSeconds());
-        m_playbackTime = seconds;
-        m_timeline->setPlayheadPosition(seconds);
-        if (m_controlsPanel) m_controlsPanel->setCurrentTime(seconds);
-        m_viewer->setTimecode(seconds);
-        requestRenderFrame();
-    }
+    m_timeline->collapseLayerRows();
     noteRecentProject(path);
     statusBar()->showMessage(tr("Opened %1").arg(QDir::toNativeSeparators(path)));
     if (!screenLayout.isEmpty()) {
-        restoreState(screenLayout, kLayoutStateVersion);
+        restoreDockLayout(screenLayout);
         giveBottomDockTheCorners(this);
         installDockTabMenus(this);
         applyInterfacePreferences();
@@ -5978,7 +6195,7 @@ void MainWindow::createEffectPreset()
 
 void MainWindow::restartPlaybackAudio()
 {
-    if (!m_playing || !m_audio) return;
+    if (!m_playing || !m_audio || m_playbackRate != 1) return;
     const double clipStart = prepareAudioSource();
     if (clipStart >= 0.0) m_audio->play(m_playbackTime - clipStart);
 }
@@ -5986,14 +6203,21 @@ void MainWindow::restartPlaybackAudio()
 void MainWindow::beginPlayback()
 {
     m_audioScrubTimer.stop();
+    m_autoRenderCacheTimer.stop();
+    if (m_renderManager) m_renderManager->cancelPlaybackCache();
     m_playing = true;
     updatePlayIcon();
-    m_playbackTimer.start();
     // Start the audio at the same point on the timeline the playhead is at.
-    const double clipStart = prepareAudioSource();
+    // The audio backend only supports forward playback at normal speed.
+    const double clipStart = m_playbackRate == 1 ? prepareAudioSource() : -1.0;
     if (m_audio && clipStart >= 0.0) {
         m_audio->play(m_playbackTime - clipStart);
     }
+    m_lastAudioPosition = -1.0;
+    m_audioDrift = 0.0;
+    m_playbackClock.start();
+    // Sample twice per frame. Only a new frame number triggers rendering.
+    m_playbackTimer.start(qBound(1, int(500 * frameSeconds() / qMax(1, qAbs(m_playbackRate))), 40));
     if (m_transportBar) {
         m_transportBar->setPlaying(true);
     }
@@ -6002,12 +6226,17 @@ void MainWindow::beginPlayback()
 
 void MainWindow::stopPlayback()
 {
-    if (m_playing) {
-        if (m_renderManager) m_renderManager->cancelPreview();
-        for (auto* renderer : m_viewRenderers)
-            if (renderer) renderer->cancelPreview();
+    m_autoRenderCacheTimer.stop();
+    m_waitingForPreviewMedia = false;
+    if (m_renderManager) {
+        m_renderManager->cancelPreview();
+        m_renderManager->cancelPlaybackCache();
     }
+    for (auto* renderer : m_viewRenderers)
+        if (renderer) renderer->cancelPreview();
     m_playing = false;
+    m_shuttling = false;
+    m_playbackRate = 1;
     updatePlayIcon();
     m_playbackTimer.stop();
     if (m_audio) {
@@ -6022,12 +6251,7 @@ void MainWindow::stopPlayback()
 void MainWindow::onPlayPause()
 {
     if (m_playing) {
-        m_playbackTimer.stop();
-        m_playing = false;
-        updatePlayIcon();
-        if (m_audio) {
-            m_audio->pause();
-        }
+        stopPlayback();
         requestRenderFrame();
         statusBar()->showMessage(tr("Paused"));
     } else {
@@ -6053,8 +6277,25 @@ void MainWindow::onTransportTick()
         return;
     }
 
-    if (m_audio && m_audio->isPlaying()) m_playbackTime = m_audio->position();
-    else m_playbackTime += static_cast<double>(m_playbackTimer.interval()) / 1000.0;
+    const int previous = render::previewFrameAt(*m_composition, m_playbackTime);
+    const double elapsed = m_playbackClock.nsecsElapsed() * 1e-9;
+    m_playbackClock.restart();
+    m_playbackTime += elapsed * m_playbackRate;
+    // VLC's reported time advances in coarse steps. Interpolate between
+    // samples and correct drift only when a new audio timestamp arrives.
+    if (m_playbackRate == 1 && m_audio && m_audio->isPlaying()) {
+        const double audio = m_audio->position();
+        if (audio != m_lastAudioPosition) {
+            m_audioDrift = audio - m_playbackTime;
+            m_lastAudioPosition = audio;
+        }
+        // Ease out start-up latency without replaying frames or stalling the CTI.
+        if (qAbs(m_audioDrift) > frameSeconds()) {
+            const double correction = qBound(-elapsed * 0.08, m_audioDrift, elapsed * 0.08);
+            m_playbackTime += correction;
+            m_audioDrift -= correction;
+        }
+    }
 
     const bool looping = m_loopPlayback && m_loopPlayback->isChecked();
     double endTime = m_composition->durationSeconds();
@@ -6065,42 +6306,42 @@ void MainWindow::onTransportTick()
     if (looping && m_outPoint >= 0.0) {
         endTime = m_outPoint;
     }
-    if (m_playbackTime >= endTime) {
+    if (m_playbackRate < 0 && m_playbackTime < startTime) {
+        if (!looping) {
+            m_playbackTime = startTime;
+            stopPlayback();
+            requestRenderFrame();
+            return;
+        }
+        m_playbackTime = qMax(startTime, endTime - frameSeconds());
+    } else if (m_playbackTime >= endTime) {
         if (!looping) {
             // Without the toggle the transport has to stop at the end. It used
             // to wrap regardless, so playback ran forever and the loop flag
             // only decided whether in/out bounded the range.
-            m_playbackTime = endTime;
+            m_playbackTime = qMax(startTime, endTime - frameSeconds());
             stopPlayback();
-            m_timeline->setPlayheadPosition(m_playbackTime);
-            if (m_transportBar) {
-                m_transportBar->setTimecode(m_playbackTime);
-            }
             requestRenderFrame();
             return;
         }
         m_playbackTime = startTime;
+        m_lastAudioPosition = -1.0;
+        m_audioDrift = 0.0;
         if (m_audio) m_audio->seek(startTime);
     }
     if (m_playbackTime < startTime) {
         m_playbackTime = startTime;
     }
-    m_timeline->setPlayheadPosition(m_playbackTime);
-    if (m_controlsPanel) {
-        m_controlsPanel->setCurrentTime(m_playbackTime);
-    }
-    if (m_viewer) {
-        m_viewer->setTimecode(m_playbackTime);
-    }
-    if (m_transportBar) {
-        m_transportBar->setTimecode(m_playbackTime);
-    }
+    if (previous == render::previewFrameAt(*m_composition, m_playbackTime)) return;
     // Reference "Update the viewer during playback" (checkBoxEnablePlaybackUpdate).
     // With it off the transport still runs and the readouts still move; only the
     // picture is left alone, which is what makes playback smooth on a project
     // the renderer cannot keep up with.
     if (app::Settings::enablePlaybackUpdate()) {
         requestRenderFrame();
+    } else {
+        updatePlayheadDisplay(render::previewFrameAt(*m_composition, m_playbackTime)
+                              / qMax(1.0, m_composition->framesPerSecond()));
     }
 }
 
@@ -6241,7 +6482,9 @@ void MainWindow::serviceVideoDecodeRequests()
             if (!m_mediaManager || m_mediaManager->assetById(id).filePath() != original) return;
             // Remember failed reads too so an unreadable file isn't queued forever.
             m_mediaManager->putVideoFrame(id, sourceMilliseconds, frame);
-            if (!frame.isNull()) requestRenderFrame();
+            if (frame.isNull()) return;
+            ++m_videoFrameRevision;
+            if (!m_playing && m_waitingForPreviewMedia) requestRenderFrame(false);
         });
         return;
     }
@@ -6273,12 +6516,16 @@ double MainWindow::frameSeconds() const
 void MainWindow::setInPoint()
 {
     m_inPoint = m_playbackTime;
+    if (m_outPoint <= m_inPoint) m_outPoint = -1;
+    m_timeline->setWorkArea(m_inPoint, m_outPoint);
     statusBar()->showMessage(tr("In point: %1s").arg(m_inPoint, 0, 'f', 3));
 }
 
 void MainWindow::setOutPoint()
 {
-    m_outPoint = m_playbackTime;
+    m_outPoint = qMax(frameSeconds(), m_playbackTime);
+    if (m_inPoint >= m_outPoint) m_inPoint = -1;
+    m_timeline->setWorkArea(m_inPoint, m_outPoint);
     statusBar()->showMessage(tr("Out point: %1s").arg(m_outPoint, 0, 'f', 3));
 }
 
@@ -6321,17 +6568,21 @@ void MainWindow::stepFrames(int frames)
     requestRenderFrame();
 }
 
-void MainWindow::shuttle(double speedMultiplier)
+void MainWindow::shuttle(int direction)
 {
-    if (speedMultiplier == 0.0) {
+    if (!direction) {
         stopPlayback();
         requestRenderFrame();
         statusBar()->showMessage(tr("Shuttle: paused"));
         return;
     }
+    const int speed = m_shuttling && m_playbackRate * direction > 0
+        ? qMin(16, 2 * qAbs(m_playbackRate)) : 1;
+    if (m_audio) m_audio->stop();
+    m_shuttling = true;
+    m_playbackRate = direction * speed;
     beginPlayback();
-    m_playbackTimer.setInterval(static_cast<int>(80.0 / qAbs(speedMultiplier)));
-    statusBar()->showMessage(tr("Shuttle: x%1").arg(speedMultiplier, 0, 'f', 1));
+    statusBar()->showMessage(tr("Shuttle: x%1").arg(m_playbackRate));
 }
 
 } // namespace ui

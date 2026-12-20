@@ -20,6 +20,8 @@ class DockTitleBar final : public QWidget
 
 public:
     explicit DockTitleBar(QDockWidget* dock);
+    QSize sizeHint() const override { return QWidget::sizeHint().boundedTo(maximumSize()); }
+    QSize minimumSizeHint() const override { return QWidget::minimumSizeHint().boundedTo(maximumSize()); }
 
 protected:
     void mouseDoubleClickEvent(QMouseEvent* event) override;

@@ -139,6 +139,7 @@ public:
     explicit ViewerWidget(QWidget* parent = nullptr);
 
     void setFrame(const QImage& image);
+    void setMaskNodes(const QString& maskId, const QVector<QPointF>& points);
     QImage frame() const { return m_frame; }
 
     // Which camera each view shows (render::ViewType: 1 Active Camera,
@@ -154,6 +155,7 @@ public:
     static QString viewTypeName(int type);
     // Options ShowCheckerboard3D: the backdrop of the views with their own camera.
     void setCheckerboard3DEnabled(bool enabled);
+    void setSceneToolsVisible(bool visible);
 
     ViewerLayout layout() const { return m_layout; }
     int activeView() const { return m_activeView; }
@@ -297,6 +299,7 @@ signals:
     void textEditRequested();
     void textContextMenuRequested(const QPoint& globalPosition);
     void maskCreationRequested(int shape, QRectF canvasBounds);
+    void maskPointTypeRequested(QString maskId, QVector<int> indices, bool curved);
     void freehandMaskCreationRequested(QVector<QPointF> canvasPoints);
     void sphericalModeChanged(bool spherical);
     // A view's camera menu chose another view, or Reset Current View.
@@ -356,6 +359,8 @@ private:
     QRect toolStripRect() const;
     QRect imageRectForView(int index) const;
     QSize shownFrameSize() const;
+    double fitPercent() const;
+    void updateFitScale();
     QPoint imagePos(int viewIndex, const QPoint& widgetPos) const;
     QString formatTimecode(double seconds) const;
     void updateToolbarButtons();
@@ -391,6 +396,11 @@ private:
     QPoint m_panOffset; // applied to the active view when Hand tool pans
     QPoint m_rubberStart;
     QPoint m_rubberCurrent;
+    Qt::KeyboardModifiers m_shapeModifiers;
+    QRectF maskDragRect() const;
+    QString m_maskId;
+    QVector<QPointF> m_maskNodes;
+    QVector<int> m_selectedNodes;
     QPoint m_lastMouse;
     int m_dragView = -1;
     bool m_handPanning = false;
@@ -431,7 +441,7 @@ private:
     QWidget* m_fullScreenPreview = nullptr;
     QAction* m_fullScreenAction = nullptr;
 
-    ViewScaleButton* m_scaleButton = nullptr;
+    QPointer<ViewScaleButton> m_scaleButton;
     QWidget* m_toolStrip = nullptr;
     QVector<QToolButton*> m_toolButtons;
     // Shape flyout: one strip button whose menu switches between the five mask
@@ -439,6 +449,8 @@ private:
     QToolButton* m_shapeButton = nullptr;
     ViewerTool m_shapeTool = ViewerTool::Rectangle;
     QToolButton* m_orbitButton = nullptr;
+    QPointer<QToolButton> m_layoutButton;
+    bool m_sceneToolsVisible = true;
     OrbitPivot m_orbitPivot = OrbitPivot::SelectedLayers;
 
     QVector<ViewerOverlay*> m_overlays;

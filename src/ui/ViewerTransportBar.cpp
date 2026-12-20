@@ -79,6 +79,7 @@ QToolButton* ViewerTransportBar::makeButton(const QString& iconName, const QStri
     } else {
         button->setText(label);
     }
+    button->setFixedSize(21, 21);
     button->setToolTip(label);
     button->setAutoRaise(true);
     button->setObjectName(objectName);
@@ -92,6 +93,20 @@ ViewerTransportBar::ViewerTransportBar(QWidget* parent)
     // and the duration on the right, then a button row - viewer actions left,
     // transport centred, readouts right.
     setObjectName(QStringLiteral("ViewerPlaybackWidget"));
+    setStyleSheet(QStringLiteral(R"(
+        QWidget#ViewerPlaybackWidget QToolButton {
+            min-width: 0; min-height: 0; padding: 1px; border: none;
+            background: transparent; border-radius: 0;
+        }
+        QWidget#ViewerPlaybackWidget QToolButton:hover { background: #414141; }
+        QWidget#ViewerPlaybackWidget QToolButton:checked { background: #126a92; }
+        QWidget#ViewerPlaybackWidget QToolButton#toolButtonView,
+        QWidget#ViewerPlaybackWidget QToolButton#toolButtonOption,
+        QWidget#ViewerPlaybackWidget QToolButton#toolButtonPlaybackQuality,
+        QWidget#ViewerPlaybackWidget QToolButton#viewScaleLabel { padding: 1px 16px 1px 4px; }
+        QWidget#ViewerPlaybackWidget QLineEdit { background: transparent; border: 0; padding: 0; }
+        QWidget#ViewerPlaybackWidget QLineEdit:focus { background: #141414; }
+    )"));
 
     auto* outer = new QVBoxLayout(this);
     outer->setContentsMargins(6, 2, 6, 2);
@@ -184,9 +199,12 @@ ViewerTransportBar::ViewerTransportBar(QWidget* parent)
 
     auto* buttonRowWidget = new QWidget(this);
     buttonRowWidget->setProperty("special-style", QStringLiteral("viewer-toolbar-bottom"));
-    auto* buttonRow = new QHBoxLayout(buttonRowWidget);
-    buttonRow->setContentsMargins(0, 0, 0, 0);
-    buttonRow->setSpacing(3);
+    auto* columns = new QHBoxLayout(buttonRowWidget);
+    columns->setContentsMargins(0, 0, 0, 0);
+    columns->setSpacing(1);
+    auto* buttonRow = new QHBoxLayout;
+    buttonRow->setSpacing(1);
+    columns->addLayout(buttonRow, 1);
 
     // Left cluster, in the reference's own build order and under its own button
     // names: toolButtonExportFrame, toolButtonLoop, toolButtonInFrame,
@@ -214,7 +232,10 @@ ViewerTransportBar::ViewerTransportBar(QWidget* parent)
     buttonRow->addWidget(outBtn);
 
     buttonRow->addStretch(1);
-    m_buttonRow = buttonRow;
+    // Equal side columns keep playback centred, even with translated menus.
+    buttonRow = new QHBoxLayout;
+    buttonRow->setSpacing(0);
+    columns->addLayout(buttonRow);
 
     // Centre: first frame, previous, next, play - the four the reference shows
     // under the frame, in that order.
@@ -239,6 +260,9 @@ ViewerTransportBar::ViewerTransportBar(QWidget* parent)
             [this] { emit playPauseRequested(); });
     buttonRow->addWidget(m_playButton);
 
+    m_buttonRow = buttonRow = new QHBoxLayout;
+    buttonRow->setSpacing(1);
+    columns->addLayout(buttonRow, 1);
     buttonRow->addStretch(1);
 
     // The reference does not label this control "Audio Meters".  It is a
@@ -251,7 +275,7 @@ ViewerTransportBar::ViewerTransportBar(QWidget* parent)
     buttonRow->addWidget(m_metersButton);
     outer->addWidget(buttonRowWidget);
 
-    setFixedHeight(60);
+    setFixedHeight(52);
 }
 
 // Inverse of formatTimecode: HH:MM:SS:FF back into seconds. Returns -1 for

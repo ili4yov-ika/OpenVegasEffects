@@ -990,6 +990,11 @@
         <source>Exclusion</source>
         <translation>Исключение</translation>
     </message>
+    <message>
+        <location filename="../src/composition/Layer.h" line="102"/>
+        <source>Subtract</source>
+        <translation>Вычитание</translation>
+    </message>
 </context>
 <context>
     <name>CameraLayerGroupFactory</name>
@@ -2167,6 +2172,10 @@ This cannot be undone.</source>
 </context>
 <context>
     <name>LayerKind</name>
+    <message>
+        <source>Composite</source>
+        <translation>Композиция</translation>
+    </message>
     <message>
         <location filename="../src/composition/Layer.h" line="773"/>
         <source>Media</source>
@@ -4768,8 +4777,8 @@ You can queue exports from multiple projects by opening each one in turn and add
     </message>
     <message>
         <location filename="../src/project/PsdImport.cpp" line="500"/>
-        <source>%1: the smart filter &quot;%2&quot; has no equivalent; the layer keeps its filtered pixels.</source>
-        <translation>%1: у смарт-фильтра «%2» нет аналога; слой сохраняет уже отфильтрованные пиксели.</translation>
+        <source>%1: the smart filter &quot;%2&quot; has no equivalent.</source>
+        <translation>%1: у смарт-фильтра «%2» нет аналога.</translation>
     </message>
     <message>
         <location filename="../src/project/PsdImport.cpp" line="538"/>
@@ -4886,11 +4895,6 @@ You can queue exports from multiple projects by opening each one in turn and add
         <location filename="../src/project/PsdImport.cpp" line="1313"/>
         <source>%1: a clipped adjustment applies to everything below it.</source>
         <translation>%1: обтравленная коррекция действует на всё, что под ней.</translation>
-    </message>
-    <message>
-        <location filename="../src/project/PsdImport.cpp" line="1414"/>
-        <source>%1: its source document is not split into layers: split, it would differ from Photoshop&apos;s picture of it by %2 levels.</source>
-        <translation>%1: вложенный документ не разложен на слои: разложенный, он отличался бы от изображения Photoshop на %2 уровня.</translation>
     </message>
     <message>
         <location filename="../src/project/PsdImport.cpp" line="1552"/>
@@ -5164,6 +5168,22 @@ You can queue exports from multiple projects by opening each one in turn and add
 </context>
 <context>
     <name>openvegas::ui::EffectInspector</name>
+    <message>
+        <source>Use Proxy</source>
+        <translation>Использовать прокси</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <translation>Без звука</translation>
+    </message>
+    <message>
+        <source>Show Waveform</source>
+        <translation>Показывать форму волны</translation>
+    </message>
+    <message>
+        <source>Audio</source>
+        <translation>Аудио</translation>
+    </message>
     <message>
         <location filename="../ui/panels/Controls.ui" line="17"/>
         <source>Controls</source>
@@ -6142,8 +6162,8 @@ You can queue exports from multiple projects by opening each one in turn and add
     </message>
     <message>
         <location filename="../ui/MainWindow.ui" line="31"/>
-        <source>&amp;New Effect</source>
-        <translation>&amp;Новый эффект</translation>
+        <source>&amp;Effects</source>
+        <translation>&amp;Эффекты</translation>
     </message>
     <message>
         <location filename="../ui/MainWindow.ui" line="35"/>
@@ -6756,8 +6776,8 @@ You can queue exports from multiple projects by opening each one in turn and add
     </message>
     <message>
         <location filename="../src/ui/MainWindow.cpp" line="298"/>
-        <source>Photoshop Documents (%1)</source>
-        <translation>Документы Photoshop (%1)</translation>
+        <source>Layered Images (%1)</source>
+        <translation>Многослойные изображения (%1)</translation>
     </message>
     <message>
         <location filename="../src/ui/MainWindow.cpp" line="749"/>
@@ -6914,8 +6934,8 @@ Do you want to import sequences as videos, or import individual images?</source>
     </message>
     <message>
         <location filename="../src/ui/MainWindow.cpp" line="3125"/>
-        <source>Import Photoshop Document</source>
-        <translation>Импорт документа Photoshop</translation>
+        <source>Import Layered Image</source>
+        <translation>Импорт многослойного изображения</translation>
     </message>
     <message>
         <location filename="../src/ui/MainWindow.cpp" line="3126"/>
@@ -6944,8 +6964,8 @@ Do you want to import sequences as videos, or import individual images?</source>
     </message>
     <message>
         <location filename="../src/ui/MainWindow.cpp" line="3137"/>
-        <source>Import the other Photoshop documents the same way</source>
-        <translation>Импортировать остальные документы Photoshop так же</translation>
+        <source>Import the other layered images the same way</source>
+        <translation>Импортировать остальные многослойные изображения таким же способом</translation>
     </message>
     <message>
         <location filename="../src/ui/MainWindow.cpp" line="3225"/>
@@ -6955,10 +6975,10 @@ Do you want to import sequences as videos, or import individual images?</source>
     </message>
     <message>
         <location filename="../src/ui/MainWindow.cpp" line="3234"/>
-        <source>Some parts of the Photoshop document could not be carried over:
+        <source>Some parts of the layered image could not be carried over:
 
 %1</source>
-        <translation>Часть документа Photoshop перенести не удалось:
+        <translation>Некоторые элементы многослойного изображения не удалось перенести:
 
 %1</translation>
     </message>
@@ -7681,6 +7701,10 @@ Continue?</source>
 <context>
     <name>openvegas::ui::MediaPanel</name>
     <message>
+        <source>Reverse sort order</source>
+        <translation>Обратный порядок сортировки</translation>
+    </message>
+    <message>
         <location filename="../ui/panels/Media.ui" line="5"/>
         <location filename="../src/ui/MediaPanel.cpp" line="382"/>
         <source>Media</source>
@@ -7764,12 +7788,12 @@ Continue?</source>
         <location filename="../ui/panels/Media.ui" line="46"/>
         <location filename="../src/ui/MediaPanel.cpp" line="370"/>
         <source>Arrange By: Name</source>
-        <translation>Сортировать по названию</translation>
+        <translation>По названию</translation>
     </message>
     <message>
         <location filename="../src/ui/MediaPanel.cpp" line="375"/>
         <source>Arrange By: Type</source>
-        <translation>Сортировать по типу</translation>
+        <translation>По типу</translation>
     </message>
     <message>
         <location filename="../src/ui/MediaPanel.cpp" line="386"/>
@@ -7780,7 +7804,7 @@ Continue?</source>
         <location filename="../ui/panels/Media.ui" line="51"/>
         <location filename="../src/ui/MediaPanel.cpp" line="391"/>
         <source>Group By: Folder</source>
-        <translation>Группировать по папке</translation>
+        <translation>По папкам</translation>
     </message>
     <message>
         <location filename="../src/ui/MediaPanel.cpp" line="365"/>
@@ -7801,7 +7825,7 @@ Continue?</source>
     <message>
         <location filename="../src/ui/MediaPanel.cpp" line="396"/>
         <source>Group By: Media</source>
-        <translation>Группировать по типу медиа</translation>
+        <translation>По типу медиа</translation>
     </message>
     <message>
         <location filename="../src/ui/MediaPanel.cpp" line="461"/>
@@ -9832,6 +9856,10 @@ From Footage</source>
         <location filename="../src/ui/TimelineWidget.cpp" line="2443"/>
         <source>Track select forwards (A)</source>
         <translation>Выбрать дорожку вперёд (A)</translation>
+    </message>
+    <message>
+        <source>Track select backwards (Shift+A)</source>
+        <translation>Выбрать дорожку назад (Shift+A)</translation>
     </message>
     <message>
         <location filename="../src/ui/TimelineWidget.cpp" line="2118"/>

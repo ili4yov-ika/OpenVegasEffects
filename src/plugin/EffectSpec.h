@@ -36,6 +36,8 @@ struct EffectParameterSpec
     // it out - Glow keeps an old integer "radius" next to "radius_f" that way
     // (VegasEffects FUN_14077ba20/FUN_14077be30 skip such nodes).
     bool hidden = false;
+    bool hasAlpha = false; // OFX RGBA exposes a fourth editable component.
+
 };
 
 struct EffectSpec

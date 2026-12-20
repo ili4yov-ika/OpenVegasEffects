@@ -13,9 +13,6 @@ namespace {
 
 // "Zoom to Fit" action label (reference viewer command #40).
 const char kFitText[] = QT_TRANSLATE_NOOP("openvegas::ui::ViewScaleButton", "Fit");
-const char kZoomInText[] = "+";
-const char kZoomOutText[] = "-";
-
 // Reference viewer zoom ladder: fit, then fixed percentages.
 const int kZoomSteps[] = {12, 25, 50, 75, 100, 150, 200};
 
@@ -30,12 +27,14 @@ ViewScaleButton::ViewScaleButton(QWidget* parent)
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(2);
 
-    m_outButton = makeToolButton(QString::fromLatin1(kZoomOutText), &ViewScaleButton::zoomOut);
-    m_labelButton = makeToolButton(tr(kFitText), &ViewScaleButton::zoomToFit);
-    m_inButton = makeToolButton(QString::fromLatin1(kZoomInText), &ViewScaleButton::zoomIn);
-
+    m_labelButton = new QToolButton(this);
+    m_labelButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    m_labelButton->setIcon(QIcon(QStringLiteral(":/icons/zoom-fit.svg")));
+    m_labelButton->setIconSize(QSize(15, 15));
+    m_labelButton->setToolTip(tr(kFitText));
     auto* popup = new QMenu(m_labelButton);
     connect(popup, &QMenu::triggered, this, [this](QAction* action) {
+        if (!action->data().isValid()) return;
         const int percent = action->data().toInt(); // -1 => fit
         setZoomPercent(percent);
     });
@@ -46,28 +45,23 @@ ViewScaleButton::ViewScaleButton(QWidget* parent)
         QAction* action = popup->addAction(tr("%1%").arg(step));
         action->setData(step);
     }
+    popup->addSeparator();
+    popup->addAction(QStringLiteral("+"), this, &ViewScaleButton::zoomIn);
+    popup->addAction(QStringLiteral("−"), this, &ViewScaleButton::zoomOut);
     m_labelButton->setMenu(popup);
     m_labelButton->setPopupMode(QToolButton::InstantPopup);
     // Named so the theme can place its menu indicator beside the label rather
     // than in the corner underneath it.
     m_labelButton->setObjectName(QStringLiteral("viewScaleLabel"));
-    m_labelButton->setMinimumWidth(72);
-
-    layout->addWidget(m_outButton);
-    layout->addWidget(m_labelButton, 1);
-    layout->addWidget(m_inButton);
-
-    setZoomPercent(-1);
+    m_labelButton->setMinimumWidth(96);
+    layout->addWidget(m_labelButton);
+    updateButtonText();
 }
 
-QToolButton* ViewScaleButton::makeToolButton(const QString& text, void (ViewScaleButton::*slot)())
+void ViewScaleButton::setFitPercent(double percent)
 {
-    auto* button = new QToolButton(this);
-    button->setText(text);
-    button->setAutoRaise(true);
-    button->setMinimumWidth(24);
-    connect(button, &QToolButton::clicked, this, [this, slot] { (this->*slot)(); });
-    return button;
+    m_fitPercent = percent;
+    if (isFit()) updateButtonText();
 }
 
 void ViewScaleButton::setZoomPercent(int percent)
@@ -81,19 +75,18 @@ void ViewScaleButton::setZoomPercent(int percent)
 
 void ViewScaleButton::zoomIn()
 {
-    setZoomPercent(isFit() ? 50 : m_zoomPercent + 25);
+    setZoomPercent(qBound(1, qRound((isFit() ? m_fitPercent : m_zoomPercent) * 1.25), 1600));
 }
 
 void ViewScaleButton::zoomOut()
 {
-    if (isFit())
-        return;
-    setZoomPercent(qMax(12, m_zoomPercent - 25));
+    setZoomPercent(qMax(1, qRound((isFit() ? m_fitPercent : m_zoomPercent) * .8)));
 }
 
 void ViewScaleButton::updateButtonText()
 {
-    m_labelButton->setText(isFit() ? tr(kFitText) : QStringLiteral("%1%").arg(m_zoomPercent));
+    m_labelButton->setText(isFit() ? QStringLiteral("(%1%)").arg(m_fitPercent, 0, 'f', 1)
+                                   : QStringLiteral("%1%").arg(m_zoomPercent));
 }
 
 } // namespace ui

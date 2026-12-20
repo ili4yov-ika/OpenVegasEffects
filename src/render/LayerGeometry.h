@@ -155,8 +155,8 @@ QMatrix4x4 turnOf(const QMatrix4x4& matrix);
 // Y down from the top left), to put before the layer's own placement.
 QTransform layerCanvasParentAt(const composition::Composition* composition, const composition::Layer& layer,
                                int frame, const QSizeF& space);
-// A model's placement in the scene: its parent's matrix, then
-// layerModelMatrixAt.
+// A model's placement includes the layer's parents and the model instance's root transform.
+QMatrix4x4 modelRootMatrixAt(const composition::Layer& layer, int frame);
 QMatrix4x4 layerModelPlacementAt(const composition::Composition* composition, const composition::Layer& layer,
                                  int frame);
 // A layer's turn in the scene at `frame` - its parent's turn included - with

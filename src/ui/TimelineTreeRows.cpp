@@ -40,6 +40,10 @@ namespace {
 QString itemPath(QTreeWidgetItem* item) {
     QStringList path;
     while (item) {
+        if (item->data(0, kTimelineHeaderRowRole).toBool()) {
+            path.prepend(QString::number(item->data(0, Qt::UserRole).toInt()));
+            break;
+        }
         path.prepend(QString::number(item->parent() ? item->parent()->indexOfChild(item) : item->treeWidget()->indexOfTopLevelItem(item)));
         item = item->parent();
     }
@@ -141,16 +145,18 @@ bool parentCycle(const composition::Composition& comp, int child, int candidate)
     return false;
 }
 }
-void TimelineWidget::rebuildTree()
+void TimelineWidget::rebuildTree(bool changedShot)
 {
     if (!m_tree || m_rebuilding) return;
     m_rebuilding = true;
     const int generation = ++m_treeGeneration;
     const QSignalBlocker blocker(m_tree);
     QHash<QString, bool> expanded;
-    const QString selection = m_tree->currentItem() ? itemPath(m_tree->currentItem()) : QString();
-    const int scroll = m_tree->verticalScrollBar()->value();
-    for (QTreeWidgetItemIterator it(m_tree); *it; ++it) expanded.insert(itemPath(*it), (*it)->isExpanded());
+    const QString selection = !changedShot && m_tree->currentItem() ? itemPath(m_tree->currentItem()) : QString();
+    const int scroll = changedShot ? 0 : m_tree->verticalScrollBar()->value();
+    if (!changedShot) {
+        for (QTreeWidgetItemIterator it(m_tree); *it; ++it) expanded.insert(itemPath(*it), (*it)->isExpanded());
+    }
     // After a move of layers the saved paths still start with the layers'
     // old rows; they are renumbered so each layer keeps its own state.
     const QVector<int> movedRows = std::exchange(m_movedLayerRows, {});
@@ -169,11 +175,21 @@ void TimelineWidget::rebuildTree()
     }
     m_valueReaders.clear(); m_tree->clear();
     if (!m_comp) { m_rebuilding = false; syncLanes(); return; }
+    const bool hasFolders = std::any_of(m_comp->layers().cbegin(), m_comp->layers().cend(),
+                                        [](const auto& layer) { return layer.layerGroup; });
+    QHash<QString, QTreeWidgetItem*> folders;
     for (int i = 0; i < m_comp->layers().size(); ++i) {
         const auto& layer = m_comp->layers()[i];
-        const QString label = QStringLiteral("%1. %2 [%3]").arg(i + 1).arg(layer.name,
-            QCoreApplication::translate("LayerKind", composition::layerKindName(layer.kind)));
-        auto* item = new QTreeWidgetItem(m_tree, {label});
+        auto* folder = folders.value(layer.parentLayerId.value());
+        const bool composite = std::any_of(layer.clips.cbegin(), layer.clips.cend(), [](const auto& clip) {
+            return clip.nestedComposition || clip.nestedCompositionId.isValid();
+        });
+        const QString label = layer.layerGroup ? layer.name
+            : QStringLiteral("%1%2. %3 [%4]").arg(layer.adjustmentTarget.isValid() ? QStringLiteral("↳ ") : QString())
+                  .arg(i + 1).arg(layer.name, composite ? QCoreApplication::translate("LayerKind", "Composite")
+                                                       : QCoreApplication::translate("LayerKind", composition::layerKindName(layer.kind)));
+        auto* item = folder ? new QTreeWidgetItem(folder, {label}) : new QTreeWidgetItem(m_tree, {label});
+        if (layer.layerGroup) folders.insert(layer.id.value(), item);
         item->setData(0, Qt::UserRole, i);
         item->setFirstColumnSpanned(true);
         // The row text stays for search and accessibility; the header widget
@@ -234,11 +250,21 @@ void TimelineWidget::rebuildTree()
         auto* name = new LayerNameEdit(label, layer.name, !layer.locked, header);
         name->setObjectName(QStringLiteral("timelineLayerName_%1").arg(i)); name->setMinimumWidth(30);
         name->setToolTip(layer.locked ? label : tr("%1\nDouble-click to rename").arg(label));
+        if (layer.layerGroup) {
+            auto font = name->font();
+            font.setBold(true);
+            name->setFont(font);
+        }
         line->addWidget(name, 1);
         name->renamed = [this, i, generation](const QString& value) {
             if (generation != m_treeGeneration) return;
             editLayer(i, tr("Set Layer Name"), [value](composition::Layer& l) { l.name = value; }, true);
         };
+        if (layer.layerGroup) {
+            m_tree->setItemWidget(item, 0, header);
+            item->setExpanded(true);
+            continue;
+        }
         const bool sceneObject = layer.kind == composition::LayerKind::Model3D
             || layer.kind == composition::LayerKind::Camera || layer.kind == composition::LayerKind::Light;
         auto* blur = toggleButton(header, QStringLiteral("timelineMotionBlur_%1").arg(i), layer.motionBlur,
@@ -326,6 +352,10 @@ void TimelineWidget::rebuildTree()
             audio->setExpanded(layer.transform.isAnimated(composition::TransformProperty::AudioLevel));
         };
         if (!hasPicture) {
+            eye->setEnabled(false);
+            blur->setEnabled(false);
+            dimension->setEnabled(false);
+            parent->setEnabled(false);
             auto* effects = group(tr("Effects"), "timelineAddEffect_", true);
             for (int c = 0; c < layer.clips.size(); ++c) addEffectRows(effects, i, c, false);
             effects->setExpanded(true);
@@ -388,6 +418,7 @@ void TimelineWidget::rebuildTree()
             const auto& mask = layer.masks.at(m);
             auto* maskRow = new QTreeWidgetItem(masks, {mask.name});
             maskRow->setData(0, Qt::UserRole, i);
+            maskRow->setData(0, kMaskIdRole, mask.id.value());
             auto* controls = new QWidget(m_tree);
             auto* ml = new QHBoxLayout(controls); ml->setContentsMargins(0, 0, 0, 0); ml->setSpacing(3);
             auto* enabled = new QCheckBox(controls); enabled->setObjectName(QStringLiteral("timelineMaskEnabled_%1_%2").arg(i).arg(m));
@@ -453,26 +484,36 @@ void TimelineWidget::rebuildTree()
             // Transform of its own (the reference's Model3DTransformNode).
             auto* models = group(tr("Models"), QString(), false);
             const model3d::Mesh mesh = m_media->modelMesh(layer.modelAssetId);
-            QVector<QTreeWidgetItem*> nodeRows(mesh.nodes.size(), nullptr);
-            for (int n = 0; n < mesh.nodes.size(); ++n) {
-                const model3d::ModelNode& node = mesh.nodes.at(n);
-                QTreeWidgetItem* parentRow =
-                    node.parent >= 0 && node.parent < n && nodeRows.at(node.parent) ? nodeRows.at(node.parent) : models;
-                auto* model = new QTreeWidgetItem(parentRow, {node.name});
-                const QString path = mesh.nodePath(n);
+            const auto addNodeRows = [&](QTreeWidgetItem* parent, const QString& name,
+                                         const QString& path, const QVector3D& pivot) {
+                auto* model = new QTreeWidgetItem(parent, {name});
                 model->setData(0, Qt::UserRole, i);
                 model->setData(0, kModelNodeRole, path);
-                nodeRows[n] = model;
                 auto* nodeTransform = new QTreeWidgetItem(model, {tr("Transform")});
                 nodeTransform->setData(0, Qt::UserRole, i);
                 nodeTransform->setData(0, kModelNodeRole, path);
-                for (const auto property : composition::modelNodeTransformProperties())
-                    buildTransformRow(nodeTransform, i, property, path, node.pivot);
-                const composition::ModelNodeTransform* state = layer.modelNode(path);
+                const auto* state = layer.modelNode(path);
                 bool animated = false;
-                for (const auto property : composition::modelNodeTransformProperties())
+                for (const auto property : composition::modelNodeTransformProperties()) {
+                    buildTransformRow(nodeTransform, i, property, path, pivot);
                     animated = animated || (state && state->transform.isAnimated(property, composition::LayerDimension::ThreeD));
+                }
                 nodeTransform->setExpanded(animated);
+                model->setExpanded(animated);
+                return model;
+            };
+
+            QTreeWidgetItem* rootRow = models;
+            if (layer.modelNode(composition::kModelRootPath)) {
+                rootRow = addNodeRows(models, m_media->assetById(layer.modelAssetId).fileName(),
+                                      composition::kModelRootPath, {});
+                models->setExpanded(true);
+            }
+            QVector<QTreeWidgetItem*> nodeRows(mesh.nodes.size(), nullptr);
+            for (int n = 0; n < mesh.nodes.size(); ++n) {
+                const auto& node = mesh.nodes.at(n);
+                auto* parent = node.parent >= 0 && node.parent < n ? nodeRows.at(node.parent) : rootRow;
+                nodeRows[n] = addNodeRows(parent, node.name, mesh.nodePath(n), node.pivot);
             }
             if (mesh.nodes.isEmpty()) {
                 for (const auto& nodeName : mesh.nodeNames) {
@@ -496,7 +537,7 @@ void TimelineWidget::rebuildTree()
         effects->setExpanded(true);
         behaviors->setExpanded(true);
         addAudio();
-        item->setExpanded(true);
+        item->setExpanded(!hasFolders);
     }
     for (QTreeWidgetItemIterator it(m_tree); *it; ++it) {
         auto* row = *it; const QString path = itemPath(row);
@@ -508,13 +549,13 @@ void TimelineWidget::rebuildTree()
     if (!movedSelection.isEmpty()) {
         m_tree->clearSelection();
         for (int row : movedSelection)
-            if (auto* item = m_tree->topLevelItem(row)) item->setSelected(true);
-        if (auto* item = m_tree->topLevelItem(movedSelection.first()))
+            if (auto* item = m_tree->layerItem(row)) item->setSelected(true);
+        if (auto* item = m_tree->layerItem(movedSelection.first()))
             m_tree->setCurrentItem(item, 0, QItemSelectionModel::NoUpdate);
     }
     m_tree->verticalScrollBar()->setValue(scroll);
     m_rebuilding = false;
-    applySearch(); refreshValues(); syncLanes();
+    refreshValues(); applySearch();
     if (!movedSelection.isEmpty() && m_comp) {
         // The tree's own signals were blocked while it was rebuilt.
         const int current = movedSelection.first();
@@ -1304,14 +1345,16 @@ void TimelineWidget::addEffectRows(QTreeWidgetItem* parent, int l, int c, bool b
                 if (!groups.contains(param.group)) { auto* g = new QTreeWidgetItem(effectRow, {param.group}); g->setExpanded(true); groups.insert(param.group, g); }
                 parameterParent = groups[param.group];
             }
-            auto* row = new QTreeWidgetItem(parameterParent, {param.displayName.isEmpty() ? tr("Parameter %1").arg(p + 1) : param.displayName});
+            const QString label = param.displayName.isEmpty() ? tr("Parameter %1").arg(p + 1)
+                                                               : QString(param.displayName).replace("&&", "&");
+            auto* row = new QTreeWidgetItem(parameterParent, {label});
             row->setData(0, Qt::UserRole, l); row->setData(0, Qt::UserRole + 1, c); row->setData(0, Qt::UserRole + 2, e);
-            if (param.type != "label") {
+            if (param.type != "label" && param.type != "button") {
                 row->setData(0, Qt::UserRole + 3, p);
                 row->setIcon(0, QIcon(effect.isAnimated(p) ? ":/icons/key-frame-full.svg" : ":/icons/key-frame-off.svg"));
                 row->setToolTip(0, tr("Toggle keyframe at the playhead"));
-                buildParameterEditor(row, l, c, e, p);
-            }
+            } else row->setToolTip(0, label);
+            buildParameterEditor(row, l, c, e, p);
             row->setBackground(0, QColor(53, 53, 53)); row->setBackground(1, QColor(53, 53, 53));
         }
         // The reference lists an effect collapsed under its open group; its

@@ -210,6 +210,8 @@ public:
     // reference makes of one MoveLayerCmd per layer ("Move Layer(s)").
     // `newRows`, when given, receives each layer's new index by its old one.
     // Returns false when nothing moves.
+    core::Identifier folderAtInsertion(int row) const;
+    QVector<int> expandedLayerRows(const QVector<int>& rows, bool includeAdjustments = false) const;
     bool moveLayers(QVector<int> rows, int dropRow, QVector<int>* newRows = nullptr);
     Layer& layerRef(int index);
 

@@ -222,11 +222,16 @@ void TimelineWidget::applySearch()
     const QString filter = m_search->text().trimmed();
     std::function<bool(QTreeWidgetItem*, bool)> visit = [&](QTreeWidgetItem* item, bool ancestor) {
         const bool match = ancestor || filter.isEmpty() || item->text(0).contains(filter, Qt::CaseInsensitive);
+        const bool propertyMatch = m_propertyFilter == PropertyFilter::All
+            || item->data(0, kAnimatedRole).toBool()
+            || (m_propertyFilter == PropertyFilter::Modified && item->data(0, kModifiedRole).toBool());
         bool childMatch = false;
         for (int i = 0; i < item->childCount(); ++i) childMatch = visit(item->child(i), match) || childMatch;
-        item->setHidden(!match && !childMatch);
-        if (!filter.isEmpty() && childMatch) item->setExpanded(true);
-        return match || childMatch;
+        const bool visible = (match && propertyMatch) || childMatch;
+        item->setHidden(!visible);
+        if ((!filter.isEmpty() || m_propertyFilter != PropertyFilter::All) && childMatch)
+            item->setExpanded(true);
+        return visible;
     };
     for (int i = 0; i < m_tree->topLevelItemCount(); ++i) visit(m_tree->topLevelItem(i), false);
     syncLanes();
@@ -246,6 +251,7 @@ void TimelineWidget::buildParameterEditor(QTreeWidgetItem* row, int layerIndex, 
         bool numeric = false; effect.parameterValues.value(p).toDouble(&numeric);
         param.type = numeric ? "double" : "string";
     }
+    if (param.type == "mask") populateMaskChoices(param, m_comp->layers().at(layerIndex));
     if (param.type == "layer") {
         param.choices = {QString()};
         param.choiceValues = {QStringLiteral("00000000-0000-0000-0000-000000000000")};
@@ -331,6 +337,8 @@ void TimelineWidget::buildTransformRow(QTreeWidgetItem* parent, int index,
     if (layer.transform.curve(prop, 0)) row->setIcon(0, QIcon(":/icons/key-frame-off.svg"));
     auto* axes = new QWidget(m_tree);
     auto* layout = new QHBoxLayout(axes); layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(2);
+    const bool rotation = prop == composition::TransformProperty::Rotation
+        || prop == composition::TransformProperty::RotationX || prop == composition::TransformProperty::RotationY;
     if (!modelNode.isEmpty()) {
         // The node's own transform, made when first changed (it starts where
         // the node is: position and anchor point at its pivot).
@@ -338,7 +346,8 @@ void TimelineWidget::buildTransformRow(QTreeWidgetItem* parent, int index,
             composition::restingModelNodeTransform(pivot.x(), pivot.y(), pivot.z());
         for (int axis = 0; axis < composition::axisCount(prop, dimension); ++axis) {
             plugin::EffectParameterSpec spec;
-            spec.type = "double"; spec.decimals = 1; spec.displayName = row->text(0);
+            spec.type = rotation ? "angle" : "double"; spec.decimals = 1; spec.displayName = row->text(0);
+            if (rotation) spec.unit = QString(QChar(0x00b0));
             if (prop == composition::TransformProperty::Scale) spec.unit = "%";
             auto read = [this, index, prop, axis, modelNode, resting]() -> QVariant {
                 const composition::ModelNodeTransform* node = m_comp->layers()[index].modelNode(modelNode);
@@ -370,7 +379,8 @@ void TimelineWidget::buildTransformRow(QTreeWidgetItem* parent, int index,
     }
     for (int axis = 0; axis < composition::axisCount(prop, layer.dimension); ++axis) {
         plugin::EffectParameterSpec spec;
-        spec.type = "double"; spec.decimals = 1; spec.displayName = row->text(0);
+        spec.type = rotation ? "angle" : "double"; spec.decimals = 1; spec.displayName = row->text(0);
+        if (rotation) spec.unit = QString(QChar(0x00b0));
         if (prop == composition::TransformProperty::Opacity || prop == composition::TransformProperty::Scale) spec.unit = "%";
         if (prop == composition::TransformProperty::Opacity) { spec.minimum = 0; spec.maximum = 100; }
         // The reference edits Level with a FloatEditor in "dB"; its range
@@ -442,10 +452,18 @@ void TimelineWidget::updateKeyButtons()
         if (!m_comp || l < 0 || l >= m_comp->layers().size()) continue;
         const auto& layer = m_comp->layers()[l];
         bool animated = false;
+        bool modified = false;
         if (item->data(0, kLayerPropertyRole).isValid()) {
             const composition::KeyedLayerProperty property = composition::keyedLayerProperty(
                 const_cast<composition::Layer&>(layer), item->data(0, kLayerPropertyRole).toString());
             animated = property.curve && !property.curve->isEmpty();
+            if (m_propertyFilter == PropertyFilter::Modified) {
+                composition::Layer defaults;
+                defaults.kind = layer.kind;
+                const auto initial = composition::keyedLayerProperty(defaults, item->data(0, kLayerPropertyRole).toString());
+                modified = (initial.number && property.number && *initial.number != *property.number)
+                        || (initial.color && property.color && *initial.color != *property.color);
+            }
         } else if (item->data(0, kModelAnimationPropertyRole).isValid()) {
             const composition::KeyFrameList* curve = modelAnimationCurve(
                 layer, item->data(0, kModelAnimationRole).toString(),
@@ -455,12 +473,30 @@ void TimelineWidget::updateKeyButtons()
             TimelineLane lane;
             lane.modelNode = item->data(0, kModelNodeRole).toString();
             const composition::LayerTransform* transform = laneTransform(layer, lane);
-            animated = transform && transform->isAnimated(
-                composition::TransformProperty(item->data(0, Qt::UserRole + 4).toInt()),
-                laneDimension(layer, lane));
+            const auto prop = composition::TransformProperty(item->data(0, Qt::UserRole + 4).toInt());
+            const auto dim = laneDimension(layer, lane);
+            animated = transform && transform->isAnimated(prop, dim);
+            if (transform && m_propertyFilter == PropertyFilter::Modified) {
+                const composition::LayerTransform defaults;
+                modified = prop == composition::TransformProperty::Opacity && layer.opacity != 1.0;
+                for (int axis = 0; axis < composition::axisCount(prop, dim); ++axis)
+                    modified |= transform->valueAt(prop, axis, 0) != defaults.valueAt(prop, axis, 0);
+            }
+        } else if (item->data(0, Qt::UserRole + 3).isValid()) {
+            const int c = item->data(0, Qt::UserRole + 1).toInt();
+            const int e = item->data(0, Qt::UserRole + 2).toInt();
+            if (c < 0 || c >= layer.clips.size() || e < 0 || e >= layer.clips[c].effects.size()) continue;
+            const auto& effect = layer.clips[c].effects[e];
+            const int p = item->data(0, Qt::UserRole + 3).toInt();
+            animated = effect.isAnimated(p);
+            if (m_propertyFilter == PropertyFilter::Modified && m_pluginManager) {
+                const auto spec = m_pluginManager->spec(effect.pluginId);
+                modified = p < spec.parameters.size() && p < effect.parameterValues.size()
+                    && effect.parameterValues.at(p) != spec.parameters.at(p).defaultValue;
+            }
         }
-        else if (item->data(0, Qt::UserRole + 3).isValid()) animated = layer.clips[item->data(0, Qt::UserRole + 1).toInt()]
-            .effects[item->data(0, Qt::UserRole + 2).toInt()].isAnimated(item->data(0, Qt::UserRole + 3).toInt());
+        if (m_propertyFilter != PropertyFilter::All) item->setData(0, kAnimatedRole, animated);
+        if (m_propertyFilter == PropertyFilter::Modified) item->setData(0, kModifiedRole, modified);
         item->setIcon(0, QIcon(animated ? ":/icons/key-frame-full.svg" : ":/icons/key-frame-off.svg"));
     }
     const auto curves = selectedCurves();
@@ -585,7 +621,6 @@ void TimelineWidget::selectAllRows()
     if (!m_tree) {
         return;
     }
-    m_tree->setSelectionMode(QAbstractItemView::ExtendedSelection);
     m_tree->selectAll();
 }
 
@@ -601,6 +636,29 @@ void TimelineWidget::addMaskToLayer(int layerIndex, composition::MaskShape shape
         mask.bounds = bounds.normalized();
         layer.masks.append(mask);
     }, true);
+}
+
+QString TimelineWidget::selectedMaskId() const
+{
+    const auto* row = m_tree->currentItem();
+    return row ? row->data(0, kMaskIdRole).toString() : QString();
+}
+
+void TimelineWidget::setMaskPointType(int layerIndex, const QString& id, const QVector<int>& indices, bool curved)
+{
+    if (!m_comp || layerIndex < 0 || layerIndex >= m_comp->layers().size()
+        || m_comp->layers()[layerIndex].locked || indices.isEmpty()) return;
+    editLayer(layerIndex, tr("Mask shape"), [&](composition::Layer& layer) {
+        for (auto& mask : layer.masks) {
+            if (mask.id.value() != id || mask.shape != composition::MaskShape::Freehand) continue;
+            for (int i : indices) {
+                if (i < 0 || i >= mask.points.size()) continue;
+                if (!curved) mask.curvedPoints.removeOne(i);
+                else if (!mask.curvedPoints.contains(i)) mask.curvedPoints.append(i);
+            }
+            std::sort(mask.curvedPoints.begin(), mask.curvedPoints.end());
+        }
+    });
 }
 
 void TimelineWidget::addFreehandMaskToLayer(int layerIndex, const QVector<QPointF>& points)

@@ -336,6 +336,7 @@
         <file alias="tool-polygon.svg">icons/toolbar/tool-polygon.svg</file>
         <file alias="tool-star.svg">icons/toolbar/tool-star.svg</file>
         <file alias="tool-text.svg">icons/toolbar/tool-text.svg</file>
+        <file alias="vector-path.svg">icons/toolbar/vector-path.svg</file>
         <file alias="tool-path.svg">icons/toolbar/tool-path.svg</file>
         <file alias="mask-circle.svg">icons/toolbar/tool-ellipse.svg</file>
         <file alias="camera-orbit.svg">icons/toolbar/tool-orbit.svg</file>

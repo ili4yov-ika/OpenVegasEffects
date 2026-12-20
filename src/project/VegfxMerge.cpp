@@ -1,5 +1,7 @@
 #include "project/VegfxMerge.h"
 
+#include "composition/Layer.h"
+
 #include <QHash>
 #include <QSet>
 #include <QStringList>
@@ -93,7 +95,8 @@ QSet<QString> ownedChildren(const QString& tag)
     if (isLayerWrapper(tag)) {
         // The effect lists follow the model: an effect taken off goes.
         return {QStringLiteral("AssetID"), QStringLiteral("AssetInstanceStart"),
-                QStringLiteral("Dimensions"), QStringLiteral("Effects"), QStringLiteral("GeometryEffects")};
+                QStringLiteral("Dimensions"), QStringLiteral("Effects"), QStringLiteral("GeometryEffects"),
+                QStringLiteral("WaveformIsVisible"), QStringLiteral("Width"), QStringLiteral("Height")};
     }
     return containers().value(tag);
 }
@@ -212,7 +215,10 @@ void keepFormatDetails(QDomElement& formats, const QDomElement& stored)
             if (face(old) != face(format)) continue;
             for (QDomElement part = old.firstChildElement(); !part.isNull();
                  part = part.nextSiblingElement()) {
-                if (format.firstChildElement(part.tagName()).isNull())
+                const auto existing = format.firstChildElement(part.tagName());
+                if (part.tagName() == QLatin1String("PostscriptName") && !existing.isNull())
+                    format.replaceChild(part.cloneNode(true), existing);
+                else if (existing.isNull())
                     format.insertBefore(part.cloneNode(true),
                                         format.firstChildElement(QStringLiteral("FillColor")));
             }
@@ -231,11 +237,15 @@ void mergeProperty(QDomElement& propertyManager, QDomElement stored, const QDomE
     const QDomNamedNodeMap map = stored.attributes();
     for (int i = 0; i < map.count(); ++i) {
         const QDomNode attribute = map.item(i);
-        if (!result.hasAttribute(attribute.nodeName()))
+        if (!result.hasAttribute(attribute.nodeName()) || attribute.nodeName() == QLatin1String("Spatial")
+            || attribute.nodeName() == QLatin1String("CanInterpT") || attribute.nodeName() == QLatin1String("Type"))
             result.setAttribute(attribute.nodeName(), attribute.nodeValue());
     }
     const QDomElement storedDefault = stored.firstChildElement(QStringLiteral("Default"));
-    if (!storedDefault.isNull() && result.firstChildElement(QStringLiteral("Default")).isNull()) {
+    const auto generatedDefault = result.firstChildElement(QStringLiteral("Default"));
+    if (!storedDefault.isNull() && !generatedDefault.isNull()) {
+        result.replaceChild(storedDefault.cloneNode(true), generatedDefault);
+    } else if (!storedDefault.isNull()) {
         result.insertAfter(storedDefault.cloneNode(true),
                            result.firstChildElement(QStringLiteral("Name")));
     }
@@ -280,6 +290,24 @@ void mergeProperties(QDomElement base, const QDomElement& generated)
     }
 }
 
+// Project.dll reads these binary fields only from CDATA. Plain Base64
+// text parses successfully but leaves the mesh or its groups empty.
+void restoreGeometryCData(const QDomElement& model)
+{
+    auto doc = model.ownerDocument();
+    for (const auto& tag : {QStringLiteral("VertexData"), QStringLiteral("BatchIndices")}) {
+        const auto fields = model.elementsByTagName(tag);
+        for (int i = 0; i < fields.size(); ++i) {
+            auto field = fields.at(i).toElement();
+            const auto data = field.firstChild();
+            if (!data.isText() || data.isCDATASection() || !data.nextSibling().isNull()) continue;
+            const QString encoded = data.nodeValue().trimmed();
+            if (!encoded.isEmpty())
+                field.replaceChild(doc.createCDATASection(encoded), data);
+        }
+    }
+}
+
 void mergeKeyedList(QDomElement base, const QDomElement& generated)
 {
     copyAttributes(base, generated);
@@ -297,6 +325,23 @@ void mergeKeyedList(QDomElement base, const QDomElement& generated)
          item = item.nextSiblingElement()) {
         const QString key = itemKey(tag, item);
         const auto match = stored.constFind(key);
+        // The general media writer only knows the source path. Keep the
+        // native geometry, groups, material IDs and instance links together.
+        if (tag == QLatin1String("Assets") && match != stored.cend()
+            && match->tagName() == QLatin1String("Model3DAsset")
+            && item.tagName() == QLatin1String("MediaAsset")) {
+            auto model = *match;
+            restoreGeometryCData(model);
+            auto path = model.firstChildElement(QStringLiteral("ModelFileName"));
+            const QString filename = item.firstChildElement(QStringLiteral("Filename")).text();
+            if (!path.isNull() && !filename.isEmpty()) {
+                while (!path.firstChild().isNull()) path.removeChild(path.firstChild());
+                path.appendChild(document.createTextNode(filename));
+            }
+            result.append(model);
+            used.insert(key);
+            continue;
+        }
         if (key.isEmpty() || match == stored.cend() || used.contains(key)
             || match->tagName() != item.tagName()) {
             result.append(document.importNode(item, true).toElement());
@@ -306,8 +351,32 @@ void mergeKeyedList(QDomElement base, const QDomElement& generated)
         mergeElement(*match, item);
         result.append(*match);
     }
+    // A solid is generated inside OpenVegas, but VEGAS resolves its
+    // AssetLayer through the original SolidAsset in the media bin.
+    if (tag == QLatin1String("Assets")) {
+        for (auto item = base.firstChildElement(QStringLiteral("SolidAsset")); !item.isNull();
+             item = item.nextSiblingElement(QStringLiteral("SolidAsset"))) {
+            if (!used.contains(itemKey(tag, item))) result.append(item);
+        }
+    }
     while (!base.firstChild().isNull()) base.removeChild(base.firstChild());
     for (const QDomElement& item : result) base.appendChild(item);
+}
+
+void mergeNativeModelNodes(QDomElement node, const QString& path,
+                           const QHash<QString, QDomElement>& transforms)
+{
+    if (node.isNull()) return;
+    const auto properties = transforms.value(path).firstChildElement(QStringLiteral("PropertyManager"));
+    auto stored = node.firstChildElement(QStringLiteral("PropertyManager"));
+    if (!stored.isNull() && !properties.isNull()) mergeProperties(stored, properties);
+    const auto children = node.firstChildElement(QStringLiteral("Model3DTransformNodeChildren"));
+    for (auto child = children.firstChildElement(QStringLiteral("Model3DTransformNode"));
+         !child.isNull(); child = child.nextSiblingElement(QStringLiteral("Model3DTransformNode"))) {
+        const QString name = child.firstChildElement(QStringLiteral("GroupName")).text();
+        if (!name.isEmpty())
+            mergeNativeModelNodes(child, composition::modelChildPath(path, name), transforms);
+    }
 }
 
 void mergeElement(QDomElement base, const QDomElement& generated)
@@ -320,6 +389,18 @@ void mergeElement(QDomElement base, const QDomElement& generated)
     if (isKeyedList(tag)) {
         mergeKeyedList(base, generated);
         return;
+    }
+    if (tag == QLatin1String("Model3DLayer")) {
+        const auto nodes = generated.firstChildElement(QStringLiteral("OpenVegasModelNodes"));
+        if (!nodes.isNull()) {
+            QHash<QString, QDomElement> transforms;
+            for (auto node = nodes.firstChildElement(); !node.isNull(); node = node.nextSiblingElement())
+                transforms.insert(node.firstChildElement(QStringLiteral("GroupName")).text(), node);
+            auto root = base.firstChildElement(QStringLiteral("Model3DAssetInstances"))
+                            .firstChildElement(QStringLiteral("Model3DAssetInstance"))
+                            .firstChildElement(QStringLiteral("Model3DTransformNode"));
+            mergeNativeModelNodes(root, composition::kModelRootPath, transforms);
+        }
     }
     stripPortExtensions(base);
     if (tag != QLatin1String("VegasEffectsProject")) copyAttributes(base, generated);

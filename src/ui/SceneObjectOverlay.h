@@ -81,6 +81,8 @@ public:
         QPointF position;
         bool light = false;
         bool target = false;   // the layer's Target, not the layer
+        int axis = -1;
+        QPointF projection; // canvas displacement per unit of local position
     };
     struct Drawing
     {
@@ -108,6 +110,8 @@ private:
     bool m_moved = false;
     int m_dragLayer = -1;
     bool m_dragTarget = false;
+    int m_dragAxis = -1;
+    QPointF m_axisProjection;
     QPointF m_pressCanvas;
     composition::LayerTransform m_before;
     // What the dragged layer's parent puts it under: drags happen in the

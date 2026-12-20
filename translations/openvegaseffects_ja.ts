@@ -990,6 +990,11 @@
         <source>Exclusion</source>
         <translation>除外</translation>
     </message>
+    <message>
+        <location filename="../src/composition/Layer.h" line="102"/>
+        <source>Subtract</source>
+        <translation>減算</translation>
+    </message>
 </context>
 <context>
     <name>CameraLayerGroupFactory</name>
@@ -2167,6 +2172,10 @@ This cannot be undone.</source>
 </context>
 <context>
     <name>LayerKind</name>
+    <message>
+        <source>Composite</source>
+        <translation>コンポジット</translation>
+    </message>
     <message>
         <location filename="../src/composition/Layer.h" line="773"/>
         <source>Media</source>
@@ -4768,8 +4777,8 @@ You can queue exports from multiple projects by opening each one in turn and add
     </message>
     <message>
         <location filename="../src/project/PsdImport.cpp" line="500"/>
-        <source>%1: the smart filter &quot;%2&quot; has no equivalent; the layer keeps its filtered pixels.</source>
-        <translation>%1: スマートフィルター「%2」に相当するものがないため、レイヤーはフィルター適用後のピクセルのままです。</translation>
+        <source>%1: the smart filter &quot;%2&quot; has no equivalent.</source>
+        <translation>%1：スマートフィルター「%2」に対応するエフェクトがありません。</translation>
     </message>
     <message>
         <location filename="../src/project/PsdImport.cpp" line="538"/>
@@ -4886,11 +4895,6 @@ You can queue exports from multiple projects by opening each one in turn and add
         <location filename="../src/project/PsdImport.cpp" line="1313"/>
         <source>%1: a clipped adjustment applies to everything below it.</source>
         <translation>%1: クリッピングされた調整は、その下のすべてに適用されます。</translation>
-    </message>
-    <message>
-        <location filename="../src/project/PsdImport.cpp" line="1414"/>
-        <source>%1: its source document is not split into layers: split, it would differ from Photoshop&apos;s picture of it by %2 levels.</source>
-        <translation>%1: 埋め込まれたドキュメントはレイヤーに分割されません。分割すると Photoshop の画像と %2 レベル異なります。</translation>
     </message>
     <message>
         <location filename="../src/project/PsdImport.cpp" line="1552"/>
@@ -5163,6 +5167,22 @@ You can queue exports from multiple projects by opening each one in turn and add
 </context>
 <context>
     <name>openvegas::ui::EffectInspector</name>
+    <message>
+        <source>Use Proxy</source>
+        <translation>プロキシを使用</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <translation>ミュート</translation>
+    </message>
+    <message>
+        <source>Show Waveform</source>
+        <translation>波形を表示</translation>
+    </message>
+    <message>
+        <source>Audio</source>
+        <translation>オーディオ</translation>
+    </message>
     <message>
         <location filename="../ui/panels/Controls.ui" line="17"/>
         <source>Controls</source>
@@ -6124,8 +6144,8 @@ You can queue exports from multiple projects by opening each one in turn and add
     </message>
     <message>
         <location filename="../ui/MainWindow.ui" line="31"/>
-        <source>&amp;New Effect</source>
-        <translation>新しいエフェクト(&amp;N)</translation>
+        <source>&amp;Effects</source>
+        <translation>エフェクト(&amp;E)</translation>
     </message>
     <message>
         <location filename="../ui/MainWindow.ui" line="35"/>
@@ -6730,8 +6750,8 @@ You can queue exports from multiple projects by opening each one in turn and add
     </message>
     <message>
         <location filename="../src/ui/MainWindow.cpp" line="298"/>
-        <source>Photoshop Documents (%1)</source>
-        <translation>Photoshop ドキュメント (%1)</translation>
+        <source>Layered Images (%1)</source>
+        <translation>レイヤー付き画像 (%1)</translation>
     </message>
     <message>
         <location filename="../src/ui/MainWindow.cpp" line="749"/>
@@ -6888,8 +6908,8 @@ Do you want to import sequences as videos, or import individual images?</source>
     </message>
     <message>
         <location filename="../src/ui/MainWindow.cpp" line="3125"/>
-        <source>Import Photoshop Document</source>
-        <translation>Photoshop ドキュメントの読み込み</translation>
+        <source>Import Layered Image</source>
+        <translation>レイヤー付き画像の読み込み</translation>
     </message>
     <message>
         <location filename="../src/ui/MainWindow.cpp" line="3126"/>
@@ -6918,8 +6938,8 @@ Do you want to import sequences as videos, or import individual images?</source>
     </message>
     <message>
         <location filename="../src/ui/MainWindow.cpp" line="3137"/>
-        <source>Import the other Photoshop documents the same way</source>
-        <translation>他の Photoshop ドキュメントも同じ方法で読み込む</translation>
+        <source>Import the other layered images the same way</source>
+        <translation>他のレイヤー付き画像も同じ方法で読み込む</translation>
     </message>
     <message>
         <location filename="../src/ui/MainWindow.cpp" line="3225"/>
@@ -6929,10 +6949,10 @@ Do you want to import sequences as videos, or import individual images?</source>
     </message>
     <message>
         <location filename="../src/ui/MainWindow.cpp" line="3234"/>
-        <source>Some parts of the Photoshop document could not be carried over:
+        <source>Some parts of the layered image could not be carried over:
 
 %1</source>
-        <translation>Photoshop ドキュメントの一部は引き継げませんでした:
+        <translation>レイヤー付き画像の一部は引き継げませんでした:
 
 %1</translation>
     </message>
@@ -7632,6 +7652,10 @@ Continue?</source>
 </context>
 <context>
     <name>openvegas::ui::MediaPanel</name>
+    <message>
+        <source>Reverse sort order</source>
+        <translation>並べ替え順を反転</translation>
+    </message>
     <message>
         <location filename="../ui/panels/Media.ui" line="5"/>
         <location filename="../src/ui/MediaPanel.cpp" line="382"/>
@@ -9749,6 +9773,10 @@ From Footage</source>
         <location filename="../src/ui/TimelineWidget.cpp" line="2443"/>
         <source>Track select forwards (A)</source>
         <translation>トラックを前方選択 (A)</translation>
+    </message>
+    <message>
+        <source>Track select backwards (Shift+A)</source>
+        <translation>トラックを後方選択 (Shift+A)</translation>
     </message>
     <message>
         <location filename="../src/ui/TimelineWidget.cpp" line="2118"/>

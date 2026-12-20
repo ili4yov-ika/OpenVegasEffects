@@ -1,4 +1,5 @@
 #include "media/PsdDocument.h"
+#include "media/LayeredImage.h"
 
 #include <QBuffer>
 #include <QDateTime>
@@ -1260,6 +1261,7 @@ QImage flattenLayers(const PsdDocument& document)
 
 QImage readStillImage(const QString& path)
 {
+    if (isImageLayerPath(path) || isLayeredImageFile(path)) return readLayeredStill(path);
     if (isPsdMarkerPath(path)) {
         const MarkerTarget target = resolveMarker(path);
         if (!target.document) return {};
@@ -1294,6 +1296,13 @@ QImage readStillImage(const QString& path)
 
 QSize stillImageSize(const QString& path)
 {
+    if (isImageLayerPath(path) || isLayeredImageFile(path)) {
+        const auto document = openLayeredImage(path);
+        if (!document) return {};
+        if (!isImageLayerPath(path)) return document->size();
+        const auto* layer = imageLayerForPath(*document, path);
+        return layer ? layer->bounds.size() : QSize();
+    }
     if (isPsdMarkerPath(path)) {
         const MarkerTarget target = resolveMarker(path);
         if (!target.document) return {};

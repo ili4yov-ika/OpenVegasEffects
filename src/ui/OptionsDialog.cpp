@@ -761,7 +761,7 @@ void OptionsDialog::browseFile(QLineEdit* target, const QString& filter)
 // Deletes a cache file or a cache folder's contents (the folder too with
 // removeRoot), after asking. The home folder and drive roots are refused,
 // so a mistyped path cannot wipe them.
-void OptionsDialog::clearManagedPath(const QString& path, const QString& description,
+bool OptionsDialog::clearManagedPath(const QString& path, const QString& description,
                                      bool removeRoot)
 {
     const QFileInfo info(path);
@@ -772,17 +772,17 @@ void OptionsDialog::clearManagedPath(const QString& path, const QString& descrip
         || QDir::cleanPath(absolute) == root) {
         QMessageBox::warning(this, tr("Clear Cache"),
                              tr("The selected path is not a safe cache location."));
-        return;
+        return false;
     }
     if (!info.exists()) {
         QMessageBox::information(this, tr("Clear Cache"),
                                  tr("%1 is already empty.").arg(description));
-        return;
+        return false;
     }
     if (QMessageBox::question(this, tr("Clear Cache"),
             tr("Delete %1 at\n%2?").arg(description, QDir::toNativeSeparators(absolute)),
             QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel) != QMessageBox::Yes) {
-        return;
+        return false;
     }
 
     bool ok = true;
@@ -803,6 +803,7 @@ void OptionsDialog::clearManagedPath(const QString& path, const QString& descrip
         QMessageBox::warning(this, tr("Clear Cache"),
                              tr("Some files in %1 could not be removed.").arg(description));
     }
+    return ok;
 }
 
 // Cache page. Field set and semantics come from the reference: the media cache
@@ -897,7 +898,9 @@ QWidget* OptionsDialog::buildCachePage()
     auto* clearTimeline = new QPushButton(tr("Delete Timeline Cache"), timelineGroup);
     clearTimeline->setObjectName(QStringLiteral("toolButtonDeleteTimelineCache"));
     connect(clearTimeline, &QPushButton::clicked, this, [this] {
-        clearManagedPath(m_timelineCachePath->text(), tr("timeline cache"));
+        const auto directory = m_timelineCachePath->text().trimmed();
+        if (clearManagedPath(directory, tr("timeline cache")))
+            emit timelineCacheCleared(directory);
     });
     timelineForm->addRow(clearTimeline);
     root->addWidget(timelineGroup);

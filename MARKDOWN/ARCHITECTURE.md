@@ -59,13 +59,21 @@ plan; concrete decisions live in code.
    (media assets, layers, clips, effect instances). `src/composition/*` and
    `src/media/*` provide the first pass.
 
-7. **Cache.** Reference maintains SQLite-backed media/timeline/OFX caches
-   (`CacheDBManager`). `src/cache/CacheDB.cpp` opens `cache.db` under
-   `Presets/` and keeps a `cache_entries` table.
+7. **Cache.** The SQLite media cache and the preview frame cache have
+   different lifetimes. `RenderManager` keeps a bounded in-memory frame
+   cache and indexes completed frames by shot state and preview quality.
+   `FrameDiskCache` stores compressed frames in the timeline cache folder.
+   The blue strip at the bottom of the ruler shows half-open frame ranges
+   available in memory or on disk.
 
-8. **Render.** Reference runs rendering workers and a pipeline for frame
-   output. `src/render/RenderManager` moves a placeholder worker to a worker
-   thread and mirrors `requestFrame`/`frameReady` flow.
+8. **Render.** After the configured idle delay (two seconds by default),
+   automatic caching fills missing frames from the start of the shot.
+   The manual cache command starts at the playhead. Playback and scrubbing
+   interrupt the background pass. A worker renders frames and handles disk
+   compression and decompression outside the UI thread.
+   For independent 2D layers, the preview key omits layers outside their
+   clip spans. Complex scenes and large edit lists use the entire shot
+   state to avoid reusing frames that depend on other layers.
 
 ## Module map
 

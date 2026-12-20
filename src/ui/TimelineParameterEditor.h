@@ -1,6 +1,7 @@
 #include "ui/Theme.h"
 #pragma once
 #include "plugin/EffectSpec.h"
+#include "composition/Layer.h"
 #include "ui/TextPropertyWidgets.h"
 #include "ui/ScreenColorPicker.h"
 #include <QCheckBox>
@@ -16,6 +17,17 @@
 #include <QToolButton>
 
 namespace openvegas::ui {
+// VEGFX stores the referenced mask by ID. Display names can repeat and change.
+inline void populateMaskChoices(plugin::EffectParameterSpec& param, const composition::Layer& layer)
+{
+    param.choices = {QCoreApplication::translate("openvegas::ui::EffectInspector", "None")};
+    param.choiceValues = {QStringLiteral("00000000-0000-0000-0000-000000000000")};
+    for (const auto& mask : layer.masks) {
+        param.choices.append(mask.name);
+        param.choiceValues.append(mask.id.value());
+    }
+}
+
 // Editors have an explicit refresh path: playhead changes update values without
 // destroying the focused field, popup or an in-progress scrub.
 inline QWidget* timelineParameterEditor(QWidget* parent, const plugin::EffectParameterSpec& spec,
@@ -38,7 +50,7 @@ inline QWidget* timelineParameterEditor(QWidget* parent, const plugin::EffectPar
         });
         action();
     };
-    if (!spec.choices.isEmpty() || type == "layer") {
+    if (!spec.choices.isEmpty() || type == "layer" || type == "mask") {
         auto* combo = new QComboBox(root);
         combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
         combo->setMinimumContentsLength(1);
@@ -47,13 +59,18 @@ inline QWidget* timelineParameterEditor(QWidget* parent, const plugin::EffectPar
             combo->addItem(spec.choices.at(i),
                            hasStoredValues ? QVariant(spec.choiceValues.at(i)) : QVariant());
         }
-        const QString current = read().toString();
+        auto selectedValue = [read, isMask = type == "mask"] {
+            const QString value = read().toString();
+            return isMask && (value.isEmpty() || value == "0")
+                ? QStringLiteral("00000000-0000-0000-0000-000000000000") : value;
+        };
+        const QString current = selectedValue();
         if ((hasStoredValues ? combo->findData(current) : combo->findText(current)) < 0) {
             combo->addItem(current, hasStoredValues ? QVariant(current) : QVariant());
         }
         layout->addWidget(combo);
-        refresh(combo, [combo, read, hasStoredValues] {
-            const QString value = read().toString();
+        refresh(combo, [combo, selectedValue, hasStoredValues] {
+            const QString value = selectedValue();
             const int index = hasStoredValues ? combo->findData(value) : combo->findText(value);
             if (index >= 0) combo->setCurrentIndex(index);
         });
@@ -71,6 +88,7 @@ inline QWidget* timelineParameterEditor(QWidget* parent, const plugin::EffectPar
     } else if (type == "button") {
         auto* button = new QToolButton(root);
         button->setText(spec.displayName);
+        button->setToolTip(QString(spec.displayName).replace("&&", "&"));
         button->setToolButtonStyle(Qt::ToolButtonTextOnly);
         layout->addWidget(button, 1);
         QObject::connect(button, &QToolButton::clicked, root, [root, write] {
@@ -95,8 +113,13 @@ inline QWidget* timelineParameterEditor(QWidget* parent, const plugin::EffectPar
         spin->setAlignment(Qt::AlignRight);
         if (!spec.unit.isEmpty()) spin->setSuffix(" " + spec.unit);
         spin->setMinimumWidth(25);
+        auto* dial = type == "angle" ? new AngleDial(spin, spec.unit == "rad", root) : nullptr;
+        if (dial) layout->addWidget(dial);
         layout->addWidget(spin);
-        refresh(spin, [spin, read] { spin->setValue(read().toDouble()); });
+        refresh(spin, [spin, read, dial] {
+            spin->setValue(read().toDouble());
+            if (dial) dial->refresh();
+        });
         QObject::connect(spin, &QDoubleSpinBox::valueChanged, root, [write, type](double value) {
             write(type == "int" ? QVariant(qRound(value)) : QVariant(value));
         });
@@ -145,22 +168,28 @@ inline QWidget* timelineParameterEditor(QWidget* parent, const plugin::EffectPar
             swatch->setStyleSheet(QStringLiteral("QToolButton { background: %1; border: 1px solid #888; }")
                 .arg(color.isValid() ? color.name() : "#ffffff"));
         };
-        for (int axis = 0; axis < 3; ++axis) {
+        const auto colorText = [](QColor c) {
+            return c.alpha() == 255 ? c.name() : c.name(QColor::HexArgb);
+        };
+        for (int axis = 0; axis < (spec.hasAlpha ? 4 : 3); ++axis) {
             auto* channel = new TextScrubber<QSpinBox>(root);
             channel->setRange(0, 255);
             channel->setMinimumWidth(26);
             channel->setButtonSymbols(QAbstractSpinBox::NoButtons);
             channel->setAlignment(Qt::AlignRight);
-            channel->setToolTip(QStringList{"Red", "Green", "Blue"}[axis]);
+            channel->setToolTip(QStringList{"Red", "Green", "Blue", "Alpha"}[axis]);
             layout->addWidget(channel, 1);
             refresh(channel, [channel, axis, read] {
                 const QColor c(read().toString());
-                channel->setValue(axis == 0 ? c.red() : axis == 1 ? c.green() : c.blue());
+                channel->setValue(axis == 0 ? c.red() : axis == 1 ? c.green() : axis == 2 ? c.blue() : c.alpha());
             });
-            QObject::connect(channel, &QSpinBox::valueChanged, root, [read, write, axis, updateColor](int value) {
+            QObject::connect(channel, &QSpinBox::valueChanged, root, [read, write, axis, updateColor, colorText](int value) {
                 QColor c(read().toString());
-                if (axis == 0) c.setRed(value); else if (axis == 1) c.setGreen(value); else c.setBlue(value);
-                write(c.name()); updateColor();
+                if (axis == 0) c.setRed(value);
+                else if (axis == 1) c.setGreen(value);
+                else if (axis == 2) c.setBlue(value);
+                else c.setAlpha(value);
+                write(colorText(c)); updateColor();
             });
         }
         auto* pipette = new QToolButton(root);
@@ -170,12 +199,17 @@ inline QWidget* timelineParameterEditor(QWidget* parent, const plugin::EffectPar
         pipette->setToolTip(QObject::tr("Pick a color on screen"));
         layout->addWidget(pipette); layout->addWidget(swatch);
         refresh(swatch, updateColor);
-        QObject::connect(swatch, &QToolButton::clicked, root, [root, read, write, updateColor] {
-            const QColor color = interfaceColor(QColor(read().toString()), root);
-            if (color.isValid()) { write(color.name()); updateColor(); }
+        const auto pickRgb = [read, write, updateColor, colorText](QColor color) {
+            if (!color.isValid()) return;
+            color.setAlpha(QColor(read().toString()).alpha());
+            write(colorText(color));
+            updateColor();
+        };
+        QObject::connect(swatch, &QToolButton::clicked, root, [root, read, pickRgb] {
+            pickRgb(interfaceColor(QColor(read().toString()), root));
         });
-        QObject::connect(pipette, &QToolButton::clicked, root, [root, write, updateColor] {
-            auto* picker = new ScreenColorPicker(root, [write, updateColor](QColor c) { write(c.name()); updateColor(); });
+        QObject::connect(pipette, &QToolButton::clicked, root, [root, pickRgb] {
+            auto* picker = new ScreenColorPicker(root, pickRgb);
             picker->show(); picker->activateWindow(); picker->setFocus();
         });
     } else {

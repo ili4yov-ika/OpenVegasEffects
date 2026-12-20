@@ -10,7 +10,7 @@ namespace ui {
 
 // Viewer magnification control, ported from the reference
 // `biff::ui::common::ViewScaleButton`: a "fit" + fixed-percent zoom picker
-// with zoom-out/in buttons. Zoom factors follow the reference viewer scale
+// with zoom-out/in actions. Zoom factors follow the reference viewer scale
 // ladder (fit, then 25%..200%).
 class ViewScaleButton : public QWidget
 {
@@ -24,6 +24,7 @@ public:
     bool isFit() const { return m_zoomPercent < 0; }
 
 public slots:
+    void setFitPercent(double percent);
     void setZoomPercent(int percent); // -1 for fit
     void zoomIn();
     void zoomOut();
@@ -34,11 +35,8 @@ signals:
 
 private:
     void updateButtonText();
-    QToolButton* makeToolButton(const QString& text, void (ViewScaleButton::*slot)());
-
-    QToolButton* m_outButton = nullptr;
+    double m_fitPercent = 100.0;
     QToolButton* m_labelButton = nullptr;
-    QToolButton* m_inButton = nullptr;
     int m_zoomPercent = -1;
 };
 

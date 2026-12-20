@@ -5,6 +5,7 @@
 #include <QElapsedTimer>
 #include <QHash>
 #include <QImage>
+#include <QMap>
 #include <QObject>
 #include <QSize>
 #include <QThread>
@@ -59,6 +60,7 @@ using PreviewCancellation = std::shared_ptr<std::atomic_bool>;
 
 // Shares the renderer's RGBA storage for the lifetime of the image.
 QImage imageFromFrame(QByteArray rgba, const QSize& size);
+int previewFrameAt(const composition::Composition& shot, double seconds);
 
 struct FrameRequest
 {
@@ -66,6 +68,7 @@ struct FrameRequest
     double timeSeconds = 0.0;
     QSize size;
     core::Identifier cacheKey;
+    FrameDiskCache diskCache;
     // Set from the viewer's quality button. The reference's profiles are lists
     // of switches (profile-2d-effects-rendering, profile-shadows, ...); of them
     // this renderer has only the first, so a profile reaches it as this one
@@ -137,6 +140,7 @@ public slots:
     void renderFrame(const FrameRequest& request, QByteArray mediaBytes);
 
 signals:
+    void diskCacheHit();
     void frameReady(int frameIndex, QByteArray rgba, QSize size, QString cacheKey,
                     PreviewCancellation cancellation);
     void failed(int frameIndex, QString message);
@@ -159,6 +163,8 @@ private:
     QSize sceneCanvas(const QSize& canvasSize) const;
     // Applies the clip's enabled effects to an already-rendered clip image.
     void applyClipEffects(QImage& image, const composition::Clip& clip, int frame) const;
+    void applyGradeLayer(QImage& image, const composition::Layer& grade, double timeSeconds,
+                         double parentOpacity) const;
     // Runs native Behavior callbacks and applies their 2D matrix to the
     // already-rendered clip. Returns the accumulated opacity multiplier.
     double applyClipBehaviors(QImage& image, const composition::Layer& layer,
@@ -188,7 +194,7 @@ private:
     // full square size when not given) and drawn scaled into `canvasSize`.
     QImage renderClip(const composition::Layer& layer, const composition::Clip& clip,
                       double localTimeSeconds, const QSize& canvasSize, int frame,
-                      const QSize& space = QSize()) const;
+                      const QSize& space = QSize(), QImage* destination = nullptr) const;
     // Rasterises a 3D model layer over the whole canvas, transparent where the
     // model is not. Null when the layer has no geometry to draw.
     // A layer's own picture at `frame` - its content and effects without its
@@ -378,7 +384,7 @@ public:
 
     RenderState state() const { return m_state; }
 
-    void setComposition(std::shared_ptr<composition::Composition> comp) { m_composition = std::move(comp); }
+    void setComposition(std::shared_ptr<composition::Composition> comp);
     void setMediaManager(std::shared_ptr<media::MediaManager> media) { m_mediaManager = std::move(media); }
 
     // `renderEffects` comes from the viewer's quality profile; the size is the
@@ -399,13 +405,17 @@ public:
     }
     void cancelAll();
     void startPlaybackCache(double fromSeconds, const QSize& size, bool renderEffects = true,
-                            bool transparentBackground = false);
+                            bool transparentBackground = false, bool fillGaps = false);
     void cancelPlaybackCache();
     bool isCaching() const { return m_caching; }
     int cachedFrameCount() const { return m_frameCache.size(); }
     // Options/TimelineCache: frames rendered by the playback cache are also
     // written here and read back before rendering. Empty disables it.
-    void setDiskCacheDirectory(const QString& directory) { m_diskCache.setDirectory(directory); }
+    void setDiskCacheDirectory(const QString& directory);
+    void forgetDiskTimelineFrames();
+    // Half-open ranges of frames observed in the cache for the current shot
+    // and quality. Reports only complete frames still available for reuse.
+    QVector<QPair<int, int>> cachedTimelineRanges(const QSize& size, bool renderEffects, bool diskOnly = false) const;
     // Which decoded media the frames are built from ("proxy" while previewing
     // through proxies); part of the cache key so export never reuses them.
     void setMediaVariant(const QString& variant) { m_mediaVariant = variant; }
@@ -425,6 +435,7 @@ signals:
     void playbackCacheProgress(int completed, int total);
     void playbackCacheFinished();
     void playbackCacheFailed(QString reason);
+    void timelineCacheChanged();
 
 private:
     void spawnWorker();
@@ -436,12 +447,31 @@ private:
     void requestNextCacheFrame();
     // Cache key of a frame: everything the picture depends on, including the
     // contents of nested shots and the size/mtime of the media files.
-    QString frameCacheKey(const FrameRequest& request) const;
+    QString frameCacheKey(const FrameRequest& request, QString* timelineGroup = nullptr) const;
+    bool useVulkanForPreview() const;
+    struct TimelineCachePosition
+    {
+        QString group;
+        int frame = -1;
+    };
+    struct CachedTimelineFrame
+    {
+        QString key;
+        bool onDisk = false;
+    };
+    void rememberTimelineFrame(const TimelineCachePosition& position, const QString& key);
+    TimelineCachePosition m_previewCachePosition;
+    TimelineCachePosition m_backgroundCachePosition;
+    PreviewCancellation m_backgroundCancellation;
+    using TimelineCacheFrames = QMap<int, CachedTimelineFrame>;
+    QCache<QString, TimelineCacheFrames> m_timelineFrames{64};
     QCache<QString, QByteArray> m_frameCache{256 * 1024}; // cost in KiB
     FrameDiskCache m_diskCache;
     int m_diskCacheHits = 0;
     QString m_mediaVariant;
     bool m_caching = false;
+    QVector<QPair<int, int>> m_cacheSkipRanges;
+    qsizetype m_cacheSkipIndex = 0;
     int m_cacheFrame = 0, m_cacheFirst = 0, m_cacheLast = 0;
     int m_cacheRequest = -1;
     QSize m_cacheSize;

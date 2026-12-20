@@ -53,6 +53,8 @@ public:
     bool mousePress(ViewerPointerEvent& event) override;
     void mouseMove(ViewerPointerEvent& event) override;
     void mouseRelease(ViewerPointerEvent& event) override;
+    void hover(ViewerPointerEvent& event) override;
+    bool rotatesModel() const { return m_rotationAxis >= 0; }
 
     // The node of the nearest face at a canvas point; "" over the model's own
     // faces, a null string when nothing of the model is there.
@@ -70,6 +72,10 @@ private:
         bool valid = false;
     };
     Scene sceneFor(const Target& target) const;
+    bool rotationCentre(const Target& target, const Scene& scene, const ViewerMapping& mapping,
+                        QPointF* centre) const;
+    int rotationHandleAt(const Target& target, const Scene& scene, const ViewerPointerEvent& event) const;
+    void rotateModel(composition::Layer& layer, int frame, const QPointF& pointer);
     const model3d::Mesh* meshFor(const composition::Layer& layer) const;
     // Screen point (canvas pixels) and NDC depth of a model-space point under
     // a node's matrix; false behind the eye.
@@ -90,6 +96,12 @@ private:
 
     bool m_dragging = false;
     bool m_moved = false;
+    int m_rotationAxis = -1;
+    QPointF m_rotationCentre;
+    double m_lastAngle = 0.0;
+    double m_rotationDelta = 0.0;
+    int m_dragFrame = 0;
+    core::Identifier m_dragLayer;
     QPointF m_pressCanvas;
     QString m_dragNode;
     composition::LayerTransform m_before;

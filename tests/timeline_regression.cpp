@@ -31,6 +31,9 @@
 #include "ui/ScrubberSpinBox.h"
 #include "ui/LayoutTransformCommand.h"
 #include <QScrollArea>
+#include <QDataStream>
+#include <zlib.h>
+#include "media/LayeredImage.h"
 #include "ui/TimelineValueGraphView.h"
 #include "ui/Theme.h"
 #include "ui/TimelineParameterEditor.h"
@@ -491,6 +494,16 @@ class TimelineRegression : public QObject {
     std::shared_ptr<composition::Composition> comp;
     std::unique_ptr<ui::TimelineWidget> panel;
     QUndoStack history;
+    static void dragWithModifiers(QWidget* widget, Qt::MouseButton button,
+                                  Qt::KeyboardModifiers modifiers, QPoint from, QPoint to) {
+        for (auto type : {QEvent::MouseButtonPress, QEvent::MouseMove, QEvent::MouseButtonRelease}) {
+            const QPoint p = type == QEvent::MouseButtonPress ? from : to;
+            QMouseEvent event(type, p, widget->mapToGlobal(p),
+                              type == QEvent::MouseMove ? Qt::NoButton : button,
+                              type == QEvent::MouseButtonRelease ? Qt::NoButton : button, modifiers);
+            QApplication::sendEvent(widget, &event);
+        }
+    }
     QTreeWidgetItem* parameter(int p) {
         for (QTreeWidgetItemIterator it(tree()); *it; ++it)
             if ((*it)->data(0, Qt::UserRole + 3).isValid() && (*it)->data(0, Qt::UserRole + 3).toInt() == p) return *it;
@@ -543,6 +556,311 @@ private slots:
         panel->show(); QTest::qWait(40);
     }
     void cleanup() { panel.reset(); history.clear(); }
+    void nativeWidgetCoverage() {
+        const QString root = qEnvironmentVariable("OPENVEGAS_WIDGET_AUDIT");
+        if (root.isEmpty()) QSKIP("Set OPENVEGAS_WIDGET_AUDIT to the trusted VEGAS Effects directory");
+        QDirIterator modules(root + "/Plugins", {"*.hfpl", "*.hfplx"}, QDir::Files, QDirIterator::Subdirectories);
+        int files = 0, count = 0, hidden = 0, empty = 0;
+        QMap<QString, int> totals;
+        while (modules.hasNext()) {
+            const QString path = modules.next();
+            const auto info = plugin::loadNativePluginMetadata(path, root);
+            QVERIFY2(info.parametersChecked && !info.parametersFaultCode && info.metadataFromModule
+                     && info.parametersError.isEmpty(), qPrintable(path + " " + info.parametersError));
+            ++files;
+            if (info.parameters.isEmpty()) ++empty;
+            for (auto spec : info.parameters) {
+                ++count;
+                hidden += spec.hidden;
+                const auto type = spec.type;
+                ++totals[type];
+                if (type == "mask") ui::populateMaskChoices(spec, composition::Layer{});
+                QVariant value = spec.defaultValue;
+                QVector<std::function<void()>> readers;
+                std::unique_ptr<QWidget> w(ui::timelineParameterEditor(nullptr, spec, "audit",
+                    [&] { return value; }, [&](QVariant v) { value = v; }, readers));
+                for (const auto& refresh : readers) refresh();
+                QCOMPARE(value.toString(), spec.defaultValue);
+                const auto spins = w->findChildren<QDoubleSpinBox*>().size();
+                const bool valid = [&]() -> bool {
+                    if (!spec.choices.isEmpty() || type == "mask" || type == "layer") return w->findChild<QComboBox*>();
+                    if (type == "angle") return spins == 1 && w->findChild<QWidget*>("angleDial");
+                    if (type == "double" || type == "float" || type == "int") return spins == 1;
+                    if (type == "point2d") return spins == 2;
+                    if (type == "point3d" || type == "orientation") return spins == 3;
+                    if (type == "bool") return w->findChild<QCheckBox*>();
+                    if (type == "label") return w->findChild<QLabel*>();
+                    if (type == "button") return w->findChild<QToolButton*>();
+                    if (type == "color") return w->findChildren<QSpinBox*>().size() == 3
+                        && w->findChild<QToolButton*>("audit.swatch") && w->findChild<QToolButton*>("audit.pipette");
+                    if (type == "string") return w->findChild<QLineEdit*>();
+                    if (type == "open-file" || type == "save-file" || type == "multiline" || type == "directory")
+                        return w->findChild<QLineEdit*>() && w->findChild<QToolButton*>();
+                    return false;
+                }();
+                QVERIFY2(valid, qPrintable(path + " " + spec.name + " " + type));
+            }
+        }
+        qInfo() << files << "modules," << empty << "empty," << count << "parameters," << hidden << "hidden" << totals;
+        QVERIFY(files > 0 && count > 0);
+    }
+    // Exercise the real panel builders as well as the shared editor factory.
+    // The inspector keeps hidden controls for later, the timeline omits them.
+    void registeredPluginEditors() {
+        const QString root = qEnvironmentVariable("OPENVEGAS_WIDGET_AUDIT");
+        if (root.isEmpty()) QSKIP("Set OPENVEGAS_WIDGET_AUDIT to the trusted VEGAS Effects directory");
+        auto manager = plugin::createPluginManager();
+        manager->setPluginDirs({root + "/Plugins"});
+        const auto cleanup = qScopeGuard([] {
+            plugin::releaseNativeEffectThreadRenderer();
+            plugin::clearNativeControlStates();
+            plugin::clearNativeEffectModules();
+        });
+        QVERIFY(manager->scan().isSuccess());
+        int fields = 0, shown = 0;
+        const auto ids = manager->allPluginIds();
+        for (const auto& id : ids) {
+            const auto spec = manager->spec(id);
+            auto shot = std::make_shared<composition::Composition>();
+            shot->setSize(128, 96);
+            shot->setDurationSeconds(5);
+            auto& layer = shot->addLayer("Layer");
+            composition::LayerMask mask;
+            mask.name = "Test mask";
+            layer.masks.append(mask);
+            composition::Effect effect;
+            effect.name = spec.displayName;
+            effect.pluginId = id;
+            for (const auto& p : spec.parameters) effect.parameterValues.append(p.defaultValue);
+            composition::Clip clip;
+            clip.durationSeconds = 5;
+            clip.effects.append(effect);
+            layer.clips.append(clip);
+            const QString instance = layer.id.value() + "/0/0";
+            ui::EffectInspector inspector;
+            inspector.setPluginManager(manager.get());
+            inspector.setComposition(shot);
+            inspector.setSelection(0, 0);
+            ui::TimelineWidget timeline;
+            timeline.setPluginManager(manager.get());
+            timeline.setComposition(shot);
+            const auto& mounted = shot->layers().first().clips.first().effects.first();
+            QVERIFY2(mounted.enabled == effect.enabled, qPrintable(spec.name));
+            QCOMPARE(mounted.parameterValues, effect.parameterValues);
+            if (spec.name == "ColorCorrection") {
+                for (int i = 0; i < 4; ++i)
+                    QVERIFY(inspector.findChild<QWidget*>("controlsColorWheel_" + QString::number(i)));
+            }
+            for (int i = 0; i < spec.parameters.size(); ++i) {
+                const auto& p = spec.parameters[i];
+                const bool visible = plugin::nativeControlShown(instance, p.name, !p.hidden);
+                const auto valid = [&](QWidget* editor) {
+                    if (!editor) return false;
+                    if (p.type == "angle") return editor->findChild<QWidget*>("angleDial") != nullptr;
+                    if (p.type != "mask") return true;
+                    auto* combo = editor->findChild<QComboBox*>();
+                    return combo && combo->findData(mask.id.value()) >= 0;
+                };
+                const auto label = spec.name + '/' + p.name;
+                const auto suffix = QStringLiteral("Param_0_0_0_%1").arg(i);
+                QVERIFY2(valid(inspector.findChild<QWidget*>("controls" + suffix)), qPrintable(label));
+                auto* row = timeline.findChild<QWidget*>("timeline" + suffix);
+                QVERIFY2(visible ? valid(row) : !row, qPrintable(label));
+                ++fields;
+                shown += visible;
+            }
+        }
+        qInfo() << ids.size() << "registered effects," << fields << "inspector editors," << shown << "timeline editors";
+        QVERIFY(fields > 0 && shown > 0);
+    }
+    void nativeMaskPickerAndAngleControls() {
+        composition::Layer layer;
+        for (int i = 0; i < 2; ++i) {
+            composition::LayerMask mask;
+            mask.name = "Mask";
+            layer.masks.append(mask);
+        }
+        plugin::EffectParameterSpec spec;
+        spec.type = "mask";
+        ui::populateMaskChoices(spec, layer);
+        QVariant stored = "0";
+        QVector<std::function<void()>> readers;
+        QWidget holder;
+        auto create = [&] {
+            return ui::timelineParameterEditor(&holder, spec, "test",
+                [&] { return stored; }, [&](QVariant v) { stored = v; }, readers);
+        };
+        auto* combo = create()->findChild<QComboBox*>();
+        QVERIFY(combo);
+        QCOMPARE(combo->count(), 3);
+        QCOMPARE(combo->currentIndex(), 0);
+        combo->setCurrentIndex(2);
+        QCOMPARE(stored.toString(), layer.masks.at(1).id.value());
+        std::swap(layer.masks[0], layer.masks[1]);
+        layer.masks[0].name = "Renamed";
+        ui::populateMaskChoices(spec, layer);
+        QCOMPARE(create()->findChild<QComboBox*>()->currentText(), QString("Renamed"));
+
+        spec = {};
+        spec.type = "color";
+        spec.hasAlpha = true;
+        stored = "#80010203";
+        const auto channels = create()->findChildren<QSpinBox*>();
+        QCOMPARE(channels.size(), 4);
+        QCOMPARE(channels.last()->value(), 128);
+        channels.first()->setValue(255);
+        QCOMPARE(stored.toString(), QString("#80ff0203"));
+        channels.last()->setValue(32);
+        QCOMPARE(stored.toString(), QString("#20ff0203"));
+
+        spec = {};
+        spec.type = "angle";
+        spec.minimum = -36000;
+        spec.maximum = 36000;
+        spec.decimals = 4;
+        for (bool radians : {false, true}) {
+            spec.unit = radians ? QStringLiteral("rad") : QString(QChar(0xb0));
+            const double turn = radians ? 2 * qDegreesToRadians(180.) : 360.;
+            stored = 1.75 * turn;
+            auto* editor = create();
+            auto* dial = editor->findChild<QWidget*>("angleDial");
+            QVERIFY(dial);
+            dragWithModifiers(dial, Qt::LeftButton, {}, {2, 9}, {9, 2});
+            QVERIFY(qAbs(stored.toDouble() - turn * 2.) < 0.001);
+            auto* field = editor->findChild<QLineEdit*>();
+            QVERIFY(field);
+            QTest::mouseClick(field, Qt::LeftButton, Qt::ControlModifier);
+            QVERIFY(qAbs(stored.toDouble() + turn * 2.) < 0.001);
+        }
+    }
+    void viewerMaskGesturesAndCurveRoundTrip() {
+        ui::ViewerWidget viewer;
+        viewer.resize(860, 540);
+        viewer.setProjectSize({640, 360});
+        QImage image(640, 360, QImage::Format_RGB32);
+        image.fill(Qt::red);
+        viewer.setFrame(image);
+        viewer.setZoomPercent(100);
+        viewer.show();
+        QTest::qWait(30);
+        const QPoint start(380, 220), finish(470, 270);
+        const auto before = viewer.mapping().imageRect;
+        dragWithModifiers(&viewer, Qt::RightButton, {}, start, finish);
+        QCOMPARE(viewer.mapping().imageRect, before.translated(finish - start));
+        viewer.setTool(ui::ViewerWidget::ViewerTool::Rectangle);
+        QRectF shape;
+        connect(&viewer, &ui::ViewerWidget::maskCreationRequested,
+                [&](int, QRectF bounds) { shape = bounds; });
+        dragWithModifiers(&viewer, Qt::LeftButton, Qt::ShiftModifier, start, finish);
+        QCOMPARE(shape.size(), QSizeF(90, 90));
+        dragWithModifiers(&viewer, Qt::LeftButton, Qt::AltModifier, start, finish);
+        QCOMPARE(shape.size(), QSizeF(180, 100));
+        QCOMPARE(shape.center(), viewer.mapping().toCanvas(start));
+        const QVector<QPointF> points{{100, 100}, {250, 90}, {220, 200}};
+        panel->addFreehandMaskToLayer(0, points);
+        const auto mask = [&] { return comp->layers().first().masks.first(); };
+        viewer.setTool(ui::ViewerWidget::ViewerTool::Freehand);
+        viewer.setMaskNodes(mask().id.value(), points);
+        connect(&viewer, &ui::ViewerWidget::maskPointTypeRequested,
+                [&](QString id, QVector<int> indices, bool curved) {
+                    panel->setMaskPointType(0, id, indices, curved);
+                });
+        QTest::mouseClick(&viewer, Qt::LeftButton, {}, viewer.mapping().toWidget(points[1]).toPoint());
+        const auto mods = Qt::ControlModifier | Qt::ShiftModifier | Qt::AltModifier;
+        QTest::keyClick(&viewer, Qt::Key_C, mods);
+        QCOMPARE(mask().curvedPoints, QVector<int>{1});
+        QTest::keyClick(&viewer, Qt::Key_L, mods);
+        QVERIFY(mask().curvedPoints.isEmpty());
+        history.undo();
+        QCOMPARE(mask().curvedPoints, QVector<int>{1});
+        QTemporaryDir tmp;
+        QVERIFY(tmp.isValid());
+        const QString path = tmp.filePath("mask.vegfx");
+        media::MediaManager media;
+        composition::Composition restored;
+        QVERIFY(project::VegfxSerializer::saveToFile(path, *comp, media).isSuccess());
+        QVERIFY(project::VegfxSerializer::loadFromFile(path, &restored, &media).isSuccess());
+        QVERIFY(!restored.layers().isEmpty() && !restored.layers().first().masks.isEmpty());
+        QCOMPARE(restored.layers().first().masks.first().curvedPoints, QVector<int>{1});
+    }
+    void timelineNavigationShortcutsAndWorkArea() {
+        comp->setFrameRate(24, 1);
+        auto& clip = comp->layerRef(0).clips[0];
+        clip.startSeconds = 1.;
+        clip.durationSeconds = 3.;
+        panel->setComposition(comp);
+        auto* canvas = panel->findChild<ui::TimelineCanvas*>();
+        QVERIFY(canvas);
+        panel->activateWindow();
+        canvas->setFocus();
+        QTest::qWait(30);
+        QTest::keyClick(canvas, Qt::Key_P);
+        QCOMPARE(canvas->workArea().first, 1.);
+        QCOMPARE(canvas->workArea().second, 4.);
+        QTest::keyClick(canvas, Qt::Key_PageDown);
+        QCOMPARE(panel->playhead(), 1.);
+        QTest::keyClick(canvas, Qt::Key_PageDown);
+        QCOMPARE(panel->playhead(), 4.);
+        QTest::keyClick(canvas, Qt::Key_PageUp);
+        QCOMPARE(panel->playhead(), 1.);
+        const auto zoom = canvas->zoom();
+        QTest::keyClick(canvas, Qt::Key_Equal, Qt::ControlModifier);
+        QVERIFY(canvas->zoom() > zoom);
+        QVERIFY(parameter(0));
+        tree()->setCurrentItem(parameter(0));
+        QTest::keyClick(canvas, Qt::Key_T, Qt::AltModifier);
+        QVERIFY(comp->layers().first().clips.first().effects.first().isAnimated(0));
+        QTest::keyClick(canvas, Qt::Key_U);
+        QVERIFY(!parameter(0)->isHidden());
+        QVERIFY(parameter(1) && parameter(1)->isHidden());
+        QTest::keyClick(canvas, Qt::Key_U);
+        QTest::keyClick(canvas, Qt::Key_U);
+        QVERIFY(!parameter(1)->isHidden());
+        QTest::keyClick(canvas, Qt::Key_J, Qt::ControlModifier);
+        auto* field = qobject_cast<QLineEdit*>(QApplication::focusWidget());
+        QVERIFY(field && field->hasSelectedText());
+        QTest::keyClicks(field, "72");
+        QTest::keyClick(field, Qt::Key_Return);
+        QTRY_COMPARE(panel->playhead(), 3.);
+        QTRY_VERIFY(canvas->hasFocus());
+        // Also close the widget while the timecode editor still has focus.
+        QTest::keyClick(canvas, Qt::Key_J, Qt::ControlModifier);
+        QVERIFY(field->hasFocus());
+    }
+    void timelineCopyAndStretchKeys() {
+        auto scene = std::make_shared<composition::Composition>();
+        scene->setDurationSeconds(10);
+        scene->setFrameRate(24, 1);
+        auto& curve = scene->addLayer("X").transform.positionXCurve;
+        curve.set(24, 2.);
+        curve.set(96, 10.);
+        ui::TimelineCanvas canvas;
+        canvas.resize(800, 180);
+        canvas.setComposition(scene);
+        canvas.show();
+        canvas.setZoom(1);
+        QTest::qWait(30);
+        ui::TimelineLane lane;
+        lane.layerIndex = 0;
+        lane.transformProp = int(composition::TransformProperty::Position);
+        lane.y = 60;
+        lane.height = 24;
+        canvas.setLanes({lane});
+        const auto at = [&](double t) { return QPoint(qRound(t * canvas.pixelsPerSecond()), 72); };
+        dragWithModifiers(&canvas, Qt::LeftButton, Qt::ControlModifier, at(1), at(2));
+        QCOMPARE(curve.locations(), QVector<int>({24, 48, 96}));
+        QVERIFY(curve.at(24)->id != curve.at(48)->id);
+        QTest::mouseClick(&canvas, Qt::LeftButton, Qt::ControlModifier, at(1));
+        QTest::mouseClick(&canvas, Qt::LeftButton, Qt::ControlModifier, at(4));
+        dragWithModifiers(&canvas, Qt::LeftButton, Qt::AltModifier, at(4), at(7));
+        QCOMPARE(curve.locations(), QVector<int>({24, 72, 168}));
+        canvas.setWorkArea(1., 4.);
+        dragWithModifiers(&canvas, Qt::LeftButton, {}, {at(4).x(), 6}, {at(5).x(), 6});
+        QCOMPARE(canvas.workArea().second, 5.);
+        dragWithModifiers(&canvas, Qt::LeftButton, Qt::AltModifier, {at(2).x(), 6}, {at(3).x(), 6});
+        QCOMPARE(canvas.workArea().first, 2.);
+        QCOMPARE(canvas.workArea().second, 6.);
+    }
     void nativeLayerPickerKeepsIdentityAcrossDuplicateNames() {
         plugin::EffectParameterSpec spec;
         spec.type = QStringLiteral("layer");
@@ -637,6 +955,46 @@ private slots:
         parameter(3)->parent()->setExpanded(true); QTest::qWait(20);
         QVERIFY(panel->grab().save(testArtifactPath(QStringLiteral("timeline-color-wheels.png"))));
     }
+    void audioControlsEditWaveformAndMute() {
+        auto assets = std::make_shared<media::MediaManager>();
+        const QString path = QStringLiteral("soundtrack.mp3");
+        assets->registerMissingFile(path);
+        auto shot = std::make_shared<composition::Composition>();
+        shot->setName("Shot");
+        shot->setFrameRate(60, 1);
+        auto& layer = shot->addLayer(path);
+        composition::Clip clip;
+        clip.mediaId = assets->assetByFilePath(path).id();
+        clip.durationSeconds = 2.5;
+        layer.clips.append(clip);
+        layer.showWaveform = false;
+        QUndoStack stack;
+        ui::EffectInspector controls;
+        controls.setMediaManager(assets);
+        controls.setComposition(shot);
+        controls.setUndoStack(&stack);
+        controls.setSelection(0, 0);
+        auto* tree = controls.findChild<QTreeWidget*>("controlsTree");
+        QVERIFY(tree);
+        QCOMPARE(tree->topLevelItemCount(), 3);
+        QCOMPARE(tree->topLevelItem(2)->text(0), QString("Audio"));
+        auto* title = controls.findChild<QLabel*>("controlsSelectionTitle");
+        QVERIFY(title);
+        QCOMPARE(title->text(), QString("Shot > soundtrack.mp3 [00:00:02:30]"));
+        auto* wave = controls.findChild<QCheckBox*>("controlsShowWaveform");
+        QVERIFY(wave && !wave->isChecked());
+        wave->click();
+        QVERIFY(shot->layers().first().showWaveform);
+        auto* mute = controls.findChild<QCheckBox*>("controlsLayerMute");
+        QVERIFY(mute);
+        mute->click();
+        QVERIFY(shot->layers().first().muted);
+        stack.undo();
+        QVERIFY(!shot->layers().first().muted);
+        stack.undo();
+        QVERIFY(!shot->layers().first().showWaveform);
+    }
+
     void controlsMirrorSelection() {
         auto controls = std::make_unique<ui::EffectInspector>();
         controls->resize(590, 700); controls->setUndoStack(&history);
@@ -700,12 +1058,16 @@ private slots:
         QVERIFY(behaviorRow() && !behaviorRow()->isHidden());
         const QString instance = comp->layers()[0].id.value() + "/0/1";
         const QString control = plugins.behavior.parameters.value(0).name;
+        const int undoIndex = history.index();
         plugin::setNativeControlStates(instance, {{control, false}});
         controls->setCurrentTime(2);
         QVERIFY(behaviorRow() && behaviorRow()->isHidden());
+        QVERIFY(comp->layers()[0].clips[0].effects[1].enabled);
         plugin::setNativeControlStates(instance, {{control, true}});
         controls->setCurrentTime(3);
         QVERIFY(behaviorRow() && !behaviorRow()->isHidden());
+        QVERIFY(comp->layers()[0].clips[0].effects[1].enabled);
+        QCOMPARE(history.index(), undoIndex);
         plugin::clearNativeControlStates();
         QVERIFY(controls->grab().save(testArtifactPath(QStringLiteral("controls-panel.png"))));
     }
@@ -961,6 +1323,28 @@ private slots:
         QCOMPARE(overlay.nodeAt(to), QString("Left"));
         QVERIFY(composition::layerState(before) != composition::layerState(shot->layers()));
         QVERIFY(shot->layers()[0].modelNode("Right") == nullptr);
+        // The on-canvas X handle edits only the chosen transform. An
+        // animated axis gets a key at the playhead.
+        const auto dragOrbit = [&](const QPointF& centre) {
+            const QPoint from = mapping.toWidget(centre).toPoint() + QPoint(64, 0);
+            QTest::mousePress(&viewer, Qt::LeftButton, Qt::NoModifier, from);
+            QTest::mouseMove(&viewer, from + QPoint(0, 32));
+            QTest::mouseRelease(&viewer, Qt::LeftButton, Qt::NoModifier, from + QPoint(0, 32));
+        };
+        shot->layerRef(0).transform.rotationXCurve.set(10, 0.0, composition::TemporalType::Linear);
+        selected.clear();
+        dragOrbit(screenOf(QVector3D()));
+        QCOMPARE(finished, 2);
+        QVERIFY(shot->layers().at(0).transform.rotationXCurve.at(0));
+        QVERIFY(shot->layers().at(0).transform.rotationXAt(0) > 20.0);
+        shot->layerRef(0).transform.rotationXCurve.clear();
+        selected = QStringLiteral("Left");
+        dragOrbit(to);
+        QCOMPARE(finished, 3);
+        auto* rotated = shot->layerRef(0).modelNode(selected);
+        QVERIFY(rotated && rotated->transform.rotationXDegrees > 20.0);
+        QCOMPARE(shot->layers()[0].transform.rotationXDegrees, 0.0);
+        rotated->transform.rotationXDegrees = 0.0;
         viewer.removeOverlay(&overlay);
 
         // The renderer draws the node where it was moved to.
@@ -1029,8 +1413,8 @@ private slots:
         const composition::ModelNodeTransform* leftLoaded = loaded.layers()[0].modelNode("Left");
         const composition::ModelNodeTransform* rightLoaded = loaded.layers()[0].modelNode("Right");
         QVERIFY(leftLoaded && rightLoaded);
-        QVERIFY(std::abs(leftLoaded->transform.position.x() - moved->transform.position.x()) < 1e-3);
-        QVERIFY(std::abs(leftLoaded->transform.positionZ - moved->transform.positionZ) < 1e-3);
+        QVERIFY(std::abs(leftLoaded->transform.position.x() - position.x()) < 1e-3);
+        QVERIFY(std::abs(leftLoaded->transform.positionZ - position.z()) < 1e-3);
         QVERIFY(std::abs(leftLoaded->transform.anchorPoint.x() - mesh.nodes[0].pivot.x()) < 1e-3);
         QVERIFY(rightLoaded->transform.positionYCurve.contains(0));
         QCOMPARE(rightLoaded->transform.positionAt(0).y(), 77.0);
@@ -1714,18 +2098,32 @@ private slots:
         const auto& shot = *result.shot;
         QCOMPARE(shot.name(), QString("layers"));
         QCOMPARE(QSize(shot.width(), shot.height()), QSize(200, 100));
-        QCOMPARE(result.layerCount, 8);
+        QCOMPARE(result.layerCount, 9);
         QStringList names;
         for (const auto& layer : shot.layers()) names << layer.name;
         // Top first, as the timeline lists them.
-        QCOMPARE(names, (QStringList{QString::fromUtf8("Вектор Ü"), "Masked", "Photo", "Exposure 1", "Clipped",
+        QCOMPARE(names, (QStringList{QString::fromUtf8("Вектор Ü"), "Masked", "Photo", "Exposure 1", QStringLiteral("Группа"), "Clipped",
                                      "Inside", "Multiply", "Background"}));
-        const auto& layers = shot.layers();
+        auto layers = shot.layers();
+        const auto folder = layers.takeAt(4);
+        QVERIFY(folder.layerGroup);
+        QCOMPARE(layers.at(4).parentLayerId, folder.id);
+        QCOMPARE(layers.at(5).parentLayerId, folder.id);
+        QVERIFY(!layers.at(6).parentLayerId.isValid());
+        panel->setMediaManager(media);
+        panel->setComposition(result.shot);
+        auto* header = tree()->layerItem(4);
+        QVERIFY(header);
+        QCOMPARE(header->childCount(), 2);
+        QCOMPARE(tree()->layerItem(5)->parent(), header);
+        header->setExpanded(false);
+        panel->selectLayer(6);
+        QVERIFY(header->isExpanded());
         QCOMPARE(layers.at(7).transform.position, QPointF(0, 0));
         QCOMPARE(layers.at(6).blendMode, QString("Multiply"));
         QVERIFY(qAbs(layers.at(6).opacity - 128.0 / 255.0) < 1e-6);
         QCOMPARE(layers.at(6).transform.position, QPointF(-60, 25));       // (40, 25) in the document
-        QVERIFY(qAbs(layers.at(5).opacity - 128.0 / 255.0) < 1e-6);        // its group's 50 %
+        QVERIFY(qAbs(folder.opacity - 128.0 / 255.0) < 1e-6);        // its group's 50 %
         const auto& insideEffects = layers.at(5).clips.first().effects;
         QCOMPARE(insideEffects.size(), 2);
         QCOMPARE(insideEffects.at(0).name, QString("Outer Glow"));
@@ -1774,6 +2172,11 @@ private slots:
         const QColor outsideClip = frame.pixelColor(95, 25), insideClip = frame.pixelColor(125, 40);
         QVERIFY2(near(outsideClip, 255, 0, 0), qPrintable(outsideClip.name()));
         QVERIFY2(!near(insideClip, 255, 0, 0), qPrintable(insideClip.name()));
+        result.shot->layerRef(4).visible = false;
+        const QImage hidden = render::renderCompositionFrame(result.shot, media, 0.5);
+        QVERIFY(near(hidden.pixelColor(125, 40), 255, 0, 0));
+        QVERIFY(result.shot->layers().at(6).visible);
+        result.shot->layerRef(4).visible = true;
 
         // What has no equivalent is listed, not dropped silently.
         const project::PsdImportResult bare = project::importPsdComposition(path, *media, {}, options);
@@ -1979,11 +2382,67 @@ private slots:
         QVERIFY(saved.hasCompositeImage());
     }
 
+    // The supplied PSB is optional. Exercise recursion and compositing with
+    // small embedded Photoshop documents even on a runner without plug-ins.
+    void photoshopEmbeddedSourcesStayEditable() {
+        using namespace psdtest;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QSize size(20, 12);
+        const auto layer = [&](int id, const QString& name, const QColor& color) {
+            Layer item;
+            item.id = id;
+            item.name = name;
+            item.rect = QRect(QPoint(), size);
+            item.pixels = filled(size, color);
+            return item;
+        };
+        auto base = layer(1, "Base", QColor(40, 100, 200));
+        auto ink = layer(2, "Ink", QColor(80, 20, 30));
+        ink.blend = "fsub";
+        const auto flat = filled(size, Qt::white);
+        const auto art = document(size, {base, ink}, flat);
+        const QVariantList corners{0., 0., 20., 0., 20., 12., 0., 12.};
+        auto placed = layer(3, "Placed", Qt::yellow);
+        placed.blocks.append({"SoLd", descriptorBlock({{"_class", "null"}, {"Idnt", "embedded"},
+                                                        {"Trnf", corners}}, "soLD")});
+        const auto mockup = document(size, {placed}, flat,
+            {{"lnk2", linkedFiles("embedded", "Art.psd", "8BPS", art)}});
+        auto duplicate = placed;
+        duplicate.id = 4;
+        duplicate.hidden = true;
+        const QString path = dir.filePath("cover.psd");
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(document(size, {placed, duplicate}, flat,
+                            {{"lnk2", linkedFiles("embedded", "Mockup.psd", "8BPS", mockup)}}));
+        file.close();
+        auto media = std::make_shared<media::MediaManager>();
+        project::PsdImportOptions options;
+        options.renderShot = [media](const auto& shot) { return render::renderCompositionFrame(shot, media, 0); };
+        const auto result = project::importPsdComposition(path, *media, {}, options);
+        QVERIFY(result.shot);
+        QCOMPARE(result.nestedShots.size(), 2);
+        const auto first = result.shot->layers().first().clips.first().nestedComposition;
+        QVERIFY(first);
+        QCOMPARE(first, result.shot->layers().last().clips.first().nestedComposition);
+        const auto label = first->layers().first().clips.first().nestedComposition;
+        QVERIFY(label);
+        QVERIFY(!label->layers().first().locked);
+        QCOMPARE(label->layers().first().blendMode, QString("Subtract"));
+        const auto sample = [&] { return render::renderCompositionFrame(result.shot, media, 0).pixelColor(5, 5); };
+        QCOMPARE(sample(), QColor(0, 80, 170));
+        label->layerRef(0).opacity = 0.5;
+        QCOMPARE(sample(), QColor(20, 90, 185));
+        label->layerRef(0).visible = false;
+        QCOMPARE(sample(), QColor(40, 100, 200));
+    }
+
     // The sample documents Photoshop made (SAMPLES/vegfx_projects/project_*,
     // kept out of git): every layer decodes, and the imported shot looks
     // like Photoshop's own flattened image. project_4's is one smart object
     // whose source is a 29-layer document under Camera Raw: that document
-    // becomes a shot of its own, its layers locked, and Camera Raw a LUT.
+    // becomes an editable shot of its own and Camera Raw a LUT.
     // With the reference plug-ins and OpenGL the effects draw; without them
     // only documents without effects are compared.
     void photoshopSamplesImportByLayers() {
@@ -2042,12 +2501,11 @@ private slots:
             const project::PsdImportResult result = project::importPsdComposition(path, *media, specOf, options);
             QVERIFY2(result.shot && result.layerCount > 0, qPrintable(path + ": " + result.error));
             qInfo().noquote() << QFileInfo(path).fileName() << "notes" << result.notes;
-            // Embedded documents: shots of their own, every layer locked;
-            // the document's own layers are not.
+            // The document and its embedded smart objects remain editable.
             for (const composition::Layer& layer : result.shot->layers()) QVERIFY(!layer.locked);
             for (const auto& nested : result.nestedShots) {
                 QVERIFY(!nested->layers().isEmpty());
-                for (const composition::Layer& layer : nested->layers()) QVERIFY2(layer.locked, qPrintable(layer.name));
+                for (const composition::Layer& layer : nested->layers()) QVERIFY2(!layer.locked, qPrintable(layer.name));
             }
             bool usesEffects = false;
             const auto scan = [&usesEffects](const composition::Composition& shot) {
@@ -2057,27 +2515,28 @@ private slots:
             };
             scan(*result.shot);
             for (const auto& nested : result.nestedShots) scan(*nested);
-            // Whether an embedded document stays split depends on how it
-            // draws, so with the reference plug-ins only.
-            if (nativeRuns && QFileInfo(path).fileName().startsWith(QLatin1String("Slowed"))) {
-                // Its smart object's document is split; inside that, the
-                // mockup's "YOUR DESING HERE" - clipped to the cassette and
-                // masked - is cut out by one picture mask of both, its own
-                // document split only when that draws as Photoshop's picture.
+            if (QFileInfo(path).fileName().startsWith(QLatin1String("Slowed"))) {
+                QCOMPARE(result.nestedShots.size(), 2);
                 const auto inner = std::find_if(result.nestedShots.cbegin(), result.nestedShots.cend(),
                                                 [](const auto& shot) { return shot->name() == QString::fromUtf8("Кривые 1"); });
                 QVERIFY(inner != result.nestedShots.cend());
+                QCOMPARE((*inner)->layers().size(), 27);
                 bool designMasked = false;
                 for (const composition::Layer& layer : (*inner)->layers())
                     if (layer.name == "YOUR DESING HERE") {
                         QCOMPARE(layer.masks.size(), 1);
                         QCOMPARE(layer.masks.first().shape, composition::MaskShape::Image);
                         QVERIFY(layer.masks.first().imagePath.contains(":clip:"));
-                        QVERIFY(layer.clips.first().nestedComposition
-                                || result.notes.join('\n').contains("YOUR DESING HERE: its source document is not split"));
+                        const auto label = layer.clips.first().nestedComposition;
+                        QVERIFY(label);
+                        QCOMPARE(label->displaySize(), QSize(1180, 545));
+                        QCOMPARE(layer.blendMode, QString("Multiply"));
+                        QVERIFY(std::any_of(label->layers().cbegin(), label->layers().cend(),
+                                            [](const auto& l) { return l.name.startsWith("Slowed"); }));
                         designMasked = true;
                     }
                 QVERIFY(designMasked);
+                if (!nativeRuns) continue;
                 // Camera Raw's vignette on top, the smart object below it.
                 QCOMPARE(result.shot->layers().size(), 2);
                 const composition::Layer& vignette = result.shot->layers().first();
@@ -2165,6 +2624,9 @@ private slots:
                 const auto& now = loaded->layers().at(i);
                 QCOMPARE(now.name, was.name);
                 QCOMPARE(now.blendMode, was.blendMode);
+                QCOMPARE(now.layerGroup, was.layerGroup);
+                QCOMPARE(now.parentLayerId, was.parentLayerId);
+                if (was.layerGroup) continue;
                 QCOMPARE(now.clips.first().effects.size(), was.clips.first().effects.size());
                 if (!was.clips.first().mediaId.isValid()) continue;
                 const QString wasPath = media->assetById(was.clips.first().mediaId).filePath();
@@ -2178,6 +2640,158 @@ private slots:
             QCOMPARE(after.pixelColor(175, 15), before.pixelColor(175, 15));
             QCOMPARE(after.pixelColor(30, 20), before.pixelColor(30, 20));
         }
+    }
+
+    void layeredImageFormats() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString ora = dir.filePath("stack.ora");
+        const auto png = [](const QSize& size, QColor color) {
+            QImage image(size, QImage::Format_ARGB32);
+            image.fill(color);
+            QByteArray bytes;
+            QBuffer buffer(&bytes);
+            buffer.open(QIODevice::WriteOnly);
+            image.save(&buffer, "PNG");
+            return bytes;
+        };
+        // A tiny OpenRaster fixture with both stored and deflated members.
+        const QByteArray stack =
+            "<?xml version=\"1.0\"?>"
+            "<image w=\"8\" h=\"6\">"
+            "<stack>"
+            "<stack name=\"Folder\" isolation=\"auto\">"
+            "<layer name=\"Hidden\" visibility=\"hidden\" src=\"data/hidden.png\"/>"
+            "<layer name=\"Top\" src=\"data/top.png\" x=\"3\" y=\"1\" opacity=\"0.5\" composite-op=\"svg:screen\"/>"
+            "</stack>"
+            "<layer name=\"Base\" src=\"data/base.png\"/>"
+            "</stack>"
+            "</image>";
+        const QVector<QPair<QByteArray, QByteArray>> members{
+            {"mimetype", "image/openraster"}, {"stack.xml", stack},
+            {"data/hidden.png", png(QSize(8, 6), Qt::green)},
+            {"data/top.png", png(QSize(3, 2), Qt::red)},
+            {"data/base.png", png(QSize(8, 6), Qt::blue)},
+            {"mergedimage.png", png(QSize(8, 6), Qt::magenta)}
+        };
+        QFile archive(ora);
+        QVERIFY(archive.open(QIODevice::WriteOnly));
+        QDataStream out(&archive);
+        out.setByteOrder(QDataStream::LittleEndian);
+        QByteArray directory;
+        QDataStream index(&directory, QIODevice::WriteOnly);
+        index.setByteOrder(QDataStream::LittleEndian);
+        for (const auto& member : members) {
+            const auto& name = member.first;
+            const auto& bytes = member.second;
+            const bool compress = name != "mimetype";
+            const QByteArray packed = compress ? qCompress(bytes).sliced(6).chopped(4) : bytes;
+            const quint16 method = compress ? 8 : 0;
+            const quint32 crc = crc32(0, reinterpret_cast<const Bytef*>(bytes.constData()), bytes.size());
+            const quint32 offset = archive.pos();
+            out << quint32(0x04034b50) << quint16(20) << quint16(0) << method << quint32(0)
+                << crc << quint32(packed.size()) << quint32(bytes.size()) << quint16(name.size()) << quint16(0);
+            out.writeRawData(name.constData(), name.size());
+            out.writeRawData(packed.constData(), packed.size());
+            index << quint32(0x02014b50) << quint16(20) << quint16(20) << quint16(0) << method << quint32(0)
+                  << crc << quint32(packed.size()) << quint32(bytes.size()) << quint16(name.size())
+                  << quint16(0) << quint16(0) << quint16(0) << quint16(0) << quint32(0) << offset;
+            index.writeRawData(name.constData(), name.size());
+        }
+        const quint32 directoryOffset = archive.pos();
+        out.writeRawData(directory.constData(), directory.size());
+        out << quint32(0x06054b50) << quint16(0) << quint16(0)
+            << quint16(members.size()) << quint16(members.size())
+            << quint32(directory.size()) << directoryOffset << quint16(0);
+        archive.close();
+
+        const QString svg = dir.filePath("drawing.svg");
+        QFile drawing(svg);
+        QVERIFY(drawing.open(QIODevice::WriteOnly));
+        drawing.write(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:i=\"http://www.inkscape.org/namespaces/inkscape\""
+            " width=\"8\" height=\"6\" viewBox=\"0 0 8 6\">"
+            "<defs><linearGradient id=\"red\"><stop stop-color=\"#f00\"/></linearGradient></defs>"
+            "<g i:groupmode=\"layer\" i:label=\"Base\"><rect width=\"8\" height=\"6\" fill=\"blue\"/></g>"
+            "<g i:groupmode=\"layer\" i:label=\"Folder\" transform=\"translate(2 1)\">"
+            "<g i:groupmode=\"layer\" i:label=\"Top\" style=\"opacity:0.5;mix-blend-mode:screen\">"
+            "<rect x=\"1\" width=\"3\" height=\"2\" fill=\"url(#red)\"/>"
+            "</g>"
+            "<g i:groupmode=\"layer\" i:label=\"Hidden\" style=\"display:none;\">"
+            "<rect width=\"6\" height=\"5\" fill=\"#00ff00\"/>"
+            "</g>"
+            "</g>"
+            "</svg>");
+        drawing.close();
+        QCOMPARE(media::readStillImage(ora).pixelColor(0, 0), QColor(Qt::magenta));
+        QCOMPARE(media::readStillImage(svg).size(), QSize(8, 6));
+        for (const QString& file : {ora, svg}) {
+            auto media = std::make_shared<media::MediaManager>();
+            const auto result = project::importLayeredImageComposition(file, *media, {});
+            QVERIFY2(result.shot, qPrintable(result.error));
+            QCOMPARE(result.layerCount, 3);
+            const auto& layers = result.shot->layers();
+            QCOMPARE(layers.size(), 4);
+            QVERIFY(layers.at(0).layerGroup);
+            QCOMPARE(layers.at(0).name, QString("Folder"));
+            QCOMPARE(layers.at(1).parentLayerId, layers.at(0).id);
+            QCOMPARE(layers.at(2).parentLayerId, layers.at(0).id);
+            QVERIFY(!layers.at(1).visible);
+            QCOMPARE(layers.at(2).opacity, 0.5);
+            QCOMPARE(layers.at(2).blendMode, QString("Screen"));
+            QCOMPARE(layers.at(3).name, QString("Base"));
+            const QImage before = render::renderCompositionFrame(result.shot, media, 0.0);
+            QCOMPARE(before.pixelColor(0, 0), QColor(Qt::blue));
+            QVERIFY(before.pixelColor(3, 1).red() >= 120);
+            QCOMPARE(before.pixelColor(6, 1), QColor(Qt::blue));
+            const auto hidden = media->assetById(layers.at(1).clips.first().mediaId);
+            QCOMPARE(media::readStillImage(hidden.filePath()).pixelColor(file == svg ? 2 : 0, file == svg ? 1 : 0),
+                     QColor(Qt::green));
+            for (const auto& asset : media->assets()) QCOMPARE(asset.sourcePath(), file);
+            const QString projectPath = dir.filePath(QFileInfo(file).suffix() + ".vegfx");
+            project::ProjectSaveOptions options;
+            options.useRelativePaths = true;
+            QVERIFY(project::VegfxSerializer::saveToFile(projectPath, *result.shot, *media, options).isSuccess());
+            auto loaded = std::make_shared<composition::Composition>();
+            auto loadedMedia = std::make_shared<media::MediaManager>();
+            QVERIFY(project::VegfxSerializer::loadFromFile(projectPath, loaded.get(), loadedMedia.get()).isSuccess());
+            QCOMPARE(render::renderCompositionFrame(loaded, loadedMedia, 0.0), before);
+        }
+        QCOMPARE(QDir(dir.path()).entryList(QDir::Files), QStringList({"drawing.svg", "ora.vegfx", "stack.ora", "svg.vegfx"}));
+    }
+
+    void photoshopLayersKeepTheirSourceFile() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath("layers.psd");
+        { QFile file(path); QVERIFY(file.open(QIODevice::WriteOnly)); file.write(psdTestDocument()); }
+        auto media = std::make_shared<media::MediaManager>();
+        project::PsdImportOptions options;
+        auto result = project::importPsdComposition(path, *media, psdTestSpec, options);
+        QVERIFY(result.shot);
+        QVERIFY2(result.notes.isEmpty(), qPrintable(result.notes.join('\n')));
+        auto& folder = result.shot->layerRef(4);
+        folder.name = result.shot->layers().at(6).name;
+        const auto frame = render::renderCompositionFrame(result.shot, media, 0.5);
+        const QString projectPath = dir.filePath("layered.vegfx");
+        project::ProjectSaveOptions save;
+        save.useRelativePaths = true;
+        QVERIFY(project::VegfxSerializer::saveToFile(projectPath, *result.shot, *media, save).isSuccess());
+        QFile projectFile(projectPath);
+        QVERIFY(projectFile.open(QIODevice::ReadOnly));
+        const auto xml = projectFile.readAll();
+        QVERIFY(xml.contains("<Filename>layers.psd</Filename>"));
+        QVERIFY(xml.contains("OpenVegasPsdPart"));
+        QVERIFY(!QFileInfo::exists(dir.filePath("OVE_layers")));
+        QCOMPARE(QDir(dir.path()).entryList(QDir::Files), QStringList({"layered.vegfx", "layers.psd"}));
+        for (const auto& asset : media->assets()) QCOMPARE(asset.sourcePath(), path);
+        auto loaded = std::make_shared<composition::Composition>();
+        auto loadedMedia = std::make_shared<media::MediaManager>();
+        QVERIFY(project::VegfxSerializer::loadFromFile(projectPath, loaded.get(), loadedMedia.get()).isSuccess());
+        QCOMPARE(loaded->layers().at(6).name, folder.name);
+        QVERIFY(loaded->layers().at(4).clips.isEmpty());
+        QVERIFY(!loaded->layers().at(6).clips.isEmpty());
+        QCOMPARE(render::renderCompositionFrame(loaded, loadedMedia, 0.5), frame);
     }
 
     // The reference LUT effect reads a .cube file through the host (it
@@ -3137,15 +3751,15 @@ private slots:
         QVERIFY(std::abs(widgetQuad()[0].x() - quad[0].x()) < 1.0);
         QCOMPARE(commits.last(), QString("Scale Text"));
 
-        // A corner keeps the proportions.
+        // Shift keeps the proportions even when pulled off the diagonal.
         quad = widgetQuad();
         const QPointF corner = quad[2];
-        QTest::mousePress(&viewer, Qt::LeftButton, Qt::NoModifier, corner.toPoint());
-        QTest::mouseMove(&viewer, (corner + (corner - quad[0]) * 0.5).toPoint());
-        QTest::mouseRelease(&viewer, Qt::LeftButton, Qt::NoModifier, (corner + (corner - quad[0]) * 0.5).toPoint());
+        dragWithModifiers(&viewer, Qt::LeftButton, Qt::ShiftModifier, corner.toPoint(),
+                          (corner + (corner - quad[0]) * 0.3 + QPointF(0, 10)).toPoint());
         const QPointF scaled = layer.transform.scalePercent;
         QVERIFY(scaled.y() > 140.0);
         QVERIFY(std::abs(scaled.x() / scaled.y() - 2.0) < 0.05);
+        QCOMPARE(widgetQuad().boundingRect().center(), quad.boundingRect().center());
 
         // The knob turns the text about its origin; Shift snaps to 15 degrees.
         quad = widgetQuad();
@@ -3281,13 +3895,33 @@ private slots:
         QCOMPARE(quad.size(), 4);
         for (int i = 0; i < 4; ++i) QVERIFY(close(quad[i], geometry().quad[i], 1e-6));
 
-        // The bottom-right corner pulled out along the diagonal: half as big
-        // again, same proportions, the top-left corner where it was.
+        // With no modifier a corner scales each axis about the center.
+        const auto initial = layer.transform;
+        const QPointF center = quad.boundingRect().center();
+        drag(mapping.toWidget(quad[2]), mapping.toWidget(quad[2] + (quad[2] - quad[3]) * 0.25));
+        QVERIFY(close(geometry().quad.boundingRect().center(), center, 1e-6));
+        QVERIFY(close(layer.transform.scalePercent, QPointF(150, 100), 2.));
+        layer.transform = initial;
+        commits.clear();
+
+        // Alt on a corner turns the layer about its anchor without resizing it.
+        const QPointF pivotWidget = mapping.toWidget(QPointF(320 - 60 + 40, 180 - 30 + 20));
+        const QPointF radius = mapping.toWidget(quad[2]) - pivotWidget;
+        dragWithModifiers(&viewer, Qt::LeftButton, Qt::AltModifier, mapping.toWidget(quad[2]).toPoint(),
+                          (pivotWidget + QPointF(-radius.y(), radius.x())).toPoint());
+        QCOMPARE(commits, QStringList{"Rotation Z"});
+        QVERIFY(std::abs(layer.transform.rotationDegrees - 120.) < 2.);
+        QCOMPARE(layer.transform.scalePercent, initial.scalePercent);
+        layer.transform = initial;
+        commits.clear();
+
+        // Ctrl pins the opposite corner and Shift preserves proportions.
         const QPointF topLeft = quad[0];
         const QPointF corner = mapping.toWidget(quad[2]);
         QCOMPARE(overlay.handleAt(corner, mapping), ui::TextTransformOverlay::Handle::BottomRight);
         const QPointF cornerTo = mapping.toWidget(quad[2] + (quad[2] - quad[0]) * 0.5);
-        drag(corner, cornerTo);
+        dragWithModifiers(&viewer, Qt::LeftButton, Qt::ControlModifier | Qt::ShiftModifier,
+                          corner.toPoint(), cornerTo.toPoint());
         QCOMPARE(commits, QStringList{"Scale"});
         const QPointF scale = layer.transform.scalePercent;
         QVERIFY2(std::abs(scale.x() - 150.0) < 2.0 && std::abs(scale.x() - scale.y()) < 1e-6,
@@ -3735,6 +4369,222 @@ private slots:
         qInfo().noquote() << "modules run" << total << "failed" << failed.size() << failed.join(", ");
         QVERIFY(total > 300);
         QVERIFY2(failed.isEmpty(), qPrintable(failed.join(", ")));
+    }
+
+    // Rebuild the layered cassette sample only when explicitly requested.
+    // Preview frames are rendered from the re-opened project, never the PSD composite.
+    void buildProject4() {
+        const QString out = qEnvironmentVariable("OPENVEGAS_PROJECT4_OUT");
+        if (out.isEmpty()) QSKIP("Set OPENVEGAS_PROJECT4_OUT to generate the animated cassette");
+        const QString root = QStringLiteral(OPENVEGAS_SOURCE_DIR) + "/SAMPLES";
+        const QString file = root + "/vegfx_projects/project_4/Slowed__Reverb_Mashup_Compila.psd";
+        QVERIFY(QDir().mkpath(out));
+        auto plugins = plugin::createPluginManager();
+        plugins->setPluginDirs({root + "/VEGAS_Effects/Plugins"});
+        QVERIFY(plugins->scan().isSuccess());
+        auto cleanup = qScopeGuard([] {
+            plugin::releaseNativeEffectThreadRenderer();
+            plugin::clearNativeEffectModules();
+        });
+
+        constexpr int fps = 24, frames = 144;
+        const QString path = QDir(out).absoluteFilePath("Project.vegfx");
+        if (!qEnvironmentVariableIsSet("OPENVEGAS_PROJECT4_PREVIEW_ONLY")) {
+            auto media = std::make_shared<media::MediaManager>();
+            project::PsdImportOptions options;
+            options.fpsNumerator = fps;
+            options.durationSeconds = double(frames) / fps;
+            options.lookDirectory = QDir(out).absoluteFilePath("Looks");
+            options.renderShot = [media](const auto& shot) { return render::renderCompositionFrame(shot, media, 0); };
+            auto result = project::importPsdComposition(file, *media, [&](const QString& id) {
+                return plugins->spec(plugin::PluginId(id));
+            }, options);
+            QVERIFY2(result.shot, qPrintable(result.error));
+            qInfo() << result.layerCount << "layers" << result.notes;
+            QCOMPARE(result.nestedShots.size(), 2);
+            auto shot = result.shot;
+            shot->setCompositeShots(result.nestedShots);
+            auto& main = shot->layerRef(shot->layers().size() - 1);
+            auto inner = main.clips.first().nestedComposition;
+            QVERIFY(inner);
+            QCOMPARE(inner->displaySize(), QSize(6942, 6054));
+            const auto ease = [](composition::KeyFrameList& curve, double first, double middle) {
+                for (int f : {0, frames / 2, frames})
+                    curve.set(f, f == frames / 2 ? middle : first, composition::TemporalType::EasyEase);
+            };
+            // Push towards the label. Compensate for the large off-centre
+            // PSB so the focal point stays on the tape throughout the move.
+            auto& camera = main.transform;
+            const auto pos = camera.position;
+            ease(camera.scaleXCurve, 100, 112);
+            ease(camera.scaleYCurve, 100, 112);
+            ease(camera.positionXCurve, pos.x(), pos.x() + (pos.x() + 520) * .12);
+            ease(camera.positionYCurve, pos.y(), pos.y() + (pos.y() + 60) * .12);
+
+            auto layers = inner->layers();
+            int bodyIndex = -1;
+            for (int i = 0; i < layers.size(); ++i) {
+                auto& layer = layers[i];
+                if (!layer.layerGroup && layer.name == "Cassette") bodyIndex = i;
+                if (layer.name.startsWith("myImage")) {
+                    const double x = layer.transform.position.x();
+                    ease(layer.transform.positionXCurve, x, x + 24 + i * 2);
+                }
+                if (layer.blendMode == "Soft Light" && layer.visible)
+                    ease(layer.transform.opacityCurve, layer.opacity * 100, 36);
+                if (layer.blendMode == "Overlay" && layer.visible)
+                    ease(layer.transform.opacityCurve, layer.opacity * 100, 92);
+                if (layer.name != "YOUR DESING HERE") continue;
+                auto label = layer.clips.first().nestedComposition;
+                QVERIFY(label);
+                for (int j = 0; j < label->layers().size(); ++j) {
+                    auto& text = label->layerRef(j);
+                    if (text.name.startsWith("Slowed")) {
+                        const double y = text.transform.position.y();
+                        ease(text.transform.positionYCurve, y, y + 9);
+                    } else if (text.name.startsWith("Side") || text.name == "Vol 1") {
+                        ease(text.transform.opacityCurve, 100, 65);
+                    }
+                }
+            }
+            QVERIFY(bodyIndex >= 0);
+            auto& body = layers[bodyIndex];
+            QVERIFY(body.masks.isEmpty());
+            // The hubs are part of the cassette bitmap. A single inverted
+            // two-contour mask cuts them out; rotating copies of the original
+            // layer show through the holes, leaving the wood underneath still.
+            composition::LayerMask cutout;
+            cutout.name = "Reel openings";
+            cutout.shape = composition::MaskShape::Freehand;
+            cutout.inverted = true;
+            QVector<composition::Layer> hubs;
+            for (const QPointF center : {QPointF(949, 4717), QPointF(1703, 4498)}) {
+                const double radius = 110;
+                const auto start = center + QPointF(radius, 0);
+                cutout.points << start;
+                for (int k = 1; k < 64; ++k) {
+                    const double a = 2 * 3.141592653589793 * k / 64;
+                    cutout.points << center + QPointF(qCos(a), qSin(a)) * radius;
+                }
+                cutout.points << start;
+                composition::Layer hub;
+                hub.name = hubs.isEmpty() ? "Supply reel" : "Take-up reel";
+                hub.clips = body.clips;
+                hub.transform = body.transform;
+                const auto delta = center - QPointF(inner->width() / 2., inner->height() / 2.);
+                hub.transform.anchorPoint = QPointF(delta.x(), -delta.y()) - body.transform.position;
+                hub.transform.rotationCurve.set(0, 0.);
+                hub.transform.rotationCurve.set(frames, hubs.isEmpty() ? -720. : -360.);
+                composition::LayerMask mask;
+                mask.shape = composition::MaskShape::Ellipse;
+                mask.bounds = QRectF(center.x() - radius, center.y() - radius, radius * 2, radius * 2);
+                mask.name = hub.name;
+                hub.masks << mask;
+                hubs << hub;
+            }
+            cutout.bounds = QPolygonF(cutout.points).boundingRect();
+            // Keep the original Photoshop layer count and group structure.
+            auto reels = std::make_shared<composition::Composition>();
+            reels->setName("Cassette - reels");
+            reels->setSize(inner->width(), inner->height());
+            reels->setFrameRate(fps, 1);
+            reels->setDurationSeconds(options.durationSeconds);
+            auto base = body;
+            base.id = composition::Layer().id;
+            base.parentLayerId = {};
+            base.masks << cutout;
+            hubs.append(base);
+            reels->setLayers(hubs);
+            body.transform = {};
+            auto& bodyClip = body.clips.first();
+            bodyClip.mediaId = core::Identifier(QStringLiteral("composition:") + reels->id().value());
+            bodyClip.nestedCompositionId = reels->id();
+            bodyClip.nestedComposition = reels;
+            inner->setLayers(layers);
+            result.nestedShots.append(reels);
+            shot->setCompositeShots(result.nestedShots);
+            shot->setOpenShots({shot->id().value(), inner->id().value()}, inner->id().value());
+            project::ProjectSaveOptions save;
+            save.useRelativePaths = true;
+            QVERIFY(project::VegfxSerializer::saveToFile(path, *shot, *media, save).isSuccess());
+        }
+        auto loaded = std::make_shared<composition::Composition>();
+        auto media = std::make_shared<media::MediaManager>();
+        QVERIFY(project::VegfxSerializer::loadFromFile(path, loaded.get(), media.get()).isSuccess());
+        const auto& main = loaded->layers().last().clips.first();
+        QVERIFY(main.nestedComposition);
+        QCOMPARE(loaded->activeShotId(), main.nestedComposition->id().value());
+        QCOMPARE(loaded->openShotIds(), QStringList({loaded->id().value(), loaded->activeShotId()}));
+        QVERIFY(QFileInfo::exists(main.effects.first().parameterValues.first()));
+        const auto& rows = main.nestedComposition->layers();
+        QCOMPARE(rows.size(), 27);
+        QCOMPARE(rows.at(3).name, QStringLiteral("Слой 11"));
+        QCOMPARE(rows.at(7).name, QString("Cassette"));
+        QCOMPARE(rows.at(10).name, rows.at(7).name);
+        QVERIFY(rows.at(7).clips.isEmpty());
+        QVERIFY(rows.at(10).clips.first().nestedComposition);
+        QCOMPARE(rows.at(19).name, QString("BG"));
+        for (int i = 0; i < rows.size(); ++i) {
+            const auto& row = rows.at(i);
+            QCOMPARE(row.layerGroup, i == 7 || i == 19);
+            QCOMPARE(row.visible, i != 6 && i != 18 && i != 24);
+            if (i > 19) QCOMPARE(row.parentLayerId, rows.at(19).id);
+            else if (i > 7 && i < 19) QCOMPARE(row.parentLayerId, rows.at(7).id);
+            else QVERIFY(!row.parentLayerId.isValid());
+        }
+        for (int i : {20, 21, 22}) {
+            QCOMPARE(rows.at(i).adjustmentTarget, rows.at(23).id);
+            QVERIFY(!rows.at(i).clips.first().effects.isEmpty());
+        }
+        if (!qEnvironmentVariableIsSet("OPENVEGAS_PROJECT4_PREVIEW_ONLY")) {
+            panel->setMediaManager(media);
+            panel->setComposition(main.nestedComposition);
+            panel->resize(1500, 790);
+            panel->show();
+            tree()->setFixedWidth(620);
+            QTest::qWait(100);
+            QCOMPARE(tree()->topLevelItemCount(), 9);
+            QVERIFY(tree()->layerItem(9)->text(0).contains("[Composite]"));
+            QVERIFY(tree()->layerItem(10)->text(0).contains("[Composite]"));
+            QVERIFY(tree()->layerItem(7)->isExpanded());
+            QVERIFY(tree()->layerItem(19)->isExpanded());
+            QCOMPARE(tree()->layerItem(7)->childCount(), 11);
+            QCOMPARE(tree()->layerItem(19)->childCount(), 7);
+            QVERIFY(tree()->grab().save(QDir(out).filePath("Layers.png")));
+        }
+        bool title = false;
+        for (const auto& layer : main.nestedComposition->layers()) {
+            QVERIFY(!layer.locked);
+            if (layer.name != "YOUR DESING HERE") continue;
+            const auto label = layer.clips.first().nestedComposition;
+            QVERIFY(label);
+            for (const auto& text : label->layers())
+                if (text.name.startsWith("Slowed")) title = !text.transform.positionYCurve.isEmpty();
+        }
+        QVERIFY(title);
+        const auto preview = qEnvironmentVariable("OPENVEGAS_PROJECT4_PREVIEW");
+        if (preview.isEmpty()) return;
+        QVERIFY(QDir().mkpath(preview));
+        render::RenderWorker worker;
+        worker.setComposition(loaded);
+        worker.setMediaManager(media);
+        QImage frame;
+        connect(&worker, &render::RenderWorker::frameReady, this, [&](int, QByteArray pixels, QSize size) {
+            frame = render::imageFromFrame(std::move(pixels), size);
+        });
+        QElapsedTimer clock;
+        clock.start();
+        for (int i = 0; i < frames; ++i) {
+            render::FrameRequest request;
+            request.size = QSize(1080, 720);
+            request.frameIndex = i;
+            request.timeSeconds = double(i) / fps;
+            frame = {};
+            worker.renderFrame(request, {});
+            QVERIFY(!frame.isNull());
+            QVERIFY(frame.save(QDir(preview).filePath(QString("frame-%1.png").arg(i, 3, 10, QChar('0')))));
+            if (i % 12 == 0) qInfo() << "frame" << i << "elapsed" << clock.elapsed();
+        }
     }
 
     // Builds SAMPLES/vegfx_projects/project_3 (OPENVEGAS_PROJECT3_OUT names
@@ -5692,6 +6542,45 @@ private slots:
         QVERIFY(!panel.hostsViewer()); QVERIFY(panel.videoWidget()->isVisible());
         page.setParent(nullptr);
     }
+    void nativeColorWheelsRespectRadiansAndKeys() {
+        auto& spec = plugins.effect;
+        spec.name = "ColorCorrection";
+        spec.parameters.clear();
+        // Deliberately reorder the fields and omit unrelated scalar controls.
+        for (const QString& name : QStringList{"newWhite", "shadowHue", "shadowSaturation", "midtoneHue",
+                                              "midtoneSaturation", "highlightSaturation", "highlightHue"}) {
+            plugin::EffectParameterSpec p;
+            p.name = p.displayName = name;
+            p.type = name == "newWhite" ? "color" : name.endsWith("Hue") ? "angle" : "double";
+            if (p.type == "angle") p.unit = "rad";
+            p.defaultValue = p.type == "color" ? "#ffffff" : "0";
+            spec.parameters.append(p);
+        }
+        auto& effect = comp->layerRef(0).clips[0].effects[0];
+        effect.parameterValues.clear();
+        for (const auto& p : spec.parameters) effect.parameterValues.append(p.defaultValue);
+        effect.animation[6].set(0, 0.);
+        ui::EffectInspector inspector;
+        inspector.resize(620, 780);
+        inspector.setUndoStack(&history);
+        inspector.setPluginManager(&plugins);
+        inspector.setComposition(comp);
+        inspector.setSelection(0, 0);
+        inspector.setCurrentTime(1.);
+        inspector.show();
+        QTest::qWait(30);
+        auto* highlights = inspector.findChild<QWidget*>("controlsColorWheel_1");
+        QVERIFY(highlights && highlights->isVisible());
+        QTest::mouseClick(highlights, Qt::LeftButton, {}, {55, 102});
+        const auto& changed = comp->layers()[0].clips[0].effects[0];
+        QVERIFY(qAbs(changed.parameterAt(6, 30).toDouble() - qDegreesToRadians(90.)) < .04);
+        QVERIFY(changed.parameterValues[5].toDouble() > .8);
+        QCOMPARE(changed.parameterAt(6, 0).toDouble(), 0.);
+        QCOMPARE(changed.parameterValues[2], QString("0"));
+        QCOMPARE(history.count(), 1);
+        history.undo();
+        QCOMPARE(comp->layers()[0].clips[0].effects[0].parameterValues[5], QString("0"));
+    }
     void controlsColorWheels() {
         plugins.effect = plugin::timelineBuiltinSpecs()[1];
         auto& effect = comp->layerRef(0).clips[0].effects[0];
@@ -5989,6 +6878,11 @@ private slots:
         if (!QFileInfo::exists(project)) QSKIP("SAMPLES/vegfx_projects/project_1 is not present");
         composition::Composition first; media::MediaManager firstMedia;
         QVERIFY(project::VegfxSerializer::loadFromFile(project, &first, &firstMedia).isSuccess());
+        // The sample's saved playhead can change when opened in VEGAS.
+        // Exercise a nonzero CTI independently of the current file.
+        first.setCurrentFrame(1370);
+        QVERIFY(!first.layers().isEmpty());
+        QVERIFY(!first.layers().last().showWaveform);
         // Saved where the media sits, so its relative layout stays the same.
         const QString saved = QFileInfo(project).dir().filePath("resave-check.vegfx");
         const auto cleanup = qScopeGuard([saved] { QFile::remove(saved); });
@@ -6014,6 +6908,7 @@ private slots:
         // and its playhead and work area.
         QCOMPARE(qRound(first.durationSeconds() * 60), 2100);
         QCOMPARE(second.currentFrame(), 1370LL);
+        QVERIFY(!second.layers().last().showWaveform);
         QCOMPARE(second.workOut(), 1800LL);
         QCOMPARE(second.projectId().value(), QString("1bd8b759-d488-4b04-8e3d-d1d3bf27b8ea"));
         QCOMPARE(second.projectSettings().antialiasingMode, 1);
@@ -9680,6 +10575,12 @@ private slots:
         QVERIFY(button(0) && button(3));
         QVERIFY(button(0)->isVisible() && !button(1)->isVisible());
         QCOMPARE(button(0)->text(), QString("Active Camera"));
+        viewer.setSceneToolsVisible(false);
+        QVERIFY(!button(0)->isVisible());
+        QVERIFY(viewer.findChild<QToolButton*>("toolButtonCameraOrbit")->isHidden());
+        viewer.setSceneToolsVisible(true);
+        QVERIFY(button(0)->isVisible());
+        QVERIFY(viewer.findChild<QToolButton*>("toolButtonCameraOrbit")->isVisible());
         viewer.setLayout(ui::ViewerWidget::ViewerLayout::Four);
         QVERIFY(button(3)->isVisible());
         QCOMPARE(button(1)->text(), QString("Top"));
@@ -12039,6 +12940,62 @@ private slots:
     // for a camera other than the one a view looks through, a light's icon
     // with the circle of its reach or its cone, in every view through its
     // camera; a handle picks its layer and drags it parallel to the view.
+    void selectedModelAxesMoveIndependently() {
+        composition::Composition shot;
+        shot.setSize(320, 180);
+        shot.setDurationSeconds(1);
+        shot.addLayer("Camera") = ui::newCameraLayer(shot);
+        auto& model = shot.addLayer("Model");
+        model.kind = composition::LayerKind::Model3D;
+        model.dimension = composition::LayerDimension::ThreeD;
+        int finished = 0;
+        ui::SceneObjectOverlay overlay(
+            [&] { return ui::SceneObjectOverlay::Scene{&shot, 0, 1}; },
+            [&](int) -> std::optional<ui::SceneObjectOverlay::ViewCamera> {
+                return ui::SceneObjectOverlay::ViewCamera{render::sceneCameraOf(&shot, shot.displaySize(), 0), true};
+            }, {}, {}, {}, [&] { ++finished; });
+        QCOMPARE(overlay.drawing(0).handles.size(), 3);
+        ui::ViewerPointerEvent press;
+        press.button = Qt::LeftButton;
+        press.mapping.view = 0;
+        press.mapping.canvasSize = QSizeF(320, 180);
+        press.mapping.imageRect = QRectF(0, 0, 320, 180);
+        press.mapping.viewRect = press.mapping.imageRect;
+        QImage preview(320, 180, QImage::Format_ARGB32_Premultiplied);
+        preview.fill(QColor(34, 34, 34));
+        { QPainter painter(&preview); overlay.paint(painter, press.mapping); }
+        preview.save(testArtifactPath("model-axes.png"));
+        for (int axis = 0; axis < 3; ++axis) {
+            shot.layerRef(1).transform = {};
+            const QPointF offsets[] = {{45, 0}, {0, -45}, {0, 15}};
+            press.canvasPos = QPointF(160, 90) + offsets[axis];
+            QVERIFY(overlay.mousePress(press));
+            auto moved = press;
+            moved.canvasPos += QPointF(16, -24);
+            overlay.mouseMove(moved);
+            overlay.mouseRelease(moved);
+            const auto& t = shot.layers().at(1).transform;
+            QVERIFY(qAbs(t.position.x() - (axis == 0 ? 16 : 0)) < .05);
+            QVERIFY(qAbs(t.position.y() - (axis == 1 ? 24 : 0)) < .05);
+            QVERIFY(qAbs(t.positionZ - (axis == 2 ? 24 : 0)) < .05);
+        }
+        QCOMPARE(finished, 3);
+        shot.layerRef(1).transform = {};
+        ui::SceneObjectOverlay top(
+            [&] { return ui::SceneObjectOverlay::Scene{&shot, 0, 1}; },
+            [&](int) -> std::optional<ui::SceneObjectOverlay::ViewCamera> {
+                const auto type = render::ViewType::Top;
+                return ui::SceneObjectOverlay::ViewCamera{
+                    render::viewCamera(type, render::defaultViewCameraState(type), &shot, shot.displaySize(), 0), false};
+            }, {}, {}, {}, {});
+        const auto depth = top.handleAt(0, {160, 75});
+        const auto down = top.handleAt(0, {160, 105});
+        QVERIFY(depth && depth->axis == 1);
+        QVERIFY(down && down->axis == 2);
+        shot.layerRef(1).locked = true;
+        QVERIFY(overlay.drawing(0).handles.isEmpty());
+    }
+
     void sceneObjectsShowInTheViewer() {
         auto shot = std::make_shared<composition::Composition>();
         shot->setSize(320, 180); shot->setDurationSeconds(1);
@@ -12775,13 +13732,19 @@ private slots:
         QCOMPARE(footer->height(), 25);
         QCOMPARE(tabs->parentWidget(), footer);
 
+        const int timelineMinimum = panel->minimumSizeHint().height();
         auto* startContent = new QWidget;
         startContent->setObjectName("embeddedStartContent");
+        startContent->setMinimumHeight(panel->height() + 100);
         panel->setStartPage(startContent);
         start->click();
         QVERIFY(panel->isStartPageVisible());
         QVERIFY(start->isChecked());
         QCOMPARE(tabs->currentIndex(), 0);
+        QCOMPARE(panel->minimumSizeHint().height(), timelineMinimum);
+        auto* startScroll = pages->currentWidget()->findChild<QScrollArea*>();
+        QVERIFY(startScroll);
+        QTRY_VERIFY(startScroll->verticalScrollBar()->maximum() > 0);
 
         QSignalSpy activated(panel.get(), &ui::TimelineWidget::compositionTabActivated);
         tabs->setCurrentIndex(1); QCOMPARE(activated.count(), 1);
@@ -16048,6 +17011,136 @@ private slots:
         QCOMPARE(mediaDrops.at(0).at(1).toInt(), 0);
         QVERIFY(qAbs(mediaDrops.at(0).at(2).toDouble() - seconds) < 0.05);
     }
+    void explorerFilesDropOnCanvasAndLayerHeaders() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QStringList files = {dir.filePath("Кадр 1.png"), dir.filePath("mesh.obj")};
+        for (const auto& path : files) { QFile f(path); QVERIFY(f.open(QIODevice::WriteOnly)); }
+        QMimeData mime;
+        mime.setUrls({QUrl::fromLocalFile(files.first()), QUrl("https://example.org/a.png"),
+                      QUrl::fromLocalFile(dir.path()), QUrl::fromLocalFile(files.last())});
+        QSignalSpy drops(panel.get(), &ui::TimelineWidget::filesDropped);
+        auto* canvas = panel->findChild<ui::TimelineCanvas*>();
+        const auto drop = [&](QWidget* target, const QPoint& pos) {
+            QDragEnterEvent enter(pos, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+            QApplication::sendEvent(target, &enter);
+            QVERIFY(enter.isAccepted());
+            QDragMoveEvent move(pos, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+            QApplication::sendEvent(target, &move);
+            QVERIFY(move.isAccepted());
+            QDropEvent event(QPointF(pos), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+            QApplication::sendEvent(target, &event);
+            QVERIFY(event.isAccepted());
+            QCOMPARE(event.dropAction(), Qt::CopyAction);
+        };
+        drop(canvas, QPoint(qRound(2 * canvas->pixelsPerSecond()) - canvas->hScrollOffset(), ui::kTimelineRulerHeight + 10));
+        QCOMPARE(drops.size(), 1);
+        QCOMPARE(drops.first().first().toStringList(), files);
+        QVERIFY(qAbs(drops.first().at(2).toDouble() - 2.) < 0.05);
+        panel->setPlayheadPosition(1.);
+        drop(tree()->viewport(), tree()->visualItemRect(tree()->layerItem(0)).center());
+        QCOMPARE(drops.size(), 2);
+        QCOMPARE(drops.last().at(1).toInt(), 0);
+        QCOMPARE(drops.last().at(2).toDouble(), 1.);
+        panel->setPlayheadPosition(comp->durationSeconds());
+        drop(tree()->viewport(), tree()->visualItemRect(tree()->layerItem(0)).center());
+        const double fps = double(comp->fpsNumerator()) / comp->fpsDenominator();
+        QCOMPARE(drops.last().at(2).toDouble(), (qRound64(comp->durationSeconds() * fps) - 1) / fps);
+        mime.setUrls({QUrl("https://example.org/file.mp4")});
+        QDragEnterEvent remote(QPoint(2, 2), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(canvas, &remote);
+        QVERIFY(!remote.isAccepted());
+    }
+
+    void clippedGradesHaveANativeFallback() {
+        project::NativeEffectEntry entry;
+        entry.pluginId = "com.test.Glow";
+        entry.guid = "11111111-2222-3333-4444-555555555555";
+        entry.name = "Glow";
+        entry.container = project::NativeEffectEntry::Container::Effects;
+        project::setNativeEffectLookup([entry](const QString& id) -> std::optional<project::NativeEffectEntry> {
+            if (id == entry.pluginId || id == entry.guid) return entry;
+            return std::nullopt;
+        });
+        auto restore = qScopeGuard([] { project::setNativeEffectLookup({}); });
+        composition::Composition shot;
+        shot.setSize(320, 180);
+        shot.setDurationSeconds(2);
+        composition::Clip clip;
+        clip.durationSeconds = 2;
+        for (const QString& name : {QString("Upper"), QString("Lower"), QString("Base")}) {
+            auto& row = shot.addLayer(name);
+            row.kind = name == "Base" ? composition::LayerKind::Plane : composition::LayerKind::Grade;
+            row.clips.append(clip);
+        }
+        for (int i : {0, 1}) {
+            auto& grade = shot.layerRef(i);
+            grade.adjustmentTarget = shot.layers().at(2).id;
+            composition::Effect effect;
+            effect.pluginId = core::Identifier(entry.pluginId);
+            effect.name = grade.name;
+            grade.clips.first().effects.append(effect);
+        }
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        const auto path = temp.filePath("grades.vegfx");
+        media::MediaManager media;
+        QVERIFY(project::VegfxSerializer::saveToFile(path, shot, media).isSuccess());
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QDomDocument doc;
+        QVERIFY(doc.setContent(file.readAll()));
+        const auto grades = doc.elementsByTagName("GradeLayer");
+        QCOMPARE(grades.count(), 2);
+        for (int i : {0, 1})
+            QVERIFY(grades.at(i).toElement().firstChildElement("Effects").firstChildElement("Instance").isNull());
+        const auto base = doc.elementsByTagName("AssetLayer").at(0).toElement();
+        const auto instances = base.firstChildElement("Effects").elementsByTagName("Instance");
+        QCOMPARE(instances.count(), 2);
+        QCOMPARE(instances.at(0).toElement().firstChildElement("Name").text(), QString("Lower"));
+        QCOMPARE(instances.at(1).toElement().firstChildElement("Name").text(), QString("Upper"));
+        composition::Composition loaded;
+        QVERIFY(project::VegfxSerializer::loadFromFile(path, &loaded, &media).isSuccess());
+        QCOMPARE(loaded.layers().size(), 3);
+        for (int i : {0, 1}) {
+            QCOMPARE(loaded.layers().at(i).adjustmentTarget, loaded.layers().at(2).id);
+            QCOMPARE(loaded.layers().at(i).clips.first().effects.size(), 1);
+        }
+        QVERIFY(loaded.layers().at(2).clips.first().effects.isEmpty());
+    }
+
+    void folderMovesPreserveHierarchy() {
+        auto shot = std::make_shared<composition::Composition>();
+        shot->addLayer("Top");
+        auto& folder = shot->addLayer("Folder");
+        folder.layerGroup = true;
+        folder.kind = composition::LayerKind::Point;
+        const auto folderID = folder.id;
+        shot->addLayer("Child").parentLayerId = folderID;
+        shot->addLayer("Sibling").parentLayerId = folderID;
+        shot->addLayer("Other");
+        panel->setComposition(shot);
+        QCOMPARE(shot->expandedLayerRows({1}), QVector<int>({1, 2, 3}));
+        QCOMPARE(shot->folderAtInsertion(2), folderID);
+        QVERIFY(!shot->folderAtInsertion(1).isValid());
+        QVERIFY(!shot->folderAtInsertion(5).isValid());
+        shot->layerRef(2).adjustmentTarget = shot->layers().at(3).id;
+        QCOMPARE(shot->expandedLayerRows({2}, true), QVector<int>({2, 3}));
+        QCOMPARE(shot->expandedLayerRows({3}, true), QVector<int>({2, 3}));
+        shot->layerRef(2).adjustmentTarget = {};
+        QVERIFY(panel->moveLayers({2}, 0));
+        QVERIFY(!shot->layers().first().parentLayerId.isValid());
+        QVERIFY(!tree()->layerItem(0)->parent());
+        QTRY_COMPARE(tree()->layerItem(2)->childCount(), 1);
+        QVERIFY(panel->moveLayers({0}, 3));
+        QCOMPARE(shot->layers().at(2).parentLayerId, folderID);
+        QTRY_COMPARE(tree()->layerItem(2)->parent(), tree()->layerItem(1));
+        QVERIFY(panel->moveLayers({1}, 5));
+        QCOMPARE(shot->layers().at(2).id, folderID);
+        QTRY_COMPARE(tree()->layerItem(2)->childCount(), 2);
+        QVERIFY(!panel->moveLayers({2}, 3));
+    }
+
     void effectsPanelDropOntoClip() {
         auto* canvas = panel->findChild<ui::TimelineCanvas*>(); const int y = ui::kTimelineRulerHeight + 11;
         const auto& clip = comp->layers()[0].clips[0];
@@ -16535,6 +17628,158 @@ private slots:
         for (int i = 0; i < 3; ++i) QCOMPARE(frames[i][0].toInt(), i + 4);
     }
 
+    void nativeModelProjectsSurviveResave_data() {
+        QTest::addColumn<QString>("relative");
+        QTest::newRow("cube") << QString("project_2/project_2.vegfx");
+        QTest::newRow("plain-text-mesh") << QString("project_2/project_2.vegfx");
+        QTest::newRow("reference") << QString("project_2/Project-VEGAS_Effects.vegfx");
+        QTest::newRow("nested") << QString("project_3/Project.vegfx");
+        if (!qEnvironmentVariableIsEmpty("OPENVEGAS_WIDGET_AUDIT"))
+            QTest::newRow("plugins") << QString("project_3/Project.vegfx");
+    }
+
+    void nativeModelProjectsSurviveResave() {
+        QFETCH(QString, relative);
+        const QString path = QStringLiteral(OPENVEGAS_SOURCE_DIR) + "/SAMPLES/vegfx_projects/" + relative;
+        if (!QFileInfo::exists(path)) QSKIP("Sample not installed");
+        std::shared_ptr<plugin::PluginManager> plugins;
+        if (QByteArray(QTest::currentDataTag()) == "plugins") {
+            plugins = plugin::createPluginManager();
+            plugins->setPluginDirs({qEnvironmentVariable("OPENVEGAS_WIDGET_AUDIT") + "/Plugins"});
+            QVERIFY(plugins->scan().isSuccess());
+        }
+        auto cleanup = qScopeGuard([&] {
+            if (plugins) {
+                plugin::releaseNativeEffectThreadRenderer();
+                plugin::clearNativeEffectModules();
+            }
+        });
+        const auto findModel = [](const composition::Composition& shot) -> const composition::Layer* {
+            for (const auto& layer : shot.layers()) {
+                if (layer.kind == composition::LayerKind::Model3D) return &layer;
+                for (const auto& clip : layer.clips) {
+                    if (!clip.nestedComposition) continue;
+                    for (const auto& child : clip.nestedComposition->layers())
+                        if (child.kind == composition::LayerKind::Model3D) return &child;
+                }
+            }
+            return nullptr;
+        };
+        composition::Composition shot;
+        media::MediaManager media;
+        QVERIFY(project::VegfxSerializer::loadFromFile(path, &shot, &media).isSuccess());
+        const auto* model = findModel(shot);
+        QVERIFY(model && media.hasModel(model->modelAssetId));
+        QCOMPARE(model->dimension, composition::LayerDimension::ThreeD);
+        QCOMPARE(media.modelMesh(model->modelAssetId).materials.size(), 2);
+        const bool editedCube = relative == QStringLiteral("project_2/project_2.vegfx");
+        if (editedCube) {
+            const auto* root = model->modelNode(composition::kModelRootPath);
+            QVERIFY(root);
+            QCOMPARE(root->transform.orientationYCurve.count(), 6);
+            QCOMPARE(root->transform.orientationAt(19, 1), 278.467);
+            const auto* body = model->modelNode(QStringLiteral("Cube"));
+            QVERIFY(body);
+            QCOMPARE(body->transform.orientationX, 353.903);
+            const auto mesh = media.modelMesh(model->modelAssetId);
+            QVERIFY(mesh.nodeByPath(QStringLiteral("Cube")) >= 0);
+            QVERIFY(render::modelRootMatrixAt(*model, 19) != render::modelRootMatrixAt(*model, 0));
+            QCOMPARE(shot.durationSeconds(), 10.);
+            QCOMPARE(shot.framesPerSecond(), 30.);
+        }
+        // VEGAS Effects 5 stores 11 floats per vertex and a 64-bit batch
+        // index per group. It silently ignores text nodes for both buffers.
+        const auto checkCube = [](const QDomElement& asset) {
+            const auto vertices = asset.elementsByTagName("VertexData");
+            const auto indices = asset.elementsByTagName("BatchIndices");
+            QCOMPARE(vertices.size(), 2);
+            QCOMPARE(indices.size(), 2);
+            for (int i = 0; i < 2; ++i) {
+                const auto data = vertices.at(i).firstChild();
+                const auto index = indices.at(i).firstChild();
+                QVERIFY(data.isCDATASection());
+                QVERIFY(index.isCDATASection());
+                const auto bytes = QByteArray::fromBase64(data.nodeValue().toLatin1());
+                QCOMPARE(bytes.size(), (i == 0 ? 8 : 4) * 3 * 11 * 4);
+                QCOMPARE(index.nodeValue(), i == 0 ? QString("AAAAAAAAAAA=") : QString("AQAAAAAAAAA="));
+            }
+        };
+        QVERIFY(shot.nativeSource());
+        QDomDocument original;
+        QVERIFY(original.setContent(shot.nativeSource()->document));
+        checkCube(original.elementsByTagName("Model3DAsset").at(0).toElement());
+        if (QByteArray(QTest::currentDataTag()) == "plain-text-mesh") {
+            auto source = std::make_shared<composition::NativeProjectSource>(*shot.nativeSource());
+            source->document.replace("<![CDATA[", "").replace("]]>", "");
+            shot.setNativeSource(source);
+        }
+        constexpr double editedOrientation = 280.0;
+        if (editedCube) {
+            auto* root = shot.layerRef(0).modelNode(composition::kModelRootPath);
+            QVERIFY(root);
+            auto* key = root->transform.orientationYCurve.keyAt(19);
+            QVERIFY(key);
+            key->value = editedOrientation;
+            model = findModel(shot);
+        }
+        const QString saved = testArtifactPath(QString("model-%1.vegfx").arg(QTest::currentDataTag()));
+        QVERIFY(project::VegfxSerializer::saveToFile(saved, shot, media).isSuccess());
+        QDomDocument doc;
+        QFile file(saved);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QVERIFY(doc.setContent(file.readAll()));
+        const auto assets = doc.elementsByTagName("Model3DAsset");
+        QCOMPARE(assets.count(), 1);
+        const auto asset = assets.at(0).toElement();
+        QCOMPARE(asset.elementsByTagName("GeometryBatch").count(), 2);
+        checkCube(asset);
+        const auto layer = doc.elementsByTagName("Model3DLayer").at(0).toElement();
+        QCOMPARE(layer.attribute("Version"), QString("9"));
+        const auto instance = layer.firstChildElement("Model3DAssetInstances").firstChildElement("Model3DAssetInstance");
+        QCOMPARE(instance.firstChildElement("AssetID").text(), asset.firstChildElement("ID").text());
+        QCOMPARE(instance.firstChildElement("ParentLayerID").text(), model->id.value());
+        const auto properties = layer.elementsByTagName("LayerBase").at(0).toElement().firstChildElement("PropertyManager");
+        QVERIFY(!properties.isNull());
+        for (auto prop = properties.firstChildElement("Prop"); !prop.isNull(); prop = prop.nextSiblingElement("Prop")) {
+            QVERIFY(prop.hasAttribute("Type") && prop.hasAttribute("CanInterpT") && prop.hasAttribute("Spatial"));
+            QVERIFY(!prop.firstChildElement("Default").isNull());
+        }
+        if (relative.contains("project_3")) {
+            const auto faces = doc.elementsByTagName("PostscriptName");
+            QCOMPARE(faces.size(), 7);
+            for (int i = 0; i < faces.size(); ++i)
+                QCOMPARE(faces.at(i).toElement().text(), QString("SegoeUI-Bold"));
+            int effects = 0;
+            const auto instances = doc.elementsByTagName("Instance");
+            for (int i = 0; i < instances.size(); ++i)
+                if (!instances.at(i).toElement().firstChildElement("PluginID").isNull()) ++effects;
+            QCOMPARE(effects, 22);
+        }
+        QCOMPARE(instance.firstChildElement("ID").text(),
+                 asset.firstChildElement("Instances").firstChildElement("Instance").attribute("ID"));
+        composition::Composition reopened;
+        media::MediaManager restored;
+        QVERIFY(project::VegfxSerializer::loadFromFile(saved, &reopened, &restored).isSuccess());
+        const auto* copy = findModel(reopened);
+        QVERIFY(copy && restored.hasModel(copy->modelAssetId));
+        QCOMPARE(copy->transform.rotationYCurve.count(), model->transform.rotationYCurve.count());
+        if (editedCube) {
+            const auto* root = copy->modelNode(composition::kModelRootPath);
+            QVERIFY(root);
+            QCOMPARE(root->transform.orientationYCurve.count(), 6);
+            QCOMPARE(root->transform.orientationAt(19, 1), editedOrientation);
+            const auto first = instance.firstChildElement("Model3DTransformNode");
+            int orientations = 0;
+            const auto props = first.firstChildElement("PropertyManager").elementsByTagName("Prop");
+            for (int i = 0; i < props.size(); ++i) {
+                const auto prop = props.at(i).toElement();
+                if (prop.firstChildElement("Name").text() == QStringLiteral("orientation"))
+                    orientations = prop.elementsByTagName("Key").size();
+            }
+            QCOMPARE(orientations, 6);
+        }
+    }
+
     void project3SquareVideoFace() {
         const QString folder = QStringLiteral(OPENVEGAS_SOURCE_DIR) + "/SAMPLES/vegfx_projects/project_3";
         composition::Composition shot;
@@ -16660,8 +17905,12 @@ private slots:
         double start = 3.0;
         for (const int ticks : {12, 48}) {
             // Keep decoder startup and seeking outside the render timing.
-            for (int i = 0; i < ticks; ++i)
-                QVERIFY(primeProject3Video(*media, decoder, start + i * 0.08));
+            // Preview snaps the playhead to the shot's frame grid. The video
+            // cache is keyed by exact source milliseconds, not by tick time.
+            for (int i = 0; i < ticks; ++i) {
+                const int frame = render::previewFrameAt(*shot, start + i * 0.08);
+                QVERIFY(primeProject3Video(*media, decoder, frame / shot->framesPerSecond()));
+            }
             frames.clear();
             QElapsedTimer clock;
             clock.start();
@@ -16682,6 +17931,115 @@ private slots:
         }
     }
 
+    void pausedPreviewAtEndUsesLastFrame() {
+        auto scene = std::make_shared<composition::Composition>();
+        scene->setSize(24, 24);
+        scene->setFrameRate(4, 1);
+        scene->setDurationSeconds(1.0);
+        // The upper layer ends exactly where the lower one begins.
+        auto& outgoing = scene->addLayer("Outgoing");
+        outgoing.kind = composition::LayerKind::Plane;
+        outgoing.planeColor = Qt::green;
+        composition::Clip before;
+        before.durationSeconds = 0.75;
+        outgoing.clips.append(before);
+        auto& layer = scene->addLayer("Incoming");
+        layer.kind = composition::LayerKind::Plane;
+        layer.planeColor = Qt::red;
+        composition::Clip clip;
+        clip.startSeconds = 0.75;
+        clip.durationSeconds = 0.25;
+        layer.clips.append(clip);
+        render::RenderManager renderer;
+        renderer.setComposition(scene);
+        QSignalSpy frames(&renderer, &render::RenderManager::frameReady);
+        renderer.requestFrame(1, 0.76, {24, 24}, true, false, render::FramePurpose::PausedPreview);
+        QTRY_COMPARE(frames.count(), 1);
+        renderer.requestFrame(2, 1.0, {24, 24}, true, false, render::FramePurpose::PausedPreview);
+        QTRY_COMPARE(frames.count(), 2);
+        const auto image = render::imageFromFrame(frames.last()[1].toByteArray(), QSize(24, 24));
+        QCOMPARE(image.pixelColor(12, 12), QColor(Qt::red));
+        QCOMPARE(frames.first()[1].toByteArray(), frames.last()[1].toByteArray());
+        QCOMPARE(renderer.cachedFrameCount(), 1);
+        renderer.requestFrame(3, 0.5, {24, 24}, true, false, render::FramePurpose::PausedPreview);
+        QTRY_COMPARE(frames.count(), 3);
+        const auto previous = render::imageFromFrame(frames.last()[1].toByteArray(), QSize(24, 24));
+        QCOMPARE(previous.pixelColor(12, 12), QColor(Qt::green));
+    }
+
+    void cacheLineHasGapsAndFollowsTheRuler() {
+        auto scene = std::make_shared<composition::Composition>();
+        scene->setSize(24, 24);
+        scene->setFrameRate(4, 1);
+        scene->setDurationSeconds(2);
+        render::RenderManager manager;
+        manager.setComposition(scene);
+        QSignalSpy rendered(&manager, &render::RenderManager::frameReady);
+        int expected = 0;
+        for (int frame : {0, 3, 4}) {
+            manager.requestFrame(frame, frame / 4.0, {24, 24}, true, false, render::FramePurpose::PausedPreview);
+            ++expected;
+            QTRY_COMPARE(rendered.count(), expected);
+        }
+        const QVector<QPair<int, int>> ranges{{0, 1}, {3, 5}};
+        QCOMPARE(manager.cachedTimelineRanges({24, 24}, true), ranges);
+        QImage strip(80, ui::kTimelineRulerHeight, QImage::Format_RGB32);
+        strip.fill(Qt::black);
+        {
+            QPainter painter(&strip);
+            ui::paintTimelineCacheLine(painter, ranges, 20, 35);
+        }
+        const int y = ui::kTimelineRulerHeight - 3;
+        QCOMPARE(strip.pixelColor(25, 0), QColor(Qt::black));
+        QCOMPARE(strip.pixelColor(12, y), QColor(Qt::black));
+        QCOMPARE(strip.pixelColor(25, y), QColor(41, 154, 189));
+        QCOMPARE(strip.pixelColor(64, y + 1), QColor(41, 154, 189));
+        QCOMPARE(strip.pixelColor(65, y + 1), QColor(Qt::black));
+        QCOMPARE(strip.pixelColor(25, y + 2), QColor(Qt::black));
+
+        QSignalSpy progress(&manager, &render::RenderManager::playbackCacheProgress);
+        manager.startPlaybackCache(0, {24, 24}, true, false, true);
+        QTRY_VERIFY(!manager.isCaching());
+        QList<int> completed;
+        for (const auto& args : progress) completed.append(args.first().toInt());
+        QCOMPARE(completed, QList<int>({2, 3, 6, 7, 8}));
+        const QVector<QPair<int, int>> filled{{0, 8}};
+        QCOMPARE(manager.cachedTimelineRanges({24, 24}, true), filled);
+        manager.startPlaybackCache(0, {24, 24}, true, false, true);
+        QVERIFY(!manager.isCaching());
+        QCOMPARE(progress.count(), 5);
+        QVERIFY(manager.cachedTimelineRanges({12, 12}, true).isEmpty());
+        scene->addLayer("New layer");
+        QVERIFY(manager.cachedTimelineRanges({24, 24}, true).isEmpty());
+    }
+
+    void previewCacheKeepsUnaffectedIntervals() {
+        auto scene = std::make_shared<composition::Composition>();
+        scene->setSize(24, 24);
+        scene->setFrameRate(4, 1);
+        scene->setDurationSeconds(2);
+        auto& layer = scene->addLayer("Plane");
+        layer.kind = composition::LayerKind::Plane;
+        composition::Clip clip;
+        clip.startSeconds = 0.5;
+        clip.durationSeconds = 1;
+        layer.clips.append(clip);
+        render::RenderManager manager;
+        manager.setComposition(scene);
+        manager.startPlaybackCache(0, {24, 24}, true, false, true);
+        QTRY_VERIFY(!manager.isCaching());
+        const QVector<QPair<int, int>> full{{0, 8}}, remaining{{0, 2}, {6, 8}};
+        layer.showWaveform = !layer.showWaveform;
+        QCOMPARE(manager.cachedTimelineRanges({24, 24}, true), full);
+        layer.planeColor = Qt::blue;
+        QCOMPARE(manager.cachedTimelineRanges({24, 24}, true), remaining);
+        QSignalSpy progress(&manager, &render::RenderManager::playbackCacheProgress);
+        manager.startPlaybackCache(0, {24, 24}, true, false, true);
+        QTRY_VERIFY(!manager.isCaching());
+        QCOMPARE(progress.count(), 4);
+        QCOMPARE(manager.cachedTimelineRanges({24, 24}, true), full);
+    }
+
     void playbackCache() {
         auto scene = std::make_shared<composition::Composition>(); scene->setSize(24, 24); scene->setFrameRate(4, 1); scene->setDurationSeconds(1);
         auto& layer = scene->addLayer("Plane"); layer.kind = composition::LayerKind::Plane; layer.planeColor = Qt::red;
@@ -16690,6 +18048,8 @@ private slots:
         QSignalSpy done(&manager, &render::RenderManager::playbackCacheFinished);
         manager.startPlaybackCache(0, QSize(24, 24)); QTRY_COMPARE_WITH_TIMEOUT(done.count(), 1, 5000);
         QCOMPARE(manager.cachedFrameCount(), 4);
+        const QVector<QPair<int, int>> range{{0, 4}};
+        QCOMPARE(manager.cachedTimelineRanges({24, 24}, true), range);
         QSignalSpy frames(&manager, &render::RenderManager::frameReady);
         manager.requestFrame(42, 0, QSize(24, 24)); QTRY_COMPARE(frames.count(), 1);
         const QByteArray red = frames[0][1].toByteArray(); scene->layerRef(0).planeColor = Qt::green;

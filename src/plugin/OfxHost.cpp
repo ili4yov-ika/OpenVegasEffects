@@ -1605,6 +1605,14 @@ EffectSpec ofxEffectSpec(const OfxPluginRecord& record, bool transition)
     spec.version = core::Version(record.versionMajor, record.versionMinor, 0);
     spec.kind = transition ? PluginKind::VideoTransition : PluginKind::Effect2D;
     spec.parameters = record.parameters;
+    // Use the original OFX type even for descriptions loaded from the cache.
+    for (int i = 0; i < spec.parameters.size(); ++i) {
+        auto& param = spec.parameters[i];
+        const QString type = record.ofxTypes.value(i);
+        if (type == QLatin1String(kOfxParamTypeRGBA)) param.hasAlpha = true;
+        if (type == QLatin1String(kOfxParamTypeInteger2D) || type == QLatin1String(kOfxParamTypeInteger3D))
+            param.decimals = 0;
+    }
     spec.guid = ofxPluginGuid(record.identifier, record.versionMajor, transition);
     spec.renderable = record.isValid();
     spec.unavailableReason = record.error;

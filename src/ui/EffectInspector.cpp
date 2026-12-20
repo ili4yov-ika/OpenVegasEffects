@@ -2,6 +2,7 @@
 #include "ui_Controls.h"
 
 #include "composition/CompositionState.h"
+#include "media/MediaManager.h"
 #include "plugin/NativeEffectRender.h"
 #include "plugin/PluginManager.h"
 #include "ui/CameraRule.h"
@@ -126,7 +127,11 @@ protected:
         const QPointF marker = wheel.center() + QPointF(std::cos(angle) * radius, std::sin(angle) * radius);
         painter.setPen(QPen(Qt::black, 3)); painter.setBrush(Qt::white); painter.drawEllipse(marker, 4, 4);
     }
-    void mousePressEvent(QMouseEvent* event) override { setFromPoint(event->position()); }
+    void mousePressEvent(QMouseEvent* event) override
+    {
+        if (event->button() == Qt::LeftButton) setFromPoint(event->position());
+        else event->ignore();
+    }
     void mouseMoveEvent(QMouseEvent* event) override
     {
         if (event->buttons().testFlag(Qt::LeftButton)) setFromPoint(event->position());
@@ -227,7 +232,8 @@ EffectInspector::EffectInspector(QWidget* parent) : QDockWidget(parent)
     m_tree = form.controlsTree;
     m_tree->header()->setStretchLastSection(true);
     m_tree->header()->setSectionResizeMode(0, QHeaderView::Interactive);
-    m_tree->setColumnWidth(0, 150);
+    m_tree->setColumnWidth(0, 170);
+    m_selectionTitle->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
 
     panel->setStyleSheet(R"(
         QWidget#ControlsPanelWidget { background:#222; }
@@ -245,7 +251,10 @@ EffectInspector::EffectInspector(QWidget* parent) : QDockWidget(parent)
     connect(expand, &QToolButton::clicked, m_tree, &QTreeWidget::expandAll);
     // An effect row's check box switches the effect on and off.
     connect(m_tree, &QTreeWidget::itemChanged, this, [this](QTreeWidgetItem* item, int column) {
-        if (m_building || column != 0 || !item->data(0, Qt::UserRole + 2).isValid()) return;
+        // A module changing a parameter's visibility also emits itemChanged.
+        // Only the effect header owns a check state.
+        if (m_building || column != 0 || !item->data(0, Qt::CheckStateRole).isValid()
+            || !item->data(0, Qt::UserRole + 2).isValid()) return;
         const int effectIndex = item->data(0, Qt::UserRole + 2).toInt();
         const bool enabled = item->checkState(0) == Qt::Checked;
         editModel(tr("Enable effect"), QStringLiteral("effect-enabled-%1").arg(effectIndex),
@@ -295,21 +304,31 @@ void EffectInspector::setSelection(int layerIndex, int clipIndex)
 void EffectInspector::updateHeader()
 {
     if (!m_selectionTitle || !m_timeLabel) return;
+    const double fps = m_comp ? qMax(1., m_comp->framesPerSecond()) : 30.;
+    const auto timecode = [fps](double time) {
+        const int nominal = qMax(1, qRound(fps));
+        const int frames = qMax(0, qRound(time * fps));
+        const int seconds = frames / nominal;
+        return QStringLiteral("%1:%2:%3:%4")
+            .arg(seconds / 3600, 2, 10, QLatin1Char('0')).arg(seconds / 60 % 60, 2, 10, QLatin1Char('0'))
+            .arg(seconds % 60, 2, 10, QLatin1Char('0')).arg(frames % nominal, 2, 10, QLatin1Char('0'));
+    };
     if (!m_comp || m_layerIndex < 0 || m_layerIndex >= m_comp->layers().size()) {
         m_selectionTitle->setText(tr("No layer selected"));
+        m_selectionTitle->setToolTip({});
     } else {
         const auto& layer = m_comp->layers()[m_layerIndex];
-        const QString clip = m_clipIndex >= 0 && m_clipIndex < layer.clips.size()
-            ? QString::number(m_clipIndex + 1) : tr("Layer");
-        m_selectionTitle->setText(QStringLiteral("%1 > %2").arg(layer.name, clip));
+        const QString shot = m_comp->name() == QLatin1String("Untitled")
+            ? QCoreApplication::translate("Composition", "Untitled") : m_comp->name();
+        QString title = QStringLiteral("%1 > %2").arg(shot, layer.name);
+        if (m_clipIndex >= 0 && m_clipIndex < layer.clips.size()) {
+            if (layer.clips.size() > 1) title += QStringLiteral(" > %1").arg(m_clipIndex + 1);
+            title += QStringLiteral(" [%1]").arg(timecode(layer.clips[m_clipIndex].durationSeconds));
+        }
+        m_selectionTitle->setText(title);
+        m_selectionTitle->setToolTip(title);
     }
-    const double fps = m_comp ? double(m_comp->fpsNumerator()) / qMax(1, m_comp->fpsDenominator()) : 30.;
-    const int nominal = qMax(1, qRound(fps));
-    const int frames = qMax(0, qRound(m_time * fps));
-    const int seconds = frames / nominal;
-    m_timeLabel->setText(QStringLiteral("%1;%2;%3;%4")
-        .arg(seconds / 3600, 2, 10, QLatin1Char('0')).arg(seconds / 60 % 60, 2, 10, QLatin1Char('0'))
-        .arg(seconds % 60, 2, 10, QLatin1Char('0')).arg(frames % nominal, 2, 10, QLatin1Char('0')));
+    m_timeLabel->setText(timecode(m_time));
 }
 
 // Rebuilds the whole tree for the selection, keeping which rows were open.
@@ -327,12 +346,41 @@ void EffectInspector::refresh()
         return;
     }
     const auto& layer = m_comp->layers()[m_layerIndex];
-    buildLayerProperties(layer);
-    buildTracks(layer);
-    buildMasks(layer);
+    const bool audioOnly = layer.kind == composition::LayerKind::Media && m_mediaManager
+        && !layer.clips.isEmpty() && std::all_of(layer.clips.cbegin(), layer.clips.cend(), [this](const auto& clip) {
+            return !clip.nestedComposition && m_mediaManager->assetById(clip.mediaId).kind() == media::MediaKind::Audio;
+        });
+    if (audioOnly) {
+        auto* root = new QTreeWidgetItem(m_tree, {tr("Layer Properties")});
+        root->setExpanded(true);
+        const auto addFlag = [&](const QString& label, const QString& name, bool checked, bool enabled) {
+            auto* row = new QTreeWidgetItem(root, {label});
+            auto* box = new QCheckBox(m_tree);
+            box->setObjectName(name);
+            box->setChecked(checked);
+            box->setEnabled(enabled && !layer.locked);
+            box->setLayoutDirection(Qt::RightToLeft);
+            m_tree->setItemWidget(row, 1, box);
+            return box;
+        };
+        auto* mute = addFlag(tr("Mute"), "controlsLayerMute", layer.muted, true);
+        connect(mute, &QCheckBox::toggled, this, [this](bool on) {
+            editModel(tr("Mute"), "layer-muted", [on](composition::Layer& l) { l.muted = on; });
+        });
+        auto* wave = addFlag(tr("Show Waveform"), "controlsShowWaveform", layer.showWaveform, true);
+        connect(wave, &QCheckBox::toggled, this, [this](bool on) {
+            editModel(tr("Show Waveform"), "layer-waveform", [on](composition::Layer& l) { l.showWaveform = on; });
+        });
+        const auto asset = m_mediaManager->assetById(layer.clips.first().mediaId);
+        addFlag(tr("Use Proxy"), "controlsUseProxy", asset.proxyMode() != media::ProxyMode::None, false);
+    } else {
+        buildLayerProperties(layer);
+        buildTracks(layer);
+        buildMasks(layer);
+    }
     buildEffects(layer);
-    buildTransformSection(layer, currentFrame());
-    buildEffects(layer, true);
+    buildTransformSection(layer, currentFrame(), audioOnly);
+    if (!audioOnly) buildEffects(layer, true);
     for (QTreeWidgetItemIterator it(m_tree); *it; ++it) {
         auto* item = *it;
         item->setSizeHint(0, QSize(0, 22));
@@ -597,7 +645,12 @@ void EffectInspector::buildEffects(const composition::Layer& layer, bool behavio
     auto* add = smallButton(m_tree, behaviors ? "controlsAddBehavior" : "controlsAddEffect",
                             ":/icons/add.svg", behaviors ? tr("Add behavior") : tr("Add effect"));
     add->setEnabled(!layer.locked && m_pluginManager && m_clipIndex >= 0 && m_clipIndex < layer.clips.size());
-    m_tree->setItemWidget(root, 1, add);
+    auto* buttons = new QWidget(m_tree);
+    auto* actions = new QHBoxLayout(buttons);
+    actions->setContentsMargins(0, 0, 4, 0);
+    actions->addStretch();
+    actions->addWidget(add);
+    m_tree->setItemWidget(root, 1, buttons);
     connect(add, &QToolButton::clicked, this, [this, add, behaviors] {
         if (!m_pluginManager) return;
         QMenu menu(this);
@@ -722,39 +775,69 @@ void EffectInspector::buildEffects(const composition::Layer& layer, bool behavio
             });
         }
 
-        if (effect.pluginId.value() == QLatin1String("openvegas.builtin.color-wheels")
-            && spec.parameters.size() >= 12) {
+        // The native module has an extra Lightness field in each band and
+        // stores hues in radians. Match keys, never translated labels or offsets.
+        struct Wheel { const char* label; int hue; int saturation; int color; double turn; };
+        QVector<Wheel> wheels;
+        const bool nativeColor = spec.name == QLatin1String("ColorCorrection");
+        if (nativeColor || effect.pluginId.value() == QLatin1String("openvegas.builtin.color-wheels")) {
+            const auto paramIndex = [&spec](const QString& name) -> int {
+                for (int p = 0; p < spec.parameters.size(); ++p)
+                    if (spec.parameters[p].name == name) return p;
+                return -1;
+            };
+            const int white = paramIndex(nativeColor ? "newWhite" : "whiteBalance");
+            if (white >= 0) wheels.append({QT_TR_NOOP("Master"), -1, -1, white, 0.});
+            const auto addBand = [&](const char* label, const QString& prefix) {
+                const int hue = paramIndex(prefix + "Hue");
+                const int sat = paramIndex(prefix + "Saturation");
+                if (hue >= 0 && sat >= 0)
+                    wheels.append({label, hue, sat, -1, spec.parameters[hue].unit == "rad" ? 2. * kPi : 360.});
+            };
+            addBand(QT_TR_NOOP("Highlights"), nativeColor ? "highlight" : "Highlights");
+            addBand(QT_TR_NOOP("Midtones"), nativeColor ? "midtone" : "Midtones");
+            addBand(QT_TR_NOOP("Shadows"), nativeColor ? "shadow" : "Shadows");
+        }
+        if (wheels.size() == 4) {
             auto* wheelItem = new QTreeWidgetItem(effectItem, {tr("Color Wheels")});
             wheelItem->setFirstColumnSpanned(true);
             auto* wheelPanel = new QWidget(m_tree);
             wheelPanel->setObjectName("controlsColorWheels");
             auto* grid = new QGridLayout(wheelPanel);
             grid->setContentsMargins(18, 3, 3, 4); grid->setSpacing(4);
-            const struct Wheel { const char* label; int hue; int saturation; int color; } wheels[] = {
-                {QT_TR_NOOP("Master"), -1, -1, 2}, {QT_TR_NOOP("Highlights"), 4, 5, -1},
-                {QT_TR_NOOP("Midtones"), 7, 8, -1}, {QT_TR_NOOP("Shadows"), 10, 11, -1},
-            };
             for (int index = 0; index < 4; ++index) {
                 const auto wheel = wheels[index];
                 auto* label = new QLabel(tr(wheel.label), wheelPanel); label->setAlignment(Qt::AlignCenter);
                 auto* editor = new ColorWheelEditor(wheelPanel, [this, e, wheel](const QColor& color) {
                     if (wheel.color >= 0) { applyParamValue(e, wheel.color, color.name()); return; }
+                    const auto* current = effectAt(e);
+                    if (!current) return;
+                    const bool animated = current->isAnimated(wheel.hue) || current->isAnimated(wheel.saturation);
                     editModel(tr("Edit color wheel"), QStringLiteral("color-wheel-%1-%2").arg(e).arg(wheel.hue),
                               [=](composition::Layer& layer) {
                         auto& effect = layer.clips[m_clipIndex].effects[e];
-                        while (effect.parameterValues.size() <= wheel.saturation) effect.parameterValues.append(QString());
-                        effect.parameterValues[wheel.hue] = QString::number(color.hsvHueF() * 360., 'f', 2);
-                        effect.parameterValues[wheel.saturation] = QString::number(color.hsvSaturationF(), 'f', 3);
-                    });
+                        const auto set = [&](int p, double value) {
+                            if (effect.isAnimated(p)) effect.animation[p].set(currentFrame(), value);
+                            else {
+                                while (effect.parameterValues.size() <= p) effect.parameterValues.append(QString());
+                                effect.parameterValues[p] = QString::number(value, 'g', 10);
+                            }
+                        };
+                        if (color.hsvHueF() >= 0.) set(wheel.hue, color.hsvHueF() * wheel.turn);
+                        set(wheel.saturation, color.hsvSaturationF());
+                    }, animated);
                 });
                 editor->setObjectName(QStringLiteral("controlsColorWheel_%1").arg(index));
-                editor->setEnabled(!layer.locked);
+                editor->setEnabled(!layer.locked && spec.renderable);
                 const auto update = [this, editor = QPointer<ColorWheelEditor>(editor), e, wheel] {
                     if (!editor) return; const auto* effect = effectAt(e); if (!effect) return;
                     QColor color;
                     if (wheel.color >= 0) color = QColor(effect->parameterAt(wheel.color, currentFrame()).toString());
-                    else color = QColor::fromHsvF(std::fmod(effect->parameterAt(wheel.hue, currentFrame()).toDouble() / 360. + 1., 1.),
-                                                  qBound(0., effect->parameterAt(wheel.saturation, currentFrame()).toDouble(), 1.), 1.);
+                    else {
+                        const double turns = effect->parameterAt(wheel.hue, currentFrame()).toDouble() / wheel.turn;
+                        color = QColor::fromHsvF(turns - std::floor(turns),
+                            qBound(0., effect->parameterAt(wheel.saturation, currentFrame()).toDouble(), 1.), 1.);
+                    }
                     editor->setColor(color);
                 };
                 m_valueReaders.append(update); update();
@@ -776,6 +859,7 @@ void EffectInspector::buildEffects(const composition::Layer& layer, bool behavio
             plugin::EffectParameterSpec param = spec.parameters[p];
             // A layer parameter chooses among the composition's layers, by ID
             // (the null ID is "None").
+            if (param.type == "mask") populateMaskChoices(param, layer);
             if (param.type == "layer") {
                 param.choices = {tr("None")};
                 param.choiceValues = {QStringLiteral("00000000-0000-0000-0000-000000000000")};
@@ -793,7 +877,8 @@ void EffectInspector::buildEffects(const composition::Layer& layer, bool behavio
                 }
                 parent = groups[param.group];
             }
-            auto* row = new QTreeWidgetItem(parent, {param.displayName});
+            auto* row = new QTreeWidgetItem(parent, {QString(param.displayName).replace("&&", "&")});
+            row->setToolTip(0, row->text(0));
             row->setData(0, Qt::UserRole, m_layerIndex); row->setData(0, Qt::UserRole + 1, m_clipIndex);
             row->setData(0, Qt::UserRole + 2, e); row->setData(0, Qt::UserRole + 3, p);
             // A native module switches its controls on and off (SetPropertyState).
@@ -812,7 +897,7 @@ void EffectInspector::buildEffects(const composition::Layer& layer, bool behavio
             const QString type = param.type.toLower();
             // A slider over the range, in 1000 steps, for numbers with
             // sensible bounds.
-            if ((type == "int" || type == "double" || type == "float" || type == "angle")
+            if (param.choices.isEmpty() && (type == "int" || type == "double" || type == "float")
                 && std::isfinite(param.minimum) && std::isfinite(param.maximum)
                 && param.maximum > param.minimum && param.maximum - param.minimum < 1000000.) {
                 auto* slider = new QSlider(Qt::Horizontal, wrapper);
@@ -838,7 +923,8 @@ void EffectInspector::buildEffects(const composition::Layer& layer, bool behavio
                     }
                 }, m_valueReaders);
             editor->setEnabled(!layer.locked && spec.renderable);
-            editor->setMaximumWidth(145);
+            if (type != "button" && type != "label")
+                editor->setMaximumWidth(param.hasAlpha ? 180 : 145);
             layout->addWidget(editor, 1);
             if (param.type != "label" && param.type != "button") {
                 auto* key = smallButton(wrapper, QStringLiteral("controlsParamKey_%1_%2").arg(e).arg(p),
@@ -866,18 +952,22 @@ void EffectInspector::buildEffects(const composition::Layer& layer, bool behavio
 // Transform (World Transform for 3D layers): the properties of the layer's
 // dimension, one editor per axis, a slider for opacity, the scale link and a
 // keyframe button for each property that can be animated.
-void EffectInspector::buildTransformSection(const composition::Layer& layer, int frame)
+void EffectInspector::buildTransformSection(const composition::Layer& layer, int frame, bool audioOnly)
 {
-    auto* root = new QTreeWidgetItem(m_tree, {layer.dimension == composition::LayerDimension::ThreeD
+    auto* root = new QTreeWidgetItem(m_tree, {audioOnly ? tr("Audio") : layer.dimension == composition::LayerDimension::ThreeD
                                               ? tr("World Transform") : tr("Transform")});
-    root->setExpanded(true);
-    for (const auto prop : composition::transformPropertiesFor(layer.dimension)) {
+    root->setExpanded(!audioOnly);
+    const auto properties = audioOnly ? QVector<TransformProp>{TransformProp::AudioLevel}
+                                      : composition::transformPropertiesFor(layer.dimension);
+    for (const auto prop : properties) {
         plugin::EffectParameterSpec spec; spec.type = "double"; spec.minimum = -100000; spec.maximum = 100000;
         spec.decimals = 1; spec.step = 1;
-        if (prop == TransformProp::Opacity) { spec.minimum = 0; spec.maximum = 100; spec.unit = "%"; }
+        if (prop == TransformProp::AudioLevel) { spec.minimum = -100; spec.maximum = 12; spec.unit = " dB"; }
+        else if (prop == TransformProp::Opacity) { spec.minimum = 0; spec.maximum = 100; spec.unit = "%"; }
         else if (prop == TransformProp::Scale) spec.unit = "%";
         else if (prop == TransformProp::Orientation || prop == TransformProp::RotationX
                  || prop == TransformProp::RotationY || prop == TransformProp::Rotation) {
+            if (prop != TransformProp::Orientation) spec.type = "angle";
             spec.minimum = -36000; spec.maximum = 36000; spec.unit = QString(QChar(0x00b0));
         }
         const QString label = QCoreApplication::translate("Transform", composition::transformPropertyName(prop, layer.dimension));
@@ -1063,7 +1153,7 @@ QVariant EffectInspector::typedValue(int effectIndex, int paramIndex, const QVar
     if (paramIndex < 0 || paramIndex >= spec.parameters.size()) return raw;
     const QString type = spec.parameters[paramIndex].type.toLower();
     if (type == "int") return raw.toInt();
-    if (type == "double" || type == "float") return raw.toDouble();
+    if (type == "double" || type == "float" || type == "angle") return raw.toDouble();
     if (type == "bool" || type == "checkbox" || type == "button") {
         const QString value = raw.toString();
         return value == "1" || value.compare("true", Qt::CaseInsensitive) == 0;
