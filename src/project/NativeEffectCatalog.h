@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QRegularExpression>
 #include <QString>
 #include <QStringList>
 #include <QVector>
@@ -41,6 +42,16 @@ struct NativeEffectEntry
     bool audio = false;        // an audio effect (HasAudioEffects of a preset)
     QVector<Parameter> parameters;
 };
+
+// Older saves omitted the separator within the final eight bytes of a GUID.
+inline QString canonicalEffectGuid(QString id)
+{
+    static const QRegularExpression legacy(
+        QStringLiteral("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{16}$"),
+        QRegularExpression::CaseInsensitiveOption);
+    if (id.size() == 35 && legacy.match(id).hasMatch()) id.insert(23, QLatin1Char('-'));
+    return id;
+}
 
 // Finds a native plugin by this port's ID or by the reference's PluginID.
 using NativeEffectLookup = std::function<std::optional<NativeEffectEntry>(const QString& idOrGuid)>;

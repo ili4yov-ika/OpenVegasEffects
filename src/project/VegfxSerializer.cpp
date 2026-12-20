@@ -1122,7 +1122,8 @@ void appendKey(QDomDocument& doc, QDomElement& animation, const composition::Key
 {
     QDomElement el = doc.createElement(QStringLiteral("Key"));
     el.setAttribute(QStringLiteral("STp"), QStringLiteral("2"));
-    el.setAttribute(QStringLiteral("Ti"), QString::number(keyTimeMs(key.frame, fps), 'f', 4));
+    // VEGAS Effects reads the timestamp with QString::toInt.
+    el.setAttribute(QStringLiteral("Ti"), QString::number(qint64(keyTimeMs(key.frame, fps))));
     el.setAttribute(QStringLiteral("Tp"), temporalIdFor(key.temporal));
     el.setAttribute(QStringLiteral("V"), QStringLiteral("5"));
     // The port's own six-way type, so a reload keeps "Smooth In" as Smooth In
@@ -1686,7 +1687,9 @@ void writeValue(QDomDocument& doc, QDomElement& parent, const project::NativeEff
     const QString& type = p.type;
     if (isScalar(type)) {
         addText(doc, parent, QStringLiteral("fl"), number(value.toDouble()));
-    } else if (type == QLatin1String("int") || type == QLatin1String("enum")) {
+    } else if (type == QLatin1String("int") || type == QLatin1String("enum")
+               || (type == QLatin1String("string") && !p.choices.isEmpty())) {
+        // HFPL combo boxes use labels in OpenVegas and integer indices in VEGFX.
         addText(doc, parent, QStringLiteral("i"), QString::number(choiceIndex(value, p.choices)));
     } else if (type == QLatin1String("bool") || type == QLatin1String("button")) {
         const QString v = value.trimmed();
@@ -1760,7 +1763,7 @@ void appendInstance(QDomDocument& doc, QDomElement& container, const project::Na
     instance.setAttribute(QStringLiteral("Version"), 8);
     addText(doc, instance, QStringLiteral("ID"), instanceId);
     addText(doc, instance, QStringLiteral("Name"), effect.name.isEmpty() ? entry.name : effect.name);
-    addText(doc, instance, QStringLiteral("PluginID"), entry.guid);
+    addText(doc, instance, QStringLiteral("PluginID"), project::canonicalEffectGuid(entry.guid));
     addText(doc, instance, QStringLiteral("PluginName"), entry.name);
     QDomElement version = doc.createElement(QStringLiteral("PluginVersion"));
     version.setAttribute(QStringLiteral("Ma"), entry.versionMajor);
@@ -1787,12 +1790,27 @@ void appendInstance(QDomDocument& doc, QDomElement& container, const project::Na
     container.appendChild(instance);
 }
 
-// An <Instance> written back as it was read.
+// Preserve unknown plugin settings and repair IDs saved by older builds.
 void appendVerbatim(QDomDocument& doc, QDomElement& container, const QString& xml)
 {
     QDomDocument fragment;
     if (!fragment.setContent(xml)) return;
-    container.appendChild(doc.importNode(fragment.documentElement(), true));
+    auto instance = fragment.documentElement();
+    auto id = instance.firstChildElement(QStringLiteral("PluginID")).firstChild();
+    const QString value = id.nodeValue();
+    const QString canonical = project::canonicalEffectGuid(value);
+    if (canonical != value) {
+        id.setNodeValue(canonical);
+        // This legacy spelling identifies files where PluginVersion was
+        // written using the HFPL package version.
+        auto version = instance.firstChildElement(QStringLiteral("PluginVersion"));
+        if (!version.isNull()) {
+            for (const auto& field : {QStringLiteral("Ma"), QStringLiteral("Mi"),
+                                      QStringLiteral("Re"), QStringLiteral("Bu")})
+                version.setAttribute(field, 0);
+        }
+    }
+    container.appendChild(doc.importNode(instance, true));
 }
 
 QString textOf(const QDomElement& element)
@@ -1850,6 +1868,11 @@ QString readHolderValue(const QDomElement& value, const project::NativeEffectEnt
     } else {
         const QDomElement st = value.firstChildElement(QStringLiteral("st"));
         if (!st.isNull()) return st.text();
+        if (type == QLatin1String("string") && !p.choices.isEmpty()) {
+            bool ok = false;
+            const int index = value.firstChildElement(QStringLiteral("i")).text().toInt(&ok);
+            if (ok) return p.choices.value(index, p.defaultValue);
+        }
     }
     return p.defaultValue;
 }
@@ -3668,7 +3691,8 @@ static QDomDocument projectDocument(const QString& filePath,
             const bool modelLayer = layer.kind == composition::LayerKind::Model3D;
             const bool gradeLayer = layer.kind == composition::LayerKind::Grade;
             wrapper.setAttribute(QStringLiteral("Version"), text ? 13 : modelLayer ? 9 : gradeLayer ? 1
-                                 : layer.kind == composition::LayerKind::Light ? 4 : 17);
+                                 : layer.kind == composition::LayerKind::Light ? 4
+                                 : layer.kind == composition::LayerKind::Camera ? 5 : 17);
             if (modelLayer || gradeLayer) {
                 addText(doc, wrapper, QStringLiteral("Width"), QString::number(shot.width()));
                 addText(doc, wrapper, QStringLiteral("Height"), QString::number(shot.height()));
@@ -3682,6 +3706,7 @@ static QDomDocument projectDocument(const QString& filePath,
             wrapper.setAttribute(QStringLiteral("OpenVegasMuted"), layer.muted ? 1 : 0);
             if (layer.kind == composition::LayerKind::Camera) {
                 // CameraLayer's own elements: depth of field, clipping, film.
+                addText(doc, wrapper, QStringLiteral("Dimensions"), QStringLiteral("1"));
                 addText(doc, wrapper, QStringLiteral("HasDoF"), layer.camera.depthOfField ? QStringLiteral("1") : QStringLiteral("0"));
                 addText(doc, wrapper, QStringLiteral("NearClip"), QString::number(layer.camera.nearClip, 'g', 9));
                 addText(doc, wrapper, QStringLiteral("FarClip"), QString::number(layer.camera.farClip, 'g', 9));
